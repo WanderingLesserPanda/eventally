@@ -6,12 +6,18 @@
 {{end}}
 
 <!-- cat_form: the add/edit category form, shared by the full page (above) and
-     the in-page modal (D35 §G, ADR-0011). The icon picker's Alpine scope sits
-     on the wrapping div; in the modal it opens as a second modal (accepted
-     modal-over-modal). The server renders it as a fragment when the request
-     carries X-Requested-With: fetch; a plain browser submit still works. -->
+     the in-page modal (D35 §G, ADR-0011). D41: wider single-column layout
+     (540px modal, 28px field rhythm); Icon + Colour sit on one row as two
+     full-width composite fields (the whole box is the trigger - the D32 icon
+     picker opens as a second modal, the D36 colour popover anchors to the
+     box); the checkboxes follow the pickers; the Edit states carry a
+     left-aligned Archive / Unarchive button in the footer row. The icon
+     picker's Alpine scope sits on the wrapping div; in the modal it opens as
+     a second modal (accepted modal-over-modal, the form survives it closing).
+     The server renders it as a fragment when the request carries
+     X-Requested-With: fetch; a plain browser submit still works. -->
 {{define "cat_form"}}
-<div x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}'), colourPicker('{{.F.Colour}}'))">
+<div class="cat-form" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}', '{{iconLabel .F.Icon}}'), colourPicker('{{.F.Colour}}', '{{colourName .F.Colour}}'))">
   {{if .F.Err}}<div class="error">{{.F.Err}}</div>{{end}}
   <form method="post" action="{{if .Editing}}/settings/categories/{{.F.ID}}{{else}}/settings/categories{{end}}">
     {{template "csrf" .}}
@@ -55,20 +61,75 @@
         <input type="text" name="budget" value="{{if .F.HasBudget}}{{moneyPlain .F.Budget}}{{end}}" placeholder="1500">
       </label>
     </div>
+    <!-- D41: Icon + Colour on one row, two equal composite fields. Each box
+         is the trigger: the Icon box opens the D32 picker (a second modal);
+         the Colour box toggles the D36 popover anchored below the box. The
+         preview chip + value word + caret live INSIDE the box. The tinted
+         icon preview (icon rendered in the chosen colour) carries over. -->
+    <div class="cat-pickers">
+      <label class="pick-field">
+        <span class="pick-label">Icon</span>
+        <button type="button" class="pick-box" @click="pOpen = true; setTimeout(() => { const el = this.$refs && this.$refs.pSearch; if (el) el.focus(); }, 50)" aria-haspopup="dialog" aria-label="Choose an icon">
+          <span class="pick-chip">
+            <i x-show="pKey" x-cloak :class="pStyle + ' ' + pKey" :style="cKey ? 'color:#' + cKey : ''"></i>
+          </span>
+          <span class="pick-word" x-text="pWord()" :class="{ muted: !pKey }"></span>
+          <span class="pick-caret" aria-hidden="true">▾</span>
+        </button>
+      </label>
+      <label class="pick-field" @click.outside="cOpen = false">
+        <span class="pick-label">Colour</span>
+        <button type="button" class="pick-box" @click="cOpen = !cOpen" aria-haspopup="dialog" aria-label="Choose a colour">
+          <span class="pick-chip pick-swatch" :style="cKey ? 'background:#' + cKey : ''"></span>
+          <span class="pick-word" x-text="cWord()" :class="{ muted: !cKey }"></span>
+          <span class="pick-caret" aria-hidden="true">▾</span>
+        </button>
+        <div x-show="cOpen" x-cloak class="colour-pop" role="dialog" aria-label="Choose a colour">
+          <div class="colour-tabs">
+            <button type="button" class="colour-tab" :class="{ active: cTab === 'preset' }" @click="cTab = 'preset'">Predefined</button>
+            <button type="button" class="colour-tab" :class="{ active: cTab === 'custom' }" @click="cTab = 'custom'">Custom</button>
+          </div>
+          <div x-show="cTab === 'preset'" x-cloak class="colour-tabpane">
+            <div class="colour-preview">
+              <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
+              <span class="muted small">preview</span>
+            </div>
+            <div class="colour-swatches">
+              <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" @click="cSel('', true)"></button>
+              {{range .Colours}}<button type="button" class="colour-swatch" :class="{ selected: cKey === '{{.Hex}}' }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cSel('{{.Hex}}', true, '{{.Name}}')"></button>
+              {{end}}
+            </div>
+          </div>
+          <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
+            <div class="colour-preview">
+              <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
+              <span class="muted small">preview</span>
+            </div>
+            <div class="colour-custom">
+              <input type="color" x-model="cNative" @input="cNativeSync()" @change="cNativeSync()" class="colour-native" aria-label="Colour picker">
+              <input type="text" x-model="cHex" @input="cTextSync()" class="colour-hex" placeholder="#rrggbb" maxlength="7" aria-label="Hex colour">
+            </div>
+            <div class="colour-err" x-show="cErr" x-cloak>Invalid hex (use #rrggbb)</div>
+            <div class="colour-actions">
+              <button type="button" class="btn-primary" @click="cOpen = false">Set</button>
+              <button type="button" class="btn-link" @click="cOpen = false">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </label>
+    </div>
     <label class="checkline" x-show="pid" x-cloak>
       <input type="checkbox" name="budget_mode" value="part_of_parent" {{if eq .F.BudgetMode "part_of_parent"}}checked{{end}}>
       Part of the parent budget <span class="muted small">(a slice, not added to the total)</span>
     </label>
     </div>
     <label class="checkline"><input type="checkbox" name="budgetable" {{if .F.Budgetable}}checked{{end}}> Counted in budget reports</label>
-    <!-- D32: icon picker (docs/notes/d32-icon-picker.md §E) -->
-    <div class="icon-field">
-      <span>Icon</span>
-      <button type="button" class="btn" @click="pOpen = true; setTimeout(() => this.$refs.pSearch.focus(), 50)">Choose…</button>
-      <span class="icon-chip" x-show="pKey" x-cloak><i :class="pStyle + ' ' + pKey"></i></span>
-      <span class="muted small" x-show="!pKey" x-cloak>default</span>
-    </div>
     <input type="hidden" name="icon" x-ref="iconInput" :value="pKey">
+    <input type="hidden" name="colour" x-ref="colourInput" :value="cKey">
+    <!-- D32: icon picker (docs/notes/d32-icon-picker.md §E). Opens as a
+         second modal over the form; the form's Alpine state (and the hidden
+         icon input it writes) survives it closing. Each cell hands its label
+         to pSel so the composite field's value word updates (D41). -->
     <div x-show="pOpen" x-cloak class="hh-modal-backdrop" @click.self="pOpen = false">
       <div class="hh-modal icon-modal" role="dialog" aria-modal="true" aria-label="Choose an icon">
         <h3>Choose an icon</h3>
@@ -77,7 +138,7 @@
           <div class="icon-group" data-group="Default">
             <div class="icon-group-name">Default</div>
             <div class="icon-cells">
-              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('')" :class="{ selected: pKey === '' }"><i class="la la-tag"></i>(use default)</button>
+              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('', 'la', '')" :class="{ selected: pKey === '' }"><i class="la la-tag"></i>(use default)</button>
             </div>
           </div>
           {{range $g := .IconGroups}}
@@ -85,7 +146,7 @@
             <div class="icon-group-name">{{$g.Name}}</div>
             <div class="icon-cells">
               {{range $g.Glyphs}}
-              <button type="button" class="icon-cell" data-key="{{.Key}}" data-label="{{.Label}} {{$g.Name}}" title="{{.Label}}" @click="pSel('{{.Key}}', '{{iconStyle .Key}}')" :class="{ selected: pKey === '{{.Key}}' }">
+              <button type="button" class="icon-cell" data-key="{{.Key}}" data-label="{{.Label}} {{$g.Name}}" title="{{.Label}}" @click="pSel('{{.Key}}', '{{iconStyle .Key}}', '{{.Label}}')" :class="{ selected: pKey === '{{.Key}}' }">
                 <i class="{{iconStyle .Key}} {{.Key}}"></i>
               </button>
               {{end}}
@@ -99,62 +160,22 @@
         </div>
       </div>
     </div>
-    <!-- D36: colour picker (docs/notes/d36-icon-colour-palette.md §D). Separate
-         Colour field + anchored popover, sibling to the D32 icon control. The
-         container carries @click.outside so the "Choose" button (a sibling, not
-         a descendant of the popover) toggles without racing the outside handler. -->
-    <div class="colour-field" @click.outside="cOpen = false">
-      <span>Colour</span>
-      <button type="button" class="btn" @click="cOpen = !cOpen">Choose…</button>
-      <span class="colour-chip" x-show="cKey" x-cloak :style="'background:#' + cKey"></span>
-      <span class="muted small" x-show="!cKey" x-cloak>default</span>
-      <div x-show="cOpen" x-cloak class="colour-pop" role="dialog" aria-label="Choose a colour">
-        <div class="colour-tabs">
-          <button type="button" class="colour-tab" :class="{ active: cTab === 'preset' }" @click="cTab = 'preset'">Predefined</button>
-          <button type="button" class="colour-tab" :class="{ active: cTab === 'custom' }" @click="cTab = 'custom'">Custom</button>
-        </div>
-        <div x-show="cTab === 'preset'" x-cloak class="colour-tabpane">
-          <div class="colour-preview">
-            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
-            <span class="muted small">preview</span>
-          </div>
-          <div class="colour-swatches">
-            <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" @click="cSel('', true)"></button>
-            {{range .Colours}}<button type="button" class="colour-swatch" :class="{ selected: cKey === '{{.Hex}}' }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cSel('{{.Hex}}', true)"></button>
-            {{end}}
-          </div>
-        </div>
-        <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
-          <div class="colour-preview">
-            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
-            <span class="muted small">preview</span>
-          </div>
-          <div class="colour-custom">
-            <input type="color" x-model="cNative" @input="cNativeSync()" @change="cNativeSync()" class="colour-native" aria-label="Colour picker">
-            <input type="text" x-model="cHex" @input="cTextSync()" class="colour-hex" placeholder="#rrggbb" maxlength="7" aria-label="Hex colour">
-          </div>
-          <div class="colour-err" x-show="cErr" x-cloak>Invalid hex (use #rrggbb)</div>
-          <div class="colour-actions">
-            <button type="button" class="btn-primary" @click="cOpen = false">Set</button>
-            <button type="button" class="btn-link" @click="cOpen = false">Cancel</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <input type="hidden" name="colour" x-ref="colourInput" :value="cKey">
     <div class="form-actions">
+      <!-- D41: archive sits in the footer row, left-aligned (margin-right:
+           auto pushes Save/Cancel to the right). Both EDIT states carry it -
+           top-level and subcategory (the sub-table's inline control stays as
+           a second path): Archive when active, Unarchive when archived. The
+           old .cat-form-archive divider + text-link block is gone. -->
+      {{if .Editing}}
+      {{if .F.Active}}
+      <button type="button" class="cat-archive-btn" data-name="{{.F.Name}}" @click="archiveFromModal($event, {{.F.ID}})">Archive</button>
+      {{else}}
+      <button type="button" class="cat-archive-btn" data-name="{{.F.Name}}" @click="unarchiveFromModal($event, {{.F.ID}})">Unarchive</button>
+      {{end}}
+      {{end}}
       <button type="submit" class="btn-primary">{{if .Editing}}Save{{else}}Create{{end}}</button>
       <a class="btn" href="/settings/categories">Cancel</a>
     </div>
-    {{if and .Editing (eq .F.ParentID 0)}}
-    <div class="cat-form-archive">
-      {{if .F.Active}}
-      <button type="button" class="btn-link" data-name="{{.F.Name}}" @click="archiveFromModal($event, {{.F.ID}})">Archive this category</button>
-      {{else}}
-      <button type="button" class="btn-link" @click="unarchiveFromModal({{.F.ID}})">Unarchive this category</button>
-      {{end}}
-    </div>
-    {{end}}
   </form>
 </div>
 {{end}}

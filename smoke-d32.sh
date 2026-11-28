@@ -299,7 +299,7 @@ has u /txns/new 'la-mug-hot'
 # regression for blank ethereum/apple-pay in the live image (2026-11-20):
 # the solid Free font has no brand codepoints, so the class must select lab.
 has u /settings/categories/new 'class="lab la-ethereum"'
-has u "/settings/categories/$CRYPTO" "iconPicker('la-ethereum', 'lab')"
+has u "/settings/categories/$CRYPTO" "iconPicker('la-ethereum', 'lab', 'Ethereum')"
 # No emoji glyphs anywhere on the accounts grid (grep -P without -q:
 # -q would early-exit and SIGPIPE the writer under pipefail on big pages).
 ACCPAGE="$(page u /accounts)"

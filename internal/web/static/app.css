@@ -608,10 +608,52 @@ a.hh-item { cursor: pointer; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-/* Edit-modal archive control (top-level categories): a quiet destructive action
-   set off from the Save/Cancel actions. */
-.cat-form-archive { margin-top: 0.9rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
-.cat-form-archive .btn-link { color: var(--danger); }
+/* D41: the wider category form (signed-off mock-up, 2026-11-28 round 4).
+   Single-column in both contexts (full page + 540px modal); 28px between
+   field blocks, label 8px above its control. Icon + Colour share one row as
+   two equal composite fields; the Edit states carry a left-aligned
+   Archive / Unarchive button in the footer row. */
+.cat-form-modal { max-width: 33.75rem; } /* 540px - the category modal only */
+.cat-form .form-grid { grid-template-columns: 1fr; }
+.cat-form label { margin-bottom: 1.75rem; } /* 28px: block -> next label */
+.cat-form label > input, .cat-form label > select { margin-top: 0.5rem; } /* 8px label -> control */
+/* The Icon + Colour row: two equal halves, 16px gutter. Each half is a
+   full-width composite field: label above, 40px bordered box below whose
+   whole area is the trigger (chip + value word + caret inside). */
+.cat-form .cat-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.cat-form .pick-field { display: block; margin: 0 0 1.75rem; position: relative; }
+.cat-form .pick-label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; }
+.cat-form .pick-box {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%;
+  min-height: 2.5rem; padding: 0 0.6rem;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  font: inherit; font-weight: 500; font-size: 0.9rem; text-align: left; cursor: pointer;
+}
+.cat-form .pick-box:hover { border-color: var(--accent); }
+.cat-form .pick-box:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.cat-form .pick-chip {
+  width: 1.5rem; height: 1.5rem; border-radius: 6px; flex: none;
+  background: var(--bg); border: 1px solid var(--line);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.cat-form .pick-word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-form .pick-caret { flex: none; color: var(--muted); font-size: 0.8rem; }
+/* The colour popover anchors below its own box; right-aligned so the
+   right-hand half's popover stays inside the 540px modal. */
+.cat-form .colour-pop { left: auto; right: 0; top: calc(100% + 0.3rem); }
+/* Footer: the archive button takes the left edge of the row; the 28px
+   rhythm above it comes from the preceding checkline's margin. Scoped to the
+   form-level footer only - the icon picker modal's own action row keeps the
+   base 1rem. */
+.cat-form form > .form-actions { margin-top: 0; }
+.cat-archive-btn {
+  margin-right: auto; min-width: 5.5rem; height: 2.5rem; padding: 0 0.9rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid var(--danger); border-radius: 8px;
+  color: var(--danger); font: inherit; font-weight: 600; cursor: pointer;
+}
+.cat-archive-btn:hover { background: var(--danger); color: #fff; }
 /* Sub-table with no subcategories: never render a bare header. */
 .cat-subempty { color: var(--muted); font-style: italic; padding: 0.6rem; }
 .cat-add-sub { display: inline-block; margin-top: 0.5rem; }

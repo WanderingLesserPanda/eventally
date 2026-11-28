@@ -14,12 +14,16 @@
      icon input; "No icon (use default)" clears it. -->
 <script>
 document.addEventListener('alpine:init', () => {
-  Alpine.data('iconPicker', (pickedKey, pickedStyle) => ({
+  Alpine.data('iconPicker', (pickedKey, pickedStyle, pickedLabel) => ({
     pOpen: false,
     pKey: pickedKey || '',
     pStyle: pickedStyle || 'la',
+    pLabel: pickedLabel || '',   // D41: display label, for the composite field's value word
     pQ: '',
-    pSel(key, style) { this.pKey = key; this.pStyle = style || 'la'; },
+    pSel(key, style, label) { this.pKey = key; this.pStyle = style || 'la'; this.pLabel = label || ''; },
+    // D41: the composite Icon field's value word (the chosen icon's label, or
+    // the muted "default" when none is picked).
+    pWord() { return this.pLabel || 'default'; },
     pFilter() {
       const q = this.pQ.trim().toLowerCase();
       // $el is the element of the directive that called us (usually the
@@ -50,16 +54,20 @@ document.addEventListener('alpine:init', () => {
 // live tint preview. A selection sets the hidden `colour` input (6 lowercase
 // hex, or '' to clear). Presets and custom hex are stored identically (ADR-0013).
 document.addEventListener('alpine:init', () => {
-  Alpine.data('colourPicker', (picked) => ({
+  Alpine.data('colourPicker', (picked, pickedName) => ({
     cOpen: false,
     cKey: picked || '',                        // 6 lowercase hex, or ''
+    cName: pickedName || '',                   // D41: preset name ('' = custom or none), for the value word
     cTab: 'preset',                            // 'preset' | 'custom'
     cHex: picked ? '#' + picked : '',          // custom text input (with #)
     cNative: picked ? '#' + picked : '#888888',// native <input type="color">
     cErr: false,                               // custom hex invalid
     // Apply a colour (6-lowercase-hex, or '' to clear), optionally closing.
-    cSel(hex, close) {
+    // name is the preset's display word (D41); a custom selection passes none,
+    // which clears it so the field falls back to showing the hex.
+    cSel(hex, close, name) {
       this.cKey = hex;
+      this.cName = name || '';
       this.cHex = hex ? '#' + hex : '';
       this.cNative = hex ? '#' + hex : '#888888';
       this.cErr = false;
@@ -68,16 +76,19 @@ document.addEventListener('alpine:init', () => {
     // Native colour input → 6-lowercase-hex (its value is always #rrggbb).
     cNativeSync() {
       const h = (this.cNative || '').replace('#', '').toLowerCase();
-      if (/^[0-9a-f]{6}$/.test(h)) { this.cKey = h; this.cHex = '#' + h; this.cErr = false; }
+      if (/^[0-9a-f]{6}$/.test(h)) { this.cKey = h; this.cName = ''; this.cHex = '#' + h; this.cErr = false; }
     },
     // Free hex text: normalise (strip #, lowercase) + validate; '' clears.
     cTextSync() {
       const h = (this.cHex || '').replace('#', '').toLowerCase();
       if (h === '' || /^[0-9a-f]{6}$/.test(h)) {
-        this.cKey = h; this.cErr = false;
+        this.cKey = h; this.cName = ''; this.cErr = false;
         if (h) this.cNative = '#' + h;
       } else { this.cErr = true; }
     },
+    // D41: the composite Colour field's value word - the preset's name, the
+    // hex for a custom colour, or the muted "default" when none is set.
+    cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'default'; },
   }));
 });
 // D35: two-pane Categories page (ADR-0011). The page loads once; class-tab
@@ -484,15 +495,21 @@ document.addEventListener('alpine:init', () => {
       return this.post('/settings/categories/' + id + '/archive').then(() => this.loadDetail(this.selected));
     },
     unarchiveSub(id) { return this.post('/settings/categories/' + id + '/unarchive').then(() => this.loadDetail(this.selected)); },
-    // Archive / unarchive from the Edit modal (top-level categories only; the
-    // subcategory archive stays inline in the sub-table). Confirm, POST, close
-    // the modal, and re-fetch both panes (the row demotes into the Archived group).
+    // Archive / unarchive from the Edit modal. D41: available in BOTH edit
+    // states (top-level and subcategory); the sub-table's inline per-row
+    // control stays as a second path (user instruction 2026-11-28). Confirm,
+    // POST, close the modal, and re-fetch both panes (the row demotes into the
+    // Archived group). currentTarget (not target) - the trigger is a button
+    // whose inner spans could otherwise absorb the click.
     archiveFromModal(evt, id) {
-      const name = evt.target.dataset.name || '';
+      const name = evt.currentTarget.dataset.name || '';
       if (!confirm('Archive ' + name + '? It stays in history. You can unarchive it later.')) return;
       return this.post('/settings/categories/' + id + '/archive').then(() => { this.closeForm(); return this.reswap(); });
     },
-    unarchiveFromModal(id) { return this.post('/settings/categories/' + id + '/unarchive').then(() => { this.closeForm(); return this.reswap(); }); },
+    unarchiveFromModal(evt, id) {
+      const name = evt.currentTarget.dataset.name || '';
+      return this.post('/settings/categories/' + id + '/unarchive').then(() => { this.closeForm(); return this.reswap(); });
+    },
     // Re-fetch the left pane for the active class and the detail for the
     // currently selected category, re-applying the selection.
     async reswap() {

@@ -230,7 +230,7 @@ func TestD32CategoryIconAnyMember(t *testing.T) {
 	if !strings.Contains(body, `<i class="la la-tag"></i>(use default)`) {
 		t.Fatal("category picker's 'No icon' row missing the default la-tag glyph")
 	}
-	if !strings.Contains(body, `iconPicker('la-leaf', 'la')`) {
+	if !strings.Contains(body, `iconPicker('la-leaf', 'la', 'Leaf')`) {
 		t.Fatal("picker not preselected with the stored key")
 	}
 }

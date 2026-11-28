@@ -447,6 +447,19 @@ func iconStyle(key string) string {
 	return "la"
 }
 
+// iconLabel returns the picker's display label for a stored icon key ("" for
+// the default/none or an unknown key). D41: the composite Icon field shows
+// the chosen icon's label as its value word, so the label must be available
+// server-side for the initial render (not just in Alpine state).
+func iconLabel(key string) string {
+	for _, g := range iconEntries {
+		if g.Key == key {
+			return g.Label
+		}
+	}
+	return ""
+}
+
 // iconColours is the curated D36 palette (design doc §B, user-locked
 // 2026-11-24). It backs the picker's "Predefined colours" tab — a UX
 // convenience, not a constraint: any valid #rrggbb the user types is accepted
@@ -476,6 +489,18 @@ func colourHex(name string) string {
 	for _, c := range iconColours {
 		if c.Name == name {
 			return c.Hex
+		}
+	}
+	return ""
+}
+
+// colourName returns a palette entry's display name by stored hex ("" for a
+// custom/unknown colour). D41: the composite Colour field shows the preset's
+// name as its value word, with the hex itself for custom colours.
+func colourName(hex string) string {
+	for _, c := range iconColours {
+		if c.Hex == hex {
+			return c.Name
 		}
 	}
 	return ""

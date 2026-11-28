@@ -38,6 +38,8 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 		"catIcon":   catIcon,
 		"classLabel": classLabel,
 		"iconStyle": iconStyle,
+		"iconLabel": iconLabel,
+		"colourName": colourName,
 		"acctIcon":  acctIcon,
 		"humanType": acctTypeLabel,
 		"utilPct":   utilPct,
