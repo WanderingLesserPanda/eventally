@@ -271,6 +271,23 @@ func TestD42FormB1(t *testing.T) {
 	}
 }
 
+// TestD42DividerFollow pins D42 B2 r2: the Categories window is a flex column
+// and .cat-body takes the remaining height, so the vertical divider runs down
+// to the window's bottom padding edge (1rem above the white edge - the same
+// inset logic as the horizontal rule under the toolbar), not 0px.
+func TestD42DividerFollow(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+	if !hasRule(css, ".container-bleed .cats", "display: flex") {
+		t.Error("app.css: .container-bleed .cats must be a flex column")
+	}
+	if !hasRule(css, ".container-bleed .cats", "flex-direction: column") {
+		t.Error("app.css: .container-bleed .cats must be a flex column")
+	}
+	if !hasRule(css, ".container-bleed .cat-body", "flex: 1 1 auto") {
+		t.Error("app.css: .container-bleed .cat-body must fill the window height")
+	}
+}
+
 // --- DB-backed tests ---------------------------------------------------------
 
 // d42Saved posts a saved-colour request straight to the handler (via

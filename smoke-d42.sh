@@ -248,7 +248,8 @@ has "$CSS" '.cat-form-modal-sub { max-width: 37.5rem; }'
 has "$CSS" '.cat-form .checkline input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }'
 has "$CSS" '.cat-form .pick-chip { width: 2rem; height: 2rem; font-size: 1.5rem; }'
 has "$CSS" 'main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }'
-has "$CSS" '.container-bleed .cats { flex: 1 1 auto; }'
+has "$CSS" '.container-bleed .cats { flex: 1 1 auto; display: flex; flex-direction: column; }'
+has "$CSS" '.container-bleed .cat-body { flex: 1 1 auto; }'
 # the page itself carries the bleed class (B2: window fills the page).
 CATS="$(page o /settings/categories)"
 has "$CATS" 'class="container container-bleed"'

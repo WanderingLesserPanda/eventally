@@ -751,9 +751,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    height - with few or no categories its bottom still sits near the screen
    bottom - and the version footer keeps a small gap above the page bottom.
    .container-bleed is set only on the Categories page, so every rule here is
-   page-scoped. Content still grows past the viewport and scrolls normally. */
+   page-scoped. Content still grows past the viewport and scrolls normally.
+   D42 B2 r2 (divider follow): .cats is a flex column and .cat-body takes the
+   remaining height, so the vertical divider runs down to the window's bottom
+   padding edge (1rem above the white edge - the same inset logic as the
+   horizontal rule under the toolbar), not 0px. */
 main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
-.container-bleed .cats { flex: 1 1 auto; }
+.container-bleed .cats { flex: 1 1 auto; display: flex; flex-direction: column; }
+.container-bleed .cat-body { flex: 1 1 auto; }
 .mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
 /* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
    left) + Archive (danger-filled, right) per the board; the body carries the
