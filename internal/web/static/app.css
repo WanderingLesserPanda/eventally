@@ -88,7 +88,7 @@ label.checkline input { width: auto; margin: 0 0.3rem 0 0; }
    feedback r2: the top margin is small - the subtitle sits close above the
    window, not floating. */
 .container-bleed { max-width: none; margin: 0.2rem 1.4rem 0; padding: 0; }
-.container-bleed .cats { margin-bottom: 0.5rem; }
+.container-bleed .cats { margin-bottom: 0.25rem; } /* D42 B2 item 6: small gap to the version footer */
 .card {
   background: var(--card); border: 1px solid var(--line);
   border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1rem;
@@ -682,3 +682,11 @@ a.hh-item { cursor: pointer; }
   .cat-row.selected::after { display: none; }
   .cat-row:hover::after { display: none; }
 }
+/* D42 B2 (fb 03 items 5, 6): the Categories window fills the content-pane
+   height - with few or no categories its bottom still sits near the screen
+   bottom - and the version footer keeps a small gap above the page bottom.
+   .container-bleed is set only on the Categories page, so every rule here is
+   page-scoped. Content still grows past the viewport and scrolls normally. */
+main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
+.container-bleed .cats { flex: 1 1 auto; }
+.mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
