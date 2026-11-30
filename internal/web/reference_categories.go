@@ -267,10 +267,14 @@ type CategoryForm struct {
 	Err           string
 }
 
-func (a *App) categoryParentOptions(ctx context.Context, hh, excludeID int64) []Category {
-	rows, err := a.Pool.Query(ctx,
-		`SELECT id, name FROM category WHERE household_id = $1 AND parent_id IS NULL AND id <> $2
-		 ORDER BY name`, hh, excludeID)
+func (a *App) categoryParentOptions(ctx context.Context, hh, excludeID int64, classFilter string) []Category {
+	q := `SELECT id, name FROM category WHERE household_id = $1 AND parent_id IS NULL AND id <> $2`
+	args := []any{hh, excludeID}
+	if classFilter != "" {
+		q += ` AND transaction_class = $3`
+		args = append(args, classFilter)
+	}
+	rows, err := a.Pool.Query(ctx, q+` ORDER BY name`, args...)
 	if err != nil {
 		return nil
 	}
@@ -396,10 +400,41 @@ func (a *App) parseCategoryForm(r *http.Request, f CategoryForm) CategoryForm {
 	return f
 }
 
+// subClassFilter is the same-class filter for a subcategory form's parent
+// list (D42 item 14): top-level forms keep the full list.
+func subClassFilter(f CategoryForm) string {
+	if f.ParentID > 0 {
+		return f.Class
+	}
+	return ""
+}
+
 // verifyParent ensures parentID (if any) is a top-level category of the
-// household. Returns an error message on failure, "" on success.
-func (a *App) verifyParent(ctx context.Context, hh, parentID int64) string {
+// household. With a classFilter (subcategory form), the parent must also be
+// in the same Category Class - the subcategory's class is read-only, so a
+// different-class parent would make the class display lie. Returns an error
+// message on failure, "" on success.
+func (a *App) verifyParent(ctx context.Context, hh, parentID int64, classFilter string) string {
 	if parentID <= 0 {
+		return ""
+	}
+	if classFilter != "" {
+		var ok bool
+		err := a.Pool.QueryRow(ctx,
+			`SELECT true FROM category WHERE id = $1 AND household_id = $2 AND parent_id IS NULL AND transaction_class = $3`,
+			parentID, hh, classFilter).Scan(&ok)
+		if errors.Is(err, pgx.ErrNoRows) {
+			var exists bool
+			if err2 := a.Pool.QueryRow(ctx,
+				`SELECT true FROM category WHERE id = $1 AND household_id = $2 AND parent_id IS NULL`,
+				parentID, hh).Scan(&exists); err2 == nil && exists {
+				return "Parent must be in the same Category Class."
+			}
+			return "Parent category not found."
+		}
+		if err != nil {
+			return "parent check: " + err.Error()
+		}
 		return ""
 	}
 	var ok bool
@@ -424,11 +459,13 @@ func (a *App) handleCategoryCreate(w http.ResponseWriter, r *http.Request) {
 			f.Class = c
 		}
 		if pid, ok := queryInt(r, "parent"); ok {
-			if a.verifyParent(r.Context(), hh, pid) == "" {
+			// D42 item 14: a preselected parent must be in the same class the
+			// form is preselected for (the subcategory class is read-only).
+			if a.verifyParent(r.Context(), hh, pid, f.Class) == "" {
 				f.ParentID = pid
 			}
 		}
-		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0)
+		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0, subClassFilter(f))
 		if inPage(r) {
 			a.renderCategoryFormFragment(w, r, f, false)
 			return
@@ -439,12 +476,12 @@ func (a *App) handleCategoryCreate(w http.ResponseWriter, r *http.Request) {
 	hh := sessionFromContext(r.Context()).Household
 	f := a.parseCategoryForm(r, CategoryForm{})
 	if f.Err == "" {
-		if msg := a.verifyParent(r.Context(), hh, f.ParentID); msg != "" {
+		if msg := a.verifyParent(r.Context(), hh, f.ParentID, subClassFilter(f)); msg != "" {
 			f.Err = msg
 		}
 	}
 	if f.Err != "" {
-		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0)
+		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0, subClassFilter(f))
 		a.renderCategoryFormError(w, r, f, false)
 		return
 	}
@@ -467,7 +504,7 @@ func (a *App) handleCategoryCreate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "create category: "+err.Error(), 500)
 			return
 		}
-		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0)
+		f.ParentOptions = a.categoryParentOptions(r.Context(), hh, 0, subClassFilter(f))
 		a.renderCategoryFormError(w, r, f, false)
 		return
 	}
@@ -501,7 +538,7 @@ func (a *App) handleCategoryEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodGet {
 		f := CategoryForm{Category: cur}
-		f.ParentOptions = a.categoryParentOptions(ctx, hh, id)
+		f.ParentOptions = a.categoryParentOptions(ctx, hh, id, subClassFilter(f))
 		if inPage(r) {
 			a.renderCategoryFormFragment(w, r, f, true)
 			return
@@ -515,12 +552,12 @@ func (a *App) handleCategoryEdit(w http.ResponseWriter, r *http.Request) {
 		f.Err = "A category cannot be its own parent."
 	}
 	if f.Err == "" {
-		if msg := a.verifyParent(ctx, hh, f.ParentID); msg != "" {
+		if msg := a.verifyParent(ctx, hh, f.ParentID, subClassFilter(f)); msg != "" {
 			f.Err = msg
 		}
 	}
 	if f.Err != "" {
-		f.ParentOptions = a.categoryParentOptions(ctx, hh, id)
+		f.ParentOptions = a.categoryParentOptions(ctx, hh, id, subClassFilter(f))
 		a.renderCategoryFormError(w, r, f, true)
 		return
 	}
@@ -544,7 +581,7 @@ func (a *App) handleCategoryEdit(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "update category: "+err.Error(), 500)
 			return
 		}
-		f.ParentOptions = a.categoryParentOptions(ctx, hh, id)
+		f.ParentOptions = a.categoryParentOptions(ctx, hh, id, subClassFilter(f))
 		a.renderCategoryFormError(w, r, f, true)
 		return
 	}
@@ -720,7 +757,9 @@ func (a *App) handleCategorySort(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		parentID = pid
-		if msg := a.verifyParent(ctx, hh, parentID); msg != "" {
+		// D42 item 14: a subcategory row reorders only under same-class
+		// parents (the class is read-only per subcategory).
+		if msg := a.verifyParent(ctx, hh, parentID, class); msg != "" {
 			http.Error(w, msg, 400)
 			return
 		}

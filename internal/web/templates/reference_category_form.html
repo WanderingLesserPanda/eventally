@@ -1,6 +1,5 @@
 {{define "page/reference_category_form"}}
 <div class="card">
-  <h1>{{if .Editing}}Edit category{{else}}New category{{end}}</h1>
   {{template "cat_form" .}}
 </div>
 {{end}}
@@ -18,47 +17,54 @@
      X-Requested-With: fetch; a plain browser submit still works. -->
 {{define "cat_form"}}
 <div class="cat-form" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}', '{{iconLabel .F.Icon}}'), colourPicker('{{.F.Colour}}', '{{colourName .F.Colour}}'))">
+  <h3 class="cat-form-title">{{if .F.ParentID}}{{if .Editing}}Edit Subcategory{{else}}Add Subcategory{{end}}{{else}}{{if .Editing}}Edit Category{{else}}Add Category{{end}}{{end}}</h3>
   {{if .F.Err}}<div class="error">{{.F.Err}}</div>{{end}}
   <form method="post" action="{{if .Editing}}/settings/categories/{{.F.ID}}{{else}}/settings/categories{{end}}">
     {{template "csrf" .}}
     <div x-data="{ pid: '{{if .F.ParentID}}{{.F.ParentID}}{{end}}' }">
     <div class="form-grid">
       <label>Name *
-        <input type="text" name="name" value="{{.F.Name}}" required>
+        <input type="text" name="name" value="{{.F.Name}}" {{if .F.ParentID}}placeholder="Subcategory name"{{else}}placeholder="Category name"{{end}} required>
       </label>
       {{if .F.ParentID}}
-      <label>Class
-        <select name="transaction_class" disabled aria-disabled="true">
-          {{range .Classes}}<option value="{{.}}" {{if eq $.F.Class .}}selected{{end}}>{{.}}</option>{{end}}
-        </select>
-        <input type="hidden" name="transaction_class" value="{{.F.Class}}">
-      </label>
+      <!-- D42 fb 01/02 (items 7-15): Parent Category + Category Class share
+           one row; the subcategory class is a read-only indication (the
+           hidden input carries the value - the old disabled select is gone). -->
+      <div class="form-pair">
+        {{if .Editing}}
+        <label>Parent Category
+          <select name="parent_id" x-model="pid">
+            <option value="">Top level</option>
+            {{range .F.ParentOptions}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.ParentID)}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </label>
+        {{else}}
+        <label>Parent Category
+          <select name="parent_id" disabled aria-disabled="true">
+            {{range .F.ParentOptions}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.ParentID)}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+          <input type="hidden" name="parent_id" value="{{.F.ParentID}}">
+        </label>
+        {{end}}
+        <label>Category Class
+          <div class="class-ro">
+            <span>{{classLabel .F.Class}}</span>
+            <span class="muted small">read-only · shown for reference only</span>
+          </div>
+          <input type="hidden" name="transaction_class" value="{{.F.Class}}">
+        </label>
+      </div>
       {{else}}
-      <label>Class *
+      <!-- D42 fb 04 (item 4): the options show the tab naming (Income /
+           Expenses / Transfers); the stored lowercase values are unchanged. -->
+      <label>Category Class *
         <select name="transaction_class" required>
-          {{range .Classes}}<option value="{{.}}" {{if eq $.F.Class .}}selected{{end}}>{{.}}</option>{{end}}
+          {{range .Classes}}<option value="{{.}}" {{if eq $.F.Class .}}selected{{end}}>{{classLabel .}}</option>{{end}}
         </select>
       </label>
-      {{end}}
-      {{if .F.ParentID}}
-      {{if .Editing}}
-      <label>Parent <span class="muted small">(optional, one level)</span>
-        <select name="parent_id" x-model="pid">
-          <option value="">Top level</option>
-          {{range .F.ParentOptions}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.ParentID)}}selected{{end}}>{{.Name}}</option>{{end}}
-        </select>
-      </label>
-      {{else}}
-      <label>Parent
-        <select name="parent_id" disabled aria-disabled="true">
-          {{range .F.ParentOptions}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.ParentID)}}selected{{end}}>{{.Name}}</option>{{end}}
-        </select>
-        <input type="hidden" name="parent_id" value="{{.F.ParentID}}">
-      </label>
-      {{end}}
       {{end}}
       <label>Monthly budget <span class="muted small">(optional)</span>
-        <input type="text" name="budget" value="{{if .F.HasBudget}}{{moneyPlain .F.Budget}}{{end}}" placeholder="1500">
+        <input type="text" name="budget" value="{{if .F.HasBudget}}{{moneyPlain .F.Budget}}{{end}}" placeholder="{{if .F.ParentID}}e.g. 800{{else}}e.g. 4,200{{end}}">
       </label>
     </div>
     <!-- D41: Icon + Colour on one row, two equal composite fields. Each box
@@ -120,10 +126,13 @@
     </div>
     <label class="checkline" x-show="pid" x-cloak>
       <input type="checkbox" name="budget_mode" value="part_of_parent" {{if eq .F.BudgetMode "part_of_parent"}}checked{{end}}>
-      Part of the parent budget <span class="muted small">(a slice, not added to the total)</span>
+      <span class="checkline-text">Part of the parent budget <span class="muted small">(a slice, not added to the total)</span></span>
     </label>
     </div>
-    <label class="checkline"><input type="checkbox" name="budgetable" {{if .F.Budgetable}}checked{{end}}> Counted in budget reports</label>
+    <!-- D42 fb 01 (items 1-2): the text is one block (vertically centred
+         against the ~20px checkbox); the checkbox fills terracotta + white
+         tick when checked (accent-color). -->
+    <label class="checkline"><input type="checkbox" name="budgetable" {{if .F.Budgetable}}checked{{end}}><span class="checkline-text">Counted in budget reports</span></label>
     <input type="hidden" name="icon" x-ref="iconInput" :value="pKey">
     <input type="hidden" name="colour" x-ref="colourInput" :value="cKey">
     <!-- D32: icon picker (docs/notes/d32-icon-picker.md §E). Opens as a

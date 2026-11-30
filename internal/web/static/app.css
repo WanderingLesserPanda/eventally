@@ -616,7 +616,7 @@ a.hh-item { cursor: pointer; }
 .cat-form-modal { max-width: 33.75rem; } /* 540px - the category modal only */
 .cat-form .form-grid { grid-template-columns: 1fr; }
 .cat-form label { margin-bottom: 1.75rem; } /* 28px: block -> next label */
-.cat-form label > input, .cat-form label > select { margin-top: 0.5rem; } /* 8px label -> control */
+.cat-form label > input, .cat-form label > select { margin-top: 0.375rem; } /* 6px label -> control (D42 item 3: was 8px) */
 /* The Icon + Colour row: two equal halves, 16px gutter. Each half is a
    full-width composite field: label above, 40px bordered box below whose
    whole area is the trigger (chip + value word + caret inside). */
@@ -654,6 +654,22 @@ a.hh-item { cursor: pointer; }
   color: var(--danger); font: inherit; font-weight: 600; cursor: pointer;
 }
 .cat-archive-btn:hover { background: var(--danger); color: #fff; }
+/* D42 B1 (cats fb 01/02/04): subcategory form - Parent Category + Category
+   Class share one row (item 7) in a wider modal (item 8); the subcategory
+   class is a read-only indication box (item 15); larger field labels
+   (item 12), slightly taller inputs (item 13); ~20px terracotta checkboxes
+   centred on their label block (items 1-2); ~24px pick-field glyphs
+   (item 16, chip enlarged to fit; the colour swatch keeps the same box). */
+.cat-form-modal-sub { max-width: 37.5rem; } /* 600px - the subcategory modals (item 8) */
+.cat-form .cat-form-title { margin: 0 0 1.25rem; font-size: 1.1rem; font-weight: 700; }
+.cat-form .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.cat-form label { font-size: 0.95rem; } /* item 12: larger field labels */
+.cat-form .form-grid input[type=text], .cat-form .form-grid select { min-height: 2.5rem; } /* item 13: slightly taller inputs */
+.cat-form .class-ro { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-height: 2.5rem; padding: 0.3rem 0.6rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-weight: 500; }
+.cat-form .class-ro .muted { font-size: 0.72rem; }
+.cat-form .checkline input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+.cat-form .checkline .checkline-text { min-width: 0; }
+.cat-form .pick-chip { width: 2rem; height: 2rem; font-size: 1.5rem; }
 /* Sub-table with no subcategories: never render a bare header. */
 .cat-subempty { color: var(--muted); font-style: italic; padding: 0.6rem; }
 .cat-add-sub { display: inline-block; margin-top: 0.5rem; }

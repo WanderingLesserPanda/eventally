@@ -166,7 +166,11 @@ document.addEventListener('alpine:init', () => {
       this.formOpen = true;
       const host = this.formHost();
       host.innerHTML = '<p class="muted small">Loading…</p>';
+      const modal = document.querySelector('.cat-form-modal');
       try { host.innerHTML = await this.fetchText(url); } catch (e) { return; }
+      // D42 item 8: the subcategory modals (a [name="parent_id"] control is
+      // present only when the form is for a subcategory) get the wider card.
+      if (modal) modal.classList.toggle('cat-form-modal-sub', !!host.querySelector('[name="parent_id"]'));
       if (window.Alpine) window.Alpine.initTree(host); // init the nested iconPicker x-data deterministically
       this.wireForm(host.querySelector('form'));
     },

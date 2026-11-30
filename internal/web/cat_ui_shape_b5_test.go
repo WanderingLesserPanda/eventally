@@ -106,8 +106,10 @@ func TestCatUI_B5_shape(t *testing.T) {
 		}
 	}
 
-	// Items 6/10/11: modal Parent hidden for top-level; locked parent/class
-	// carries a hidden input (a disabled select does not submit).
+	// Items 6/10/11: modal Parent hidden for top-level; locked parent carries a
+	// hidden input (a disabled select does not submit). D42 item 15 (fb 01):
+	// the locked CLASS is no longer a disabled select but the .class-ro
+	// read-only indication - the hidden input still carries the value.
 	if !strings.Contains(form, "{{if .F.ParentID}}") {
 		t.Error("item6: Parent block must be wrapped in {{if .F.ParentID}}")
 	}
@@ -117,8 +119,11 @@ func TestCatUI_B5_shape(t *testing.T) {
 	if !strings.Contains(form, `<input type="hidden" name="transaction_class" value="{{.F.Class}}">`) {
 		t.Error("item11: locked class must carry a hidden transaction_class input")
 	}
-	if !strings.Contains(form, `<select name="transaction_class" disabled aria-disabled="true">`) {
-		t.Error("item11: locked class select must be disabled")
+	if !strings.Contains(form, `class="class-ro"`) {
+		t.Error("D42 item15: the locked class must be the .class-ro read-only indication")
+	}
+	if strings.Contains(form, `<select name="transaction_class" disabled`) {
+		t.Error("D42 item15: the old disabled class select must be gone (read-only indication instead)")
 	}
 	if !strings.Contains(form, `<select name="parent_id" disabled aria-disabled="true">`) {
 		t.Error("item10: locked parent select must be disabled")

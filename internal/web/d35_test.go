@@ -345,8 +345,13 @@ func TestD35CreateParentPreselect(t *testing.T) {
 	if !strings.Contains(body, `value="`+strconv.FormatInt(parent, 10)+`" selected`) {
 		t.Errorf("the parent should be preselected in the form")
 	}
-	if !strings.Contains(body, `value="expense" selected`) {
-		t.Errorf("the class should be preselected in the form")
+	// D42 item 15: the subcategory class is the read-only indication (no
+	// select), carried by the hidden input.
+	if !strings.Contains(body, `name="transaction_class" value="expense">`) {
+		t.Errorf("the class should be carried by the hidden input (expense)")
+	}
+	if !strings.Contains(body, `class="class-ro"`) {
+		t.Errorf("the class should be the read-only .class-ro indication")
 	}
 }
 
@@ -460,7 +465,7 @@ func TestD35FormFragment(t *testing.T) {
 	parent := d35Cat(t, pool, sess.Household, "Food", "expense", 0, "1000", 0)
 
 	rec := d35FetchGet(t, a, sess, a.handleCategoryCreate,
-		"/settings/categories/new?class=income&parent="+strconv.FormatInt(parent, 10), 0)
+		"/settings/categories/new?class=expense&parent="+strconv.FormatInt(parent, 10), 0)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("new form fragment: HTTP %d", rec.Code)
 	}
@@ -471,8 +476,16 @@ func TestD35FormFragment(t *testing.T) {
 			t.Errorf("form fragment missing field %s", want)
 		}
 	}
-	if !strings.Contains(body, `value="income" selected`) {
-		t.Errorf("class should be preselected (income)")
+	// D42 item 15: a subcategory form renders the read-only class indication
+	// (the disabled select is gone); the hidden input carries the value.
+	if !strings.Contains(body, `name="transaction_class" value="expense">`) {
+		t.Errorf("class should be carried by the hidden input (expense)")
+	}
+	if !strings.Contains(body, `class="class-ro"`) {
+		t.Errorf("subcategory class should be the read-only .class-ro indication")
+	}
+	if !strings.Contains(body, "Add Subcategory") {
+		t.Errorf("subcategory form should carry the Add Subcategory title")
 	}
 	if !strings.Contains(body, `value="`+strconv.FormatInt(parent, 10)+`" selected`) {
 		t.Errorf("parent should be preselected")
