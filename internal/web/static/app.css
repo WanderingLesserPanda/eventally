@@ -690,3 +690,11 @@ a.hh-item { cursor: pointer; }
 main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
 .container-bleed .cats { flex: 1 1 auto; }
 .mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
+/* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
+   left) + Archive (danger-filled, right) per the board; the body carries the
+   category name and, for top-level rows, its direct-subcategory count. */
+.cat-arch-modal { max-width: 22rem; }
+.cat-arch-body { margin: 0.75rem 0 1.15rem; }
+.cat-arch-actions { display: flex; justify-content: space-between; gap: 0.8rem; }
+.cat-arch-confirm { background: var(--danger); color: #fff; border: 0; }
+.cat-arch-confirm:hover { filter: brightness(1.08); color: #fff; }

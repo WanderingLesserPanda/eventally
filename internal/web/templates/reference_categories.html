@@ -36,6 +36,21 @@
       <div id="cat-form-host"></div>
     </div>
   </div>
+
+  <!-- D42 B3 (fb 05 item 17): the archive confirm is the app's own modal -
+       the browser confirm() is gone from BOTH archive paths (the sub-table
+       row and the Edit-modal footer button). Cancel dismisses; Archive runs
+       the same POST + refresh the confirm() used to gate. -->
+  <div x-show="archConfirm" x-cloak class="hh-modal-backdrop" @click.self="cancelArchive()">
+    <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Archive category">
+      <h3>Archive category?</h3>
+      <p class="cat-arch-body" x-text="archBody()"></p>
+      <div class="cat-arch-actions">
+        <button type="button" class="btn" @click="cancelArchive()">Cancel</button>
+        <button type="button" class="btn cat-arch-confirm" @click="doArchive()">Archive</button>
+      </div>
+    </div>
+  </div>
 </div>
 {{end}}
 

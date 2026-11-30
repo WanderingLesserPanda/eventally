@@ -159,6 +159,39 @@ document.addEventListener('alpine:init', () => {
     formOpen: false,
     formHost() { return document.getElementById('cat-form-host'); },
     closeForm() { this.formOpen = false; },
+    // D42 B3 (fb 05 item 17): the archive confirm modal. archConfirm holds
+    // { id, name, count, fromModal }; count is the top-level row's
+    // direct-subcategory count (read from the left pane's .cat-count) or null
+    // for a subcategory row (the body then carries no count phrase).
+    archConfirm: null,
+    archBody() {
+      const a = this.archConfirm;
+      if (!a) return '';
+      const count = (a.count !== null && a.count > 0) ? ' and its ' + a.count + (a.count === 1 ? ' subcategory' : ' subcategories') : '';
+      return 'This will hide "' + a.name + '"' + count + ' from active lists. You can restore it later from Archived.';
+    },
+    askArchive(id, name, fromModal) {
+      let count = null;
+      const topRow = document.querySelector('#cat-pane .cat-row[data-id="' + id + '"]');
+      if (topRow) {
+        const el = topRow.querySelector('.cat-count');
+        const c = el ? parseInt(el.textContent, 10) : NaN;
+        if (!Number.isNaN(c)) count = c;
+      }
+      this.archConfirm = { id: String(id), name: name, count: count, fromModal: fromModal };
+    },
+    cancelArchive() { this.archConfirm = null; },
+    // The confirm runs the same POST + refresh the browser confirm() used to
+    // gate: the modal-footer path closes the form and re-fetches both panes;
+    // the sub-table path refreshes the detail only.
+    async doArchive() {
+      const a = this.archConfirm;
+      if (!a) return;
+      this.archConfirm = null;
+      const done = () => this.post('/settings/categories/' + a.id + '/archive');
+      if (a.fromModal) return done().then(() => { this.closeForm(); return this.reswap(); });
+      return done().then(() => this.loadDetail(this.selected));
+    },
     async openForm(mode, id, parent) {
       const url = (mode === 'edit')
         ? '/settings/categories/' + encodeURIComponent(id)
@@ -493,22 +526,23 @@ document.addEventListener('alpine:init', () => {
       await this.reswap();
     },
     // Sub archive / unarchive: only the detail pane's sub-table changes.
+    // D42 B3 (fb 05 item 17): archiving asks through the app's own modal
+    // (askArchive -> archConfirm); unarchive stays immediate.
     archiveSub(evt, id) {
       const name = evt.target.dataset.name || '';
-      if (!confirm('Archive ' + name + '? It stays in history. You can unarchive it later.')) return;
-      return this.post('/settings/categories/' + id + '/archive').then(() => this.loadDetail(this.selected));
+      this.askArchive(id, name, false);
     },
     unarchiveSub(id) { return this.post('/settings/categories/' + id + '/unarchive').then(() => this.loadDetail(this.selected)); },
     // Archive / unarchive from the Edit modal. D41: available in BOTH edit
     // states (top-level and subcategory); the sub-table's inline per-row
-    // control stays as a second path (user instruction 2026-11-28). Confirm,
-    // POST, close the modal, and re-fetch both panes (the row demotes into the
-    // Archived group). currentTarget (not target) - the trigger is a button
-    // whose inner spans could otherwise absorb the click.
+    // control stays as a second path (user instruction 2026-11-28). D42 B3:
+    // the ask goes through the app modal; on confirm the POST, the modal
+    // close, and the two-pane re-fetch are unchanged (the row demotes into
+    // the Archived group). currentTarget (not target) - the trigger is a
+    // button whose inner spans could otherwise absorb the click.
     archiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
-      if (!confirm('Archive ' + name + '? It stays in history. You can unarchive it later.')) return;
-      return this.post('/settings/categories/' + id + '/archive').then(() => { this.closeForm(); return this.reswap(); });
+      this.askArchive(id, name, true);
     },
     unarchiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
