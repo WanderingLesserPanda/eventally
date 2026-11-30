@@ -43,7 +43,7 @@ func TestD42PickerWiring(t *testing.T) {
 			`class="colour-bookmark"`,
 			`class="colour-saved"`,
 			`class="saved-label"`,
-			`Nothing saved yet.`,
+			`No saved colours yet. Bookmark one from the Custom tab.`,
 			`Clear all`,
 		} {
 			if !strings.Contains(form, want) {
@@ -56,16 +56,37 @@ func TestD42PickerWiring(t *testing.T) {
 		if !strings.Contains(form, `@click="cTab = 'saved'; cLoadSaved()"`) {
 			t.Errorf("%s form: the Saved tab must load the household list on switch", name)
 		}
+		// Pending semantics (user revision 2026-11-30): every tab edits the
+		// PENDING value only; Confirm writes the hidden input. The popover
+		// trigger is cToggle() (pending resets on open).
+		if !strings.Contains(form, `@click="cToggle()"`) {
+			t.Errorf("%s form: the pick-box trigger must use cToggle()", name)
+		}
+		// Swatch clicks select the pending value (cPick) - never apply and
+		// never close on their own.
+		if n := strings.Count(form, `@click="cPick(`); n != 2 {
+			t.Errorf("%s form: the Predefined tab must select pending swatches via cPick (got %d)", name, n)
+		}
+		// Every tab carries its own Cancel/Confirm footer.
+		if n := strings.Count(form, `@click="cConfirm()">`); n != 3 {
+			t.Errorf("%s form: all three tabs must carry a Confirm button (got %d)", name, n)
+		}
+		if n := strings.Count(form, `@click="cCancel()">`); n != 3 {
+			t.Errorf("%s form: all three tabs must carry a Cancel button (got %d)", name, n)
+		}
+		// Tab order: Predefined, Saved, Custom (user revision 2026-11-30
+		// swapped Custom and Saved).
+		iPre := strings.Index(form, `cTab = 'preset'`)
+		iSav := strings.Index(form, `cTab = 'saved'; cLoadSaved()`)
+		iCus := strings.Index(form, `cTab = 'custom'`)
+		if iPre < 0 || iSav < 0 || iCus < 0 || iPre >= iSav || iSav >= iCus {
+			t.Errorf("%s form: tab order must be Predefined, Saved, Custom (preset=%d saved=%d custom=%d)",
+				name, iPre, iSav, iCus)
+		}
 		// Pending semantics: the Custom pane keeps edits in cHex; only
 		// Confirm (cConfirm) writes the hidden input.
 		if !strings.Contains(form, `:color="cHex || '#000000'" @color-changed="cOnPick($event)"`) {
 			t.Errorf("%s form: the vendored picker must bridge colour changes into cHex", name)
-		}
-		if !strings.Contains(form, `@click="cCancel()">`) {
-			t.Errorf("%s form: Custom tab Cancel button missing", name)
-		}
-		if !strings.Contains(form, `@click="cConfirm()">`) {
-			t.Errorf("%s form: Custom tab Confirm button missing", name)
 		}
 		// Right-click / long-press delete on saved swatches.
 		if !strings.Contains(form, `@contextmenu.prevent="cDelSaved(s)"`) {
@@ -81,6 +102,10 @@ func TestD42PickerWiring(t *testing.T) {
 		"cSelSaved(s)",
 		"cBookmark()",
 		"cClearAsk",
+		// User revision 2026-11-30: pending model for the swatch tabs.
+		"cPick(hex, name)",
+		"cToggle()",
+		"cPendName",
 	} {
 		if !strings.Contains(layout, want) {
 			t.Errorf("layout.html colourPicker: missing %q", want)

@@ -206,7 +206,7 @@ for path in /settings/categories/new /accounts/new; do
   has "$F" 'cBookmark()'
   has "$F" '@color-changed="cOnPick($event)"'
   has "$F" 'class="colour-saved"'
-  has "$F" 'Nothing saved yet.'
+  has "$F" 'No saved colours yet. Bookmark one from the Custom tab.'
   has "$F" '@contextmenu.prevent="cDelSaved(s)"'
   not_has "$F" 'type="color"'
 done

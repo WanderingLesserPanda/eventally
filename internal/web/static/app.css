@@ -438,7 +438,10 @@ a.hh-item { cursor: pointer; }
 .colour-field > span:first-child { min-width: 5.5rem; font-weight: 600; }
 .colour-chip { width: 1.15rem; height: 1.15rem; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
 .colour-pop {
-  position: absolute; top: calc(100% + 0.3rem); left: 5.5rem; z-index: 60;
+  /* z-35: above the .hh-menu dropdown tier (z-30) but BELOW the app-modal
+     backdrop (z-40) - an open picker must not cover a modal opened from it
+     (the Clear-all confirm renders over the still-open popover). */
+  position: absolute; top: calc(100% + 0.3rem); left: 5.5rem; z-index: 35;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 0.6rem; width: 17rem;
 }
@@ -449,7 +452,7 @@ a.hh-item { cursor: pointer; }
 .colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; }
 .colour-preview .la { font-size: 1.4rem; }
 .colour-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
-.colour-swatch { width: 1.4rem; height: 1.4rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.12); cursor: pointer; padding: 0; }
+.colour-swatch { width: 2.25rem; height: 2.25rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.12); cursor: pointer; padding: 0; }
 .colour-swatch:hover { transform: scale(1.12); }
 .colour-swatch.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
 .colour-swatch-none { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 4px, var(--line) 4px, var(--line) 6px); }
@@ -484,11 +487,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .colour-bookmark:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .colour-bookmark:disabled { opacity: 0.4; cursor: default; }
 /* The Saved tab: this household's bookmarked swatches (migration
-   000022, cap 25, most-recent first). Four larger swatches per row with a
-   small muted label under each (board); the first cell is the No-colour
-   swatch. Click applies + closes; right-click / long-press deletes. */
+   000022, cap 25, most-recent first). Four cells per row, each a 2.25rem
+   colour block (the same size as the Predefined grid - the two tabs are
+   balanced) with a small muted label under it; the wider cells keep the
+   "No colour" caption and long labels on one line. The first cell is the
+   No-colour swatch. Click selects the pending swatch (Confirm applies);
+   right-click / long-press deletes. */
 .colour-saved {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem 0.5rem;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem 0.5rem;
   max-height: 17rem; overflow-y: auto; padding: 0.1rem;
 }
 .colour-saved .colour-swatch {
@@ -497,7 +503,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   background: none; border: 0; border-radius: 0; padding: 0;
 }
 .colour-saved .saved-colour {
-  width: 100%; aspect-ratio: 1; border-radius: 5px;
+  width: 2.25rem; aspect-ratio: 1; border-radius: 5px;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
 .colour-saved .colour-swatch:hover .saved-colour { transform: scale(1.06); }
@@ -509,12 +515,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 }
 .colour-saved .colour-swatch-none { background: none; aspect-ratio: auto; border: 0; }
 .colour-saved .colour-swatch-none::before {
-  content: ""; width: 100%; aspect-ratio: 1; border-radius: 5px;
+  content: ""; width: 2.25rem; aspect-ratio: 1; border-radius: 5px;
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 4px, var(--line) 4px, var(--line) 6px);
 }
 .colour-saved .colour-swatch-none::after {
   content: "No colour"; font-size: 0.68rem; color: var(--muted);
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .just-check {
   position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem;

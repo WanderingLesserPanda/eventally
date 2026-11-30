@@ -65,8 +65,12 @@ func TestD41CategoryFormShape(t *testing.T) {
 	if !strings.Contains(form, `pSel('{{.Key}}', '{{iconStyle .Key}}', '{{.Label}}')`) {
 		t.Error("icon cells must pass their label to pSel (D41 value word)")
 	}
-	if !strings.Contains(form, `cSel('{{.Hex}}', true, '{{.Name}}')`) {
-		t.Error("preset swatches must pass their name to cSel (D41 value word)")
+	// (D42 revision 2026-11-30: the preset swatch click no longer applies -
+	// it selects the pending value via cPick; Confirm writes the field. The
+	// D41 requirement - the swatch passes its name for the value word -
+	// survives in the pending selection.)
+	if !strings.Contains(form, `cPick('{{.Hex}}', '{{.Name}}')`) {
+		t.Error("preset swatches must pass their name to cPick (D41 value word)")
 	}
 
 	// Footer archive: the .cat-form-archive divider + text-link block is gone;

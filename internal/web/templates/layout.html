@@ -63,26 +63,32 @@ document.addEventListener('alpine:init', () => {
 // x-data root with iconPicker (Object.assign), so the templates read cKey
 // for the applied value and cHex for the pending Custom-tab one.
 //
-// Three tabs: Predefined (the D36 16-swatch grid + No colour, unchanged),
+// Three tabs in order: Predefined (the D36 16-swatch grid + No colour, with
+// its own Cancel/Confirm footer), Saved (this household's bookmarked
+// swatches, migration 000022, cap 25, most-recent first; per-swatch delete
+// by right-click / long-press, Clear all behind an in-page confirm), and
 // Custom (P1: vendored vanilla-colorful v0.7.2 - the saturation area and
-// hue strip plus a two-way-synced #rrggbb field; no native input), and
-// Saved (this household's bookmarked swatches, migration 000022, cap 25,
-// most-recent first; per-swatch delete by right-click / long-press,
-// Clear all behind an in-page confirm).
+// hue strip plus a two-way-synced #rrggbb field; no native input).
 //
-// Apply rules (confirmed): Predefined and Saved swatches apply on click and
-// close (D36 click-to-apply). The Custom tab edits only the PENDING value
-// cHex - dragging or typing never touches the hidden `colour` input;
-// Confirm applies + closes, Cancel closes without applying. The bookmark
-// button (hex row) saves the current selection to the household's Saved
-// list only: it never applies and never closes.
+// Apply rules (user revision 2026-11-30, supersedes D36 click-to-apply):
+// every tab edits only the PENDING value - Predefined and Saved swatches
+// select into cHex + cPendName on click, Custom drives cHex from the
+// vendored controls - and the hidden `colour` input is written only by
+// Confirm (which then closes). Cancel closes without applying; an outside
+// click closes, and the pending selection is discarded on the next open
+// (cToggle). cPendName is null while the pending value came from the
+// Custom tab (or a fresh open) - Confirm then derives the display word
+// from the palette. The bookmark button (hex row) saves the current
+// selection to the household's Saved list only: it never applies and never
+// closes.
 document.addEventListener('alpine:init', () => {
   Alpine.data('colourPicker', (picked, pickedName) => ({
     cOpen: false,
     cKey: picked || '',                        // applied: 6-hex lowercase (or '')
     cName: pickedName || '',                   // D41 value word: preset name (or '')
     cTab: 'preset',                            // 'preset' | 'custom' | 'saved'
-    cHex: picked ? '#' + picked : '',          // pending Custom-tab value (with #)
+    cHex: picked ? '#' + picked : '',          // pending value (with #), all tabs
+    cPendName: null,                           // pending display word (swatch tabs); null = Custom-tab pending / fresh open
     cSaved: [], cSavedErr: '',                 // Saved list + inline note (cap, etc.)
     cJustSaved: null,                          // hex of the just-bookmarked swatch
     cClearAsk: false,                          // Clear-all confirm (in-page modal)
@@ -97,6 +103,26 @@ document.addEventListener('alpine:init', () => {
       if (close) this.cClose();
     },
     cClose() { this.cOpen = false; this.cJustSaved = null; },
+    // Open/close the popover (the pick-box trigger). Opening resets the
+    // pending value to the applied one: a selection made in a previous
+    // open and discarded by Cancel or an outside click never survives a
+    // reopen.
+    cToggle() {
+      this.cOpen = !this.cOpen;
+      if (this.cOpen) {
+        this.cHex = this.cKey ? '#' + this.cKey : '';
+        this.cPendName = null;
+        this.cSavedErr = '';
+      }
+    },
+    // Predefined/Saved swatch click: set the PENDING selection only - never
+    // applies, never closes (Confirm commits it; Cancel or an outside click
+    // discard it). name is the display word (preset name, saved label, or
+    // '' for No colour).
+    cPick(hex, name) {
+      this.cHex = hex ? '#' + hex : '';
+      this.cPendName = name || '';
+    },
     // The preset's name for a stored hex ('' when it is not in the 16).
     // The palette is server-rendered on the Predefined tab; reading it back
     // from the DOM keeps one source of truth (no client-side copy).
@@ -133,16 +159,20 @@ document.addEventListener('alpine:init', () => {
       this.cHex = (evt.detail.value || '').toLowerCase();
       this.cSavedErr = '';
     },
-    // Confirm (Custom tab): apply the pending selection and close.
+    // Confirm (all tabs): apply the pending selection and close. The
+    // display word comes from cPendName when a swatch tab selected it,
+    // otherwise from the palette (Custom-tab selections).
     cConfirm() {
       const h = (this.cHex || '').replace('#', '').toLowerCase();
       if (h !== '' && !/^[0-9a-f]{6}$/.test(h)) return;
-      this.cSel(h, true, this.cPresetName(h));
+      this.cSel(h, true, this.cPendName !== null ? this.cPendName : this.cPresetName(h));
+      this.cPendName = null;
     },
-    // Cancel (Custom tab): close without applying - the form's colour value
+    // Cancel (all tabs): close without applying - the form's colour value
     // is exactly as it was when the popover opened.
     cCancel() {
       this.cHex = this.cKey ? '#' + this.cKey : '';
+      this.cPendName = null;
       this.cSavedErr = '';
       this.cClose();
     },
@@ -167,14 +197,14 @@ document.addEventListener('alpine:init', () => {
       const res = await this.cSavedFetch('/settings/categories/saved_colours', 'GET', null);
       if (res.ok && res.j && res.j.colours) this.cSaved = res.j.colours;
     },
-    // Saved tab: click = apply + close (D36 click-to-apply). The long-press
-    // guard swallows the click a touch release would otherwise fire after
-    // a delete.
+    // Saved tab: click = select the PENDING swatch (Confirm applies; the
+    // long-press guard swallows the click a touch release would otherwise
+    // fire after a delete).
     cSelSaved(s) {
       if (this.cPressFired) { this.cPressFired = false; return; }
-      this.cSel(s.colour, true, s.label);
+      this.cPick(s.colour, s.label);
     },
-    cSelNone() { this.cSel('', true, ''); },
+    cSelNone() { this.cPick('', ''); },
     // Per-swatch delete: right-click (desktop) or a ~500 ms long-press
     // (touch). The server scopes the delete to this household.
     cPressDown() {
