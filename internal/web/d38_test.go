@@ -105,15 +105,16 @@ func TestD38Shape(t *testing.T) {
 
 	// Feedback r2: the vertical divider is a pinned (non-shrinkable) flex
 	// item so it can never be squeezed to 0 by detail-pane content overflow.
-	// 2026-11-30: 2px wide (was 1px) so the line stays above one device
-	// pixel at browser zoom-out, where a 1px line anti-aliases into
-	// invisibility; the toolbar rule is 2px to match.
-	if !hasRule(css, ".cat-div-v", "flex: 0 0 2px") {
-		t.Errorf("fb2: .cat-div-v must be flex: 0 0 2px (a shrinkable item collapses to 0)")
+	// 2026-11-30: 1.5px wide (was 1px; a first 2px revision read a bit
+	// thick to the user) so the line keeps a full-strength device pixel
+	// at the user's zoom levels, where a 1px line anti-aliases into
+	// invisibility; the toolbar rule matches at 1.5px.
+	if !hasRule(css, ".cat-div-v", "flex: 0 0 1.5px") {
+		t.Errorf("fb2: .cat-div-v must be flex: 0 0 1.5px (a shrinkable item collapses to 0)")
 	}
-	// 2026-11-30: the horizontal rule under the toolbar is 2px to match.
-	if !hasRule(css, ".cat-toolbar", "border-bottom: 2px solid var(--line)") {
-		t.Errorf("fb2: .cat-toolbar must keep the 2px horizontal rule")
+	// 2026-11-30: the horizontal rule under the toolbar is 1.5px to match.
+	if !hasRule(css, ".cat-toolbar", "border-bottom: 1.5px solid var(--line)") {
+		t.Errorf("fb2: .cat-toolbar must keep the 1.5px horizontal rule")
 	}
 	// The left pane is capped so it does not get too wide on large monitors.
 	if !hasRule(css, ".cat-pane", "max-width: 360px") {
