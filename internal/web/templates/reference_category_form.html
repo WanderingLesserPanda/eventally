@@ -71,7 +71,12 @@
          is the trigger: the Icon box opens the D32 picker (a second modal);
          the Colour box toggles the D36 popover anchored below the box. The
          preview chip + value word + caret live INSIDE the box. The tinted
-         icon preview (icon rendered in the chosen colour) carries over. -->
+         icon preview (icon rendered in the chosen colour) carries over.
+         D42 fix (2026-11-30): the Colour half is a <div>, not a <label> - a
+         label wraps the whole popover, and the label's activation behaviour
+         forwards the drag-release click (which fires on the non-interactive
+         vanilla-colorful host) to the trigger button, toggling the popover
+         shut mid-drag. The account form uses the same <div> wrapper. -->
     <div class="cat-pickers">
       <label class="pick-field">
         <span class="pick-label">Icon</span>
@@ -83,7 +88,7 @@
           <span class="pick-caret" aria-hidden="true">▾</span>
         </button>
       </label>
-      <label class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cOpen = false">
+      <div class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cOpen = false">
         <span class="pick-label">Colour</span>
         <button type="button" class="pick-box" @click="cOpen = !cOpen" aria-haspopup="dialog" aria-label="Choose a colour">
           <span class="pick-chip pick-swatch" :style="cKey ? 'background:#' + cKey : ''"></span>
@@ -115,11 +120,15 @@
                - the hidden input is written on Confirm, never during a drag
                or keystroke. The hex row carries the pending-colour chip and
                the bookmark (store this selection in the household's Saved
-               list - it never applies and never closes). -->
+               list - it never applies and never closes. The hex input swallows
+               Enter (@keydown.enter.prevent): a bare Enter would otherwise
+               trigger the form's implicit submission - the browser clicks the
+               Create button, whose click lands outside the field and closes
+               the popover via @click.outside (and would submit a filled form). -->
           <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
             <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)"></hex-color-picker>
             <div class="colour-hexrow">
-              <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour"></hex-input>
+              <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
               <span class="hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
               <button type="button" class="colour-bookmark" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
             </div>
@@ -160,7 +169,7 @@
             </div>
           </div>
         </div>
-      </label>
+      </div>
       <!-- D42 B4: the "Clear all saved colours" confirm (in-page, the app's
            modal pattern). Removing saved swatches never touches colours
            already applied to categories. -->

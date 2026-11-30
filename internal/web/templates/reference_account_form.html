@@ -139,7 +139,7 @@
         <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
           <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)"></hex-color-picker>
           <div class="colour-hexrow">
-            <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour"></hex-input>
+            <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
             <span class="colour-chip hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
             <button type="button" class="colour-bookmark" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
           </div>

@@ -119,6 +119,42 @@ func TestD42PickerWiring(t *testing.T) {
 	}
 }
 
+// TestD42PickerCloseGuards pins the D42 fix for the "picker closes while
+// selecting" report (2026-11-30): two separate close paths fired mid-
+// selection. (1) The category form's Colour field was a <label> wrapping
+// the popover; the label's activation behaviour forwarded the drag-release
+// click (which fires on the non-interactive vanilla-colorful host) to the
+// trigger button and toggled the popover shut - the field is now a <div>,
+// as the account form already was. (2) A bare Enter in the hex field
+// triggered the form's implicit submission - the browser clicked the Create
+// button, whose click landed outside the field and closed the popover via
+// @click.outside (and would have submitted a filled form) - the hex input
+// now swallows Enter.
+func TestD42PickerCloseGuards(t *testing.T) {
+	catForm := shapeRead(t, "templates/reference_category_form.html")
+	acctForm := shapeRead(t, "templates/reference_account_form.html")
+
+	// The Colour picker field must not be a <label>: a label wraps the whole
+	// popover and forwards the click on the non-interactive picker host to
+	// the trigger button. The Icon half stays a <label> (it has no popover).
+	if strings.Contains(catForm, `<label class="pick-field" x-cloak`) {
+		t.Error("category form: the Colour pick-field must not be a <label> (label activation closed the popover on drag release)")
+	}
+	if !strings.Contains(catForm, `<div class="pick-field" x-cloak @click.outside=`) {
+		t.Error("category form: the Colour pick-field must be the <div> wrapper carrying @click.outside")
+	}
+	if got := strings.Count(catForm, `<label class="pick-field">`); got != 1 {
+		t.Errorf("category form: exactly the Icon half should stay a <label class=\"pick-field\"> (count %d, want 1)", got)
+	}
+
+	// Enter in the hex field is swallowed in both forms.
+	for name, form := range map[string]string{"category": catForm, "account": acctForm} {
+		if !strings.Contains(form, `class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent>`) {
+			t.Errorf("%s form: the hex input must swallow Enter (@keydown.enter.prevent)", name)
+		}
+	}
+}
+
 // TestD42ArchiveConfirm pins fb 05 (item 17): both archive paths ask through
 // the app's own modal (the .hh-modal pattern), with the dynamic body, Cancel
 // + danger-filled Archive, and no browser confirm() left in the Categories
