@@ -119,6 +119,12 @@ func (a *App) Router() http.Handler {
 		authed.Get("/settings/categories/new", a.handleCategoryCreate)
 		authed.Post("/settings/categories", a.handleCategoryCreate)
 		authed.Post("/settings/categories/sort", a.handleCategorySort)
+		// D42 B4: the colour picker's Saved tab (per-household swatches,
+		// migration 000022) - in-page JSON fetches, no reloads.
+		authed.Get("/settings/categories/saved_colours", a.handleSavedColourList)
+		authed.Post("/settings/categories/saved_colours", a.handleSavedColourAdd)
+		authed.Post("/settings/categories/saved_colours/clear", a.handleSavedColourClear)
+		authed.Post("/settings/categories/saved_colours/{id}/delete", a.handleSavedColourDelete)
 		authed.Post("/settings/categories/{id}/archive", a.handleCategoryArchive)
 		authed.Post("/settings/categories/{id}/unarchive", a.handleCategoryUnarchive)
 		authed.Get("/settings/categories/{id}", a.handleCategoryEdit)

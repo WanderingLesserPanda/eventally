@@ -83,7 +83,7 @@
           <span class="pick-caret" aria-hidden="true">▾</span>
         </button>
       </label>
-      <label class="pick-field" @click.outside="cOpen = false">
+      <label class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cOpen = false">
         <span class="pick-label">Colour</span>
         <button type="button" class="pick-box" @click="cOpen = !cOpen" aria-haspopup="dialog" aria-label="Choose a colour">
           <span class="pick-chip pick-swatch" :style="cKey ? 'background:#' + cKey : ''"></span>
@@ -94,6 +94,7 @@
           <div class="colour-tabs">
             <button type="button" class="colour-tab" :class="{ active: cTab === 'preset' }" @click="cTab = 'preset'">Predefined</button>
             <button type="button" class="colour-tab" :class="{ active: cTab === 'custom' }" @click="cTab = 'custom'">Custom</button>
+            <button type="button" class="colour-tab" :class="{ active: cTab === 'saved' }" @click="cTab = 'saved'; cLoadSaved()">Saved</button>
           </div>
           <div x-show="cTab === 'preset'" x-cloak class="colour-tabpane">
             <div class="colour-preview">
@@ -102,27 +103,77 @@
             </div>
             <div class="colour-swatches">
               <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" @click="cSel('', true)"></button>
-              {{range .Colours}}<button type="button" class="colour-swatch" :class="{ selected: cKey === '{{.Hex}}' }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cSel('{{.Hex}}', true, '{{.Name}}')"></button>
+              {{range .Colours}}<button type="button" class="colour-swatch" data-hex="{{.Hex}}" data-name="{{.Name}}" :class="{ selected: cKey === '{{.Hex}}' }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cSel('{{.Hex}}', true, '{{.Name}}')"></button>
               {{end}}
             </div>
           </div>
+          <!-- D42 B4 (revised fb 06): the P1 Custom tab. The saturation area
+               + hue strip are the vendored vanilla-colorful v0.7.2
+               <hex-color-picker>; the hex field is its <hex-input> (the #
+               prefix is part of the field, and the value stays in sync both
+               ways). Dragging and typing edit only the PENDING value (cHex)
+               - the hidden input is written on Confirm, never during a drag
+               or keystroke. The hex row carries the pending-colour chip and
+               the bookmark (store this selection in the household's Saved
+               list - it never applies and never closes). -->
           <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
-            <div class="colour-preview">
-              <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
-              <span class="muted small">preview</span>
+            <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)"></hex-color-picker>
+            <div class="colour-hexrow">
+              <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour"></hex-input>
+              <span class="hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
+              <button type="button" class="colour-bookmark" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
             </div>
-            <div class="colour-custom">
-              <input type="color" x-model="cNative" @input="cNativeSync()" @change="cNativeSync()" class="colour-native" aria-label="Colour picker">
-              <input type="text" x-model="cHex" @input="cTextSync()" class="colour-hex" placeholder="#rrggbb" maxlength="7" aria-label="Hex colour">
-            </div>
-            <div class="colour-err" x-show="cErr" x-cloak>Invalid hex (use #rrggbb)</div>
+            <div class="colour-err" x-show="cSavedErr" x-cloak x-text="cSavedErr"></div>
             <div class="colour-actions">
-              <button type="button" class="btn-primary" @click="cOpen = false">Set</button>
-              <button type="button" class="btn-link" @click="cOpen = false">Cancel</button>
+              <button type="button" class="btn" @click="cCancel()">Cancel</button>
+              <button type="button" class="btn-primary" @click="cConfirm()">Confirm</button>
+            </div>
+          </div>
+          <!-- D42 B4: the Saved tab - this household's bookmarked swatches
+               (migration 000022, cap 25, most-recent first - the server
+               orders the list, the client only renders it). A click applies
+               + closes (D36); a right-click or a ~500 ms long-press deletes
+               the swatch; "Clear all" (only when the list is non-empty) asks
+               first via the in-page modal below. The list is fetched when
+               the tab is opened. The first cell is the No-colour swatch. -->
+          <div x-show="cTab === 'saved'" x-cloak class="colour-tabpane">
+            <div class="colour-saved">
+              <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" @click="cSelNone()"></button>
+              <template x-for="s in cSaved" :key="s.id">
+                <button type="button" class="colour-swatch"
+                        :class="{ selected: cKey === s.colour, 'just-saved': cJustSaved === s.colour }"
+                        :title="s.label" :aria-label="s.label"
+                        @click="cSelSaved(s)"
+                        @contextmenu.prevent="cDelSaved(s)"
+                        @pointerdown="cPressDown()" @pointerup="cPressEnd(s)" @pointercancel="cPressEnd(s)" @pointerleave="cPressEnd(s)">
+                  <span class="saved-colour" :style="'background:#' + s.colour"></span>
+                  <span class="saved-label" x-text="s.label"></span>
+                  <span class="just-check" x-show="cJustSaved === s.colour" x-cloak aria-hidden="true">&#10003;</span>
+                </button>
+              </template>
+            </div>
+            <div class="colour-saved-empty" x-show="cSaved.length === 0" x-cloak>
+              <span class="muted small">Nothing saved yet.</span>
+            </div>
+            <div class="colour-saved-clear" x-show="cSaved.length > 0" x-cloak>
+              <button type="button" class="btn-link small" @click="cClearAsk = true">Clear all</button>
             </div>
           </div>
         </div>
       </label>
+      <!-- D42 B4: the "Clear all saved colours" confirm (in-page, the app's
+           modal pattern). Removing saved swatches never touches colours
+           already applied to categories. -->
+      <div x-show="cClearAsk" x-cloak class="hh-modal-backdrop" @click.self="cClearAsk = false">
+        <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Clear saved colours">
+          <h3>Clear all saved colours?</h3>
+          <p class="cat-arch-body">This removes every saved swatch for this household. Colours already set on categories are not affected.</p>
+          <div class="cat-arch-actions">
+            <button type="button" class="btn" @click="cClearAsk = false">Cancel</button>
+            <button type="button" class="btn-primary" @click="cClearAll()">Clear all</button>
+          </div>
+        </div>
+      </div>
     </div>
     <label class="checkline" x-show="pid" x-cloak>
       <input type="checkbox" name="budget_mode" value="part_of_parent" {{if eq .F.BudgetMode "part_of_parent"}}checked{{end}}>

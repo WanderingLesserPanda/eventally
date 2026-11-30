@@ -168,9 +168,15 @@ func TestD41AlpineState(t *testing.T) {
 	if !strings.Contains(layout, "cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'default'; }") {
 		t.Error("colourPicker: missing cWord() (preset name, hex for custom, 'default' when none)")
 	}
-	// Custom selections clear the preset name (value word falls back to hex).
-	if got := strings.Count(layout, "this.cName = ''"); got < 2 {
-		t.Errorf("custom-colour sync paths must clear cName (found %d, want >= 2)", got)
+	// D42 B4 (revised fb 06): the Custom tab keeps its edits PENDING -
+	// cOnPick updates only cHex (never the applied cKey), and cSel clears
+	// the preset name for custom colours so the value word falls back to the
+	// hex. Only cConfirm applies (via cSel) and closes.
+	if !strings.Contains(layout, "this.cHex = (evt.detail.value || '').toLowerCase()") {
+		t.Error("colourPicker: cOnPick must update only the pending cHex")
+	}
+	if !strings.Contains(layout, "this.cName = name || ''") {
+		t.Error("colourPicker: cSel must clear the preset name for custom colours")
 	}
 	// The modal archive handlers read currentTarget - the button's inner
 	// spans would otherwise absorb the click.
