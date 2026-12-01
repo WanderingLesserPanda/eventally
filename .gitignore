@@ -18,3 +18,4 @@ data/
 # OS / editor
 .DS_Store
 *.swp
+.d46dbg_pwhash/

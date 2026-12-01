@@ -463,8 +463,12 @@ a.hh-item { cursor: pointer; }
    are equal width; the Cancel outline is visible (the global .btn is
    untouched). */
 .colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
-.colour-actions > * { flex: 1 1 0; }
+.colour-actions > * { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.8rem; }
+/* D46 R1: Cancel + Confirm render at exactly the same size - identical box
+   decoration (padding + 1px border; Confirm's is transparent) so the equal
+   split does not depend on the .btn/.btn-primary defaults. */
 .colour-actions .btn { border-color: var(--muted); }
+.colour-actions > .btn-primary { border: 1px solid transparent; }
 /* D42 B4 (revised cats fb 06): the P1 colour picker. The saturation area +
    hue strip are the vendored vanilla-colorful v0.7.2 <hex-color-picker>
    (its WAI-ARIA sliders, 28px white handles and 8px corners come from the
@@ -697,7 +701,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form-modal { max-width: 33.75rem; } /* 540px - the category modal only */
 .cat-form .form-grid { grid-template-columns: 1fr; }
 .cat-form label { margin-bottom: 1.75rem; } /* 28px: block -> next label */
-.cat-form label > input, .cat-form label > select { margin-top: 0.125rem; } /* 4px label -> control (D46 A2: was 6px) */
+.cat-form label > input, .cat-form label > select { margin-top: 0.25rem; } /* 4px label -> control (D46 A2: was 6px) */
 /* The Icon + Colour row: two equal halves, 16px gutter. Each half is a
    full-width composite field: label above, 40px bordered box below whose
    whole area is the trigger (chip + value word + caret inside). */

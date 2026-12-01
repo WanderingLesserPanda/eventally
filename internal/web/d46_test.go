@@ -71,7 +71,7 @@ func TestD46CategoryFormShape(t *testing.T) {
 	}
 
 	// A2: the label-to-control gap is 4px (was 6px).
-	if !strings.Contains(css, ".cat-form label > input, .cat-form label > select { margin-top: 0.125rem; }") {
+	if !strings.Contains(css, ".cat-form label > input, .cat-form label > select { margin-top: 0.25rem; }") {
 		t.Error("A2: missing the 4px label-to-control rule")
 	}
 
@@ -158,7 +158,7 @@ func TestD46ColourPickerShape(t *testing.T) {
 	// visible Cancel outline.
 	for _, want := range []string{
 		".colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }",
-		".colour-actions > * { flex: 1 1 0; }",
+		".colour-actions > * { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.8rem; }",
 		".colour-actions .btn { border-color: var(--muted); }",
 	} {
 		if !strings.Contains(css, want) {

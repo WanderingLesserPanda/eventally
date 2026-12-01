@@ -119,7 +119,7 @@ func TestD41CategoryFormCSS(t *testing.T) {
 	for _, want := range []string{
 		".cat-form .form-grid { grid-template-columns: 1fr; }",
 		".cat-form label { margin-bottom: 1.75rem; }",
-		".cat-form label > input, .cat-form label > select { margin-top: 0.125rem; }",
+		".cat-form label > input, .cat-form label > select { margin-top: 0.25rem; }",
 		".cat-form .cat-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }",
 	} {
 		if !strings.Contains(css, want) {

@@ -234,14 +234,15 @@ SUBNEW="$(page o "/settings/categories/new?parent=$TOP")"
 has "$SUBNEW" '>Add Subcategory</h3>'
 has "$SUBNEW" 'Parent Category'
 has "$SUBNEW" 'Category Class'
-has "$SUBNEW" 'read-only · shown for reference only'
+not_has "$SUBNEW" 'read-only · shown for reference only'
 has "$SUBNEW" 'type="hidden" name="transaction_class"'
 not_has "$SUBNEW" '<select name="transaction_class"'
 # subcategory modal (edit): same states with the Edit title.
 SUBED="$(page o "/settings/categories/$SUB")"
 has "$SUBED" '>Edit Subcategory</h3>'
 has "$SUBED" 'Parent Category'
-has "$SUBED" 'read-only · shown for reference only'
+not_has "$SUBED" 'read-only · shown for reference only'
+has "$SUBED" 'class="class-ro"'
 # B1 CSS geometry + B2 window fill (served asset = embedded rebuild check).
 CSS="$(page o /static/app.css)"
 has "$CSS" '.cat-form-modal-sub { max-width: 37.5rem; }'
