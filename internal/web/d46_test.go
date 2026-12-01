@@ -62,7 +62,7 @@ func TestD46CategoryFormShape(t *testing.T) {
 	}
 	for _, want := range []string{
 		".cat-form form > .form-actions > .btn, .cat-form form > .form-actions > .btn-primary { min-width: 5.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; }",
-		".cat-form form > .form-actions > .btn { border-color: var(--muted); }",
+		".cat-form form > .form-actions > .btn { border-color: var(--muted); color: inherit; }",
 		".cat-form form > .form-actions-add { justify-content: flex-end; }",
 	} {
 		if !strings.Contains(css, want) {

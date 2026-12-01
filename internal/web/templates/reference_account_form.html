@@ -1,5 +1,5 @@
 {{define "page/reference_account_form"}}
-<div class="card" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}'), colourPicker('{{.F.Colour}}'), { archiveOpen: false, restoreOpen: false, deleteOpen: false })">
+<div class="card acct-form" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}'), colourPicker('{{.F.Colour}}'), { archiveOpen: false, restoreOpen: false, deleteOpen: false })">
   <div class="page-head">
     <h1>{{if .Editing}}Edit account{{else}}New account{{end}}</h1>
     {{if and .Editing .Lifecycle}}
@@ -130,7 +130,7 @@
                confirmed). -->
           <div class="colour-preview">
             <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
-            <span class="muted small">preview</span>
+            <span class="muted small">Preview</span>
           </div>
           <div class="colour-swatches">
             {{range .Colours}}<button type="button" class="colour-swatch" data-hex="{{.Hex}}" data-name="{{.Name}}" :class="{ selected: cHex === '#' + '{{.Hex}}' || (cHex === '' && '{{.Hex}}' === '000000') }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cPick('{{.Hex}}', '{{.Name}}')"></button>

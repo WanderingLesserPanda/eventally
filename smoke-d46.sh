@@ -237,7 +237,7 @@ for rule in \
   '.cat-form label > input, .cat-form label > select, .cat-form label > .class-ro { margin-top: 0.25rem; }' \
   '.cat-form .req { color: var(--danger); }' \
   '.cat-form form > .form-actions > .btn, .cat-form form > .form-actions > .btn-primary { min-width: 5.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; }' \
-  '.cat-form form > .form-actions > .btn { border-color: var(--muted); }' \
+  '.cat-form form > .form-actions > .btn { border-color: var(--muted); color: inherit; }' \
   '.cat-form form > .form-actions-add { justify-content: flex-end; }' \
   '.colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }' \
   '.colour-actions > * { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.8rem; }' \
@@ -259,6 +259,19 @@ has "$CSS" 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem;'
 has "$CSS" 'justify-items: center;'
 has "$NEWFORM" ":title=\"cSavedHas() ? 'Remove from Saved' : 'Save to Saved'\""
 not_has "$NEWFORM" 'saved-label'
+# D48: capitalised Preview word (both forms), the swatch-matched preview box,
+# the enlarged icon/word, and the Cancel hover rules (cat + account forms).
+D48FORM="$(page o /settings/categories/new)"
+D48ACCT="$(page o /accounts/new)"
+has "$D48FORM" 'muted small">Preview'
+not_has "$D48FORM" 'muted small">preview'
+has "$D48ACCT" 'muted small">Preview'
+has "$D48ACCT" 'class="card acct-form"'
+has "$CSS" '.colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; height: 2.25rem; }'
+has "$CSS" '.colour-preview .la { font-size: 1.75rem; }'
+has "$CSS" '.colour-preview span { font-size: 0.9rem; }'
+has "$CSS" '.cat-form form > .form-actions > .btn:hover { color: var(--accent); }'
+has "$CSS" '.acct-form form > .form-actions > a.btn { color: inherit; }'
 
 echo "==> 6. saved-colour endpoints round-trip"
 BASEP="/settings/categories/saved_colours"

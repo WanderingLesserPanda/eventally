@@ -449,8 +449,11 @@ a.hh-item { cursor: pointer; }
 .colour-tab { flex: 1; padding: 0.3rem 0; font-size: 0.78rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; font-weight: 500; }
 .colour-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .colour-tabpane { display: flex; flex-direction: column; gap: 0.5rem; }
-.colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; }
-.colour-preview .la { font-size: 1.4rem; }
+.colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; height: 2.25rem; }
+.colour-preview .la { font-size: 1.75rem; }
+/* D48 I2: the Preview box is exactly swatch-height (2.25rem, box-sizing is
+   border-box globally); the icon and the word are enlarged to fill it. */
+.colour-preview span { font-size: 0.9rem; }
 .colour-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
 .colour-swatch { width: 2.25rem; height: 2.25rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.12); cursor: pointer; padding: 0; }
 .colour-swatch:hover { transform: scale(1.12); }
@@ -742,7 +745,16 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    hug the row (F4). */
 .cat-form .req { color: var(--danger); }
 .cat-form form > .form-actions > .btn, .cat-form form > .form-actions > .btn-primary { min-width: 5.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; }
-.cat-form form > .form-actions > .btn { border-color: var(--muted); }
+.cat-form form > .form-actions > .btn { border-color: var(--muted); color: inherit; }
+/* D48 I3: the modal Cancel is an anchor, so the global `a` rule left it
+   terracotta at rest - the hover's terracotta text change was invisible, and
+   the scoped muted border above beats the global .btn:hover border. Restate
+   the picker Cancel's behaviour: ink text at rest, terracotta text on hover
+   (border stays muted). The account form's Cancel gets the same treatment
+   (Q1, user-approved 2026-12-01) via its own acct-form root class. */
+.cat-form form > .form-actions > .btn:hover { color: var(--accent); }
+.acct-form form > .form-actions > a.btn { color: inherit; }
+.acct-form form > .form-actions > a.btn:hover { color: var(--accent); }
 .cat-form form > .form-actions-add { justify-content: flex-end; }
 /* D42 B1 (cats fb 01/02/04): subcategory form - Parent Category + Category
    Class share one row (item 7) in a wider modal (item 8); the subcategory

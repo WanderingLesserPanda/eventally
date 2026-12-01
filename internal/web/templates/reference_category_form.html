@@ -111,7 +111,7 @@
                  Black (Q1, confirmed). -->
             <div class="colour-preview">
               <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
-              <span class="muted small">preview</span>
+              <span class="muted small">Preview</span>
             </div>
             <div class="colour-swatches">
               {{range .Colours}}<button type="button" class="colour-swatch" data-hex="{{.Hex}}" data-name="{{.Name}}" :class="{ selected: cHex === '#' + '{{.Hex}}' || (cHex === '' && '{{.Hex}}' === '000000') }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cPick('{{.Hex}}', '{{.Name}}')"></button>
