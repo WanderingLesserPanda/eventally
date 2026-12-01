@@ -124,13 +124,16 @@
              follow it); Confirm applies + closes, Cancel closes without
              applying - the same footer model as the Custom tab. -->
         <div x-show="cTab === 'preset'" x-cloak class="colour-tabpane">
+          <!-- D46 B: no "No colour" swatch - Black (the first entry of
+               .Colours) is the app default. An empty field displays black:
+               the preview icon and the selection ring sit on Black (Q1,
+               confirmed). -->
           <div class="colour-preview">
-            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cHex ? 'color:' + cHex : ''"></i>
+            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
             <span class="muted small">preview</span>
           </div>
           <div class="colour-swatches">
-            <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" :class="{ selected: cHex === '' }" @click="cPick('', '')"></button>
-            {{range .Colours}}<button type="button" class="colour-swatch" data-hex="{{.Hex}}" data-name="{{.Name}}" :class="{ selected: cHex === '#' + '{{.Hex}}' }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cPick('{{.Hex}}', '{{.Name}}')"></button>
+            {{range .Colours}}<button type="button" class="colour-swatch" data-hex="{{.Hex}}" data-name="{{.Name}}" :class="{ selected: cHex === '#' + '{{.Hex}}' || (cHex === '' && '{{.Hex}}' === '000000') }" :style="'background:#' + '{{.Hex}}'" title="{{.Name}}" @click="cPick('{{.Hex}}', '{{.Name}}')"></button>
             {{end}}
           </div>
           <div class="colour-actions">
@@ -142,11 +145,11 @@
              000022, cap 25, most-recent first). A click selects the PENDING
              swatch; Confirm applies + closes (user revision 2026-11-30
              supersedes D36 click-to-apply). Right-click / ~500 ms long-press
-             deletes; "Clear all" asks first via the in-page modal below.
-             The first cell is the No-colour swatch. -->
+             deletes; "Clear all" asks first via the in-page modal below. The
+             list is fetched when the popover opens (D46 D4); D46 C: no
+             No-colour cell - an empty list shows only the placeholder. -->
         <div x-show="cTab === 'saved'" x-cloak class="colour-tabpane">
-          <div class="colour-saved">
-            <button type="button" class="colour-swatch colour-swatch-none" title="No colour (default)" aria-label="No colour (default)" :class="{ selected: cHex === '' }" @click="cSelNone()"></button>
+          <div class="colour-saved" x-show="cSaved.length > 0">
             <template x-for="s in cSaved" :key="s.id">
               <button type="button" class="colour-swatch"
                       :class="{ selected: cHex === '#' + s.colour, 'just-saved': cJustSaved === s.colour }"
@@ -180,9 +183,9 @@
         <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
           <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)"></hex-color-picker>
           <div class="colour-hexrow">
-            <hex-input prefixed :color="cHex" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
+            <hex-input prefixed :color="cHex || '#000000'" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
             <span class="colour-chip hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
-            <button type="button" class="colour-bookmark" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
+            <button type="button" class="colour-bookmark" :class="{ saved: cSavedHas() }" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
           </div>
           <div class="colour-err" x-show="cSavedErr" x-cloak x-text="cSavedErr"></div>
           <div class="colour-actions">

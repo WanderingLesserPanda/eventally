@@ -60,12 +60,13 @@ func d36ColourOfAccount(t *testing.T, pool *pgxpool.Pool, hh, acc int64) string 
 	return colour
 }
 
-// TestD36_PaletteIntegrity locks the curated 16-swatch palette: exactly 16,
-// every entry a valid normalised 6-hex, all hexes distinct, all names
-// distinct and non-empty.
+// TestD36_PaletteIntegrity locks the curated 18-swatch palette (D46: the
+// 16 user-locked presets + Black #000000 as the app default + Cocoa
+// #6f4e37): every entry a valid normalised 6-hex, all hexes distinct, all
+// names distinct and non-empty.
 func TestD36_PaletteIntegrity(t *testing.T) {
-	if len(iconColours) != 16 {
-		t.Fatalf("palette has %d swatches, want 16", len(iconColours))
+	if len(iconColours) != 18 {
+		t.Fatalf("palette has %d swatches, want 18", len(iconColours))
 	}
 	seenHex := map[string]int{}
 	seenName := map[string]int{}

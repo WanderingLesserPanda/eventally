@@ -465,7 +465,11 @@ func iconLabel(key string) string {
 // convenience, not a constraint: any valid #rrggbb the user types is accepted
 // identically (ADR-0013). The stored form is the normalised 6-hex string
 // without "#".
+// D46 (2026-12-01): Black (#000000) leads as the app-default colour and
+// Cocoa (#6f4e37) closes the set; the 16 locked presets keep their
+// relative order in between.
 var iconColours = []struct{ Name, Hex string }{
+	{"Black", "000000"},
 	{"Terracotta", "b84810"},
 	{"Coral", "e86a4a"},
 	{"Amber", "ff9500"},
@@ -482,6 +486,7 @@ var iconColours = []struct{ Name, Hex string }{
 	{"Brick", "d64545"},
 	{"Slate", "8e8e93"},
 	{"Ink", "3a3a3a"},
+	{"Cocoa", "6f4e37"},
 }
 
 // colourHex returns a palette entry's normalised hex by name ("" if none).

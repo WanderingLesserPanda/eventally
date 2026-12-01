@@ -113,15 +113,23 @@ document.addEventListener('alpine:init', () => {
         this.cHex = this.cKey ? '#' + this.cKey : '';
         this.cPendName = null;
         this.cSavedErr = '';
+        // D46 D4: the Saved list is current on open, so the Custom tab's
+        // bookmark highlight is right from the first paint.
+        this.cLoadSaved();
       }
     },
     // Predefined/Saved swatch click: set the PENDING selection only - never
     // applies, never closes (Confirm commits it; Cancel or an outside click
-    // discard it). name is the display word (preset name, saved label, or
-    // '' for No colour).
+    // discard it). name is the display word (preset name or saved label).
     cPick(hex, name) {
       this.cHex = hex ? '#' + hex : '';
       this.cPendName = name || '';
+    },
+    // D46 D4: is the pending colour already in this household's Saved list?
+    // The Custom tab's bookmark button highlights while it is.
+    cSavedHas() {
+      const h = (this.cHex || '').replace('#', '').toLowerCase();
+      return !!h && this.cSaved.some(s => s.colour === h);
     },
     // The preset's name for a stored hex ('' when it is not in the 16).
     // The palette is server-rendered on the Predefined tab; reading it back
@@ -204,7 +212,6 @@ document.addEventListener('alpine:init', () => {
       if (this.cPressFired) { this.cPressFired = false; return; }
       this.cPick(s.colour, s.label);
     },
-    cSelNone() { this.cPick('', ''); },
     // Per-swatch delete: right-click (desktop) or a ~500 ms long-press
     // (touch). The server scopes the delete to this household.
     cPressDown() {

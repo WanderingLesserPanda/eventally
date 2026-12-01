@@ -63,8 +63,9 @@ func TestD42PickerWiring(t *testing.T) {
 			t.Errorf("%s form: the pick-box trigger must use cToggle()", name)
 		}
 		// Swatch clicks select the pending value (cPick) - never apply and
-		// never close on their own.
-		if n := strings.Count(form, `@click="cPick(`); n != 2 {
+		// never close on their own. (D46 B: the No-colour cPick('', '') cell
+		// is gone, so the count is the single range-swatch source line.)
+		if n := strings.Count(form, `@click="cPick(`); n != 1 {
 			t.Errorf("%s form: the Predefined tab must select pending swatches via cPick (got %d)", name, n)
 		}
 		// Every tab carries its own Cancel/Confirm footer.

@@ -96,3 +96,96 @@ func TestD46CategoryFormShape(t *testing.T) {
 		t.Error("F2: the account icon-picker Default cell must show the la-tag glyph")
 	}
 }
+
+// D46 batch B2 pins: the colour picker (screenshots B/C/D/E, rule R3).
+func TestD46ColourPickerShape(t *testing.T) {
+	cat := shapeRead(t, "templates/reference_category_form.html")
+	acc := shapeRead(t, "templates/reference_account_form.html")
+	layout := shapeRead(t, "templates/layout.html")
+	css := shapeRead(t, "static/app.css")
+	icons := shapeRead(t, "icons.go")
+
+	// B: Black leads the palette as the app default, Cocoa closes it.
+	if !strings.Contains(icons, "var iconColours = []struct{ Name, Hex string }{\n\t{\"Black\", \"000000\"},") {
+		t.Error("B: iconColours must start with Black #000000")
+	}
+	if !strings.Contains(icons, "\t{\"Cocoa\", \"6f4e37\"},\n}") {
+		t.Error("B: iconColours must end with Cocoa #6f4e37")
+	}
+
+	for name, form := range map[string]string{"category": cat, "account": acc} {
+		// C/B: no "No colour" swatch anywhere in the picker.
+		if strings.Contains(form, "colour-swatch-none") {
+			t.Errorf("%s: the No-colour swatch must be gone", name)
+		}
+		// B: the Black ring while the field is empty (Q1).
+		if !strings.Contains(form, `:class="{ selected: cHex === '#' + '{{.Hex}}' || (cHex === '' && '{{.Hex}}' === '000000') }"`) {
+			t.Errorf("%s: the Predefined ring must sit on Black while the field is empty (Q1)", name)
+		}
+		// C: the Saved grid hides itself while empty (placeholder only).
+		if !strings.Contains(form, `<div class="colour-saved" x-show="cSaved.length > 0">`) {
+			t.Errorf("%s: the Saved grid must hide while empty", name)
+		}
+		// E1: the hex field defaults to #000000.
+		if !strings.Contains(form, `<hex-input prefixed :color="cHex || '#000000'" @color-changed="cOnPick($event)">`) {
+			t.Errorf("%s: the hex input must default to #000000", name)
+		}
+		// D4: the bookmark button highlights the saved state.
+		if !strings.Contains(form, `class="colour-bookmark" :class="{ saved: cSavedHas() }"`) {
+			t.Errorf("%s: the bookmark must carry the saved-state highlight", name)
+		}
+		// The preview icon displays black by default (Q1 display rule).
+		if !strings.Contains(form, `:style="'color:' + (cHex || '#000000')"` ) {
+			t.Errorf("%s: the preview icon must display black by default", name)
+		}
+	}
+
+	// layout.html: the saved list is current on open; cSelNone is retired.
+	if strings.Contains(layout, "cSelNone") {
+		t.Error("the retired cSelNone method must be gone")
+	}
+	if !strings.Contains(layout, "cSavedHas() {") {
+		t.Error("colourPicker: missing cSavedHas()")
+	}
+	if !strings.Contains(layout, "return !!h && this.cSaved.some(s => s.colour === h);") {
+		t.Error("colourPicker: cSavedHas must match the pending hex against the Saved list")
+	}
+	if !strings.Contains(layout, "this.cLoadSaved();") {
+		t.Error("colourPicker: the Saved list must load on open (bookmark highlight)")
+	}
+
+	// B/C/D: the picker footer - Cancel beside Confirm, equal widths, a
+	// visible Cancel outline.
+	for _, want := range []string{
+		".colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }",
+		".colour-actions > * { flex: 1 1 0; }",
+		".colour-actions .btn { border-color: var(--muted); }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("missing D46 picker-footer rule: %s", want)
+		}
+	}
+	if strings.Contains(css, ".colour-swatch-none") {
+		t.Error("the .colour-swatch-none rules must be gone from app.css")
+	}
+
+	// D1/E2: the pending chip is a 2rem square with the 6px radius, black by
+	// default; the hex field is pinned to the same 2rem height.
+	if !strings.Contains(css, ".hex-chip { width: 2rem; height: 2rem; border-radius: 6px; border: 1px solid var(--line); background: #000000; display: inline-block; flex: none; }") {
+		t.Error("D1/E2: missing the 2rem/6px/black .hex-chip rule")
+	}
+	if !strings.Contains(css, "height: 2rem; padding: 0 0.55rem; border: 1px solid var(--line); border-radius: 6px;") {
+		t.Error("D1: the hex field must be pinned to the 2rem height (border-box)")
+	}
+	// D3/D4: the bigger bookmark glyph + the saved-state highlight.
+	if !strings.Contains(css, ".colour-bookmark i { font-size: 1.3rem; }") {
+		t.Error("D3: missing the enlarged bookmark glyph rule")
+	}
+	if !strings.Contains(css, ".colour-bookmark.saved, .colour-bookmark.saved:hover { background: var(--accent); border-color: var(--accent); color: #fff; }") {
+		t.Error("D4: missing the saved-state bookmark highlight")
+	}
+	// R3: the composite Colour chip displays the app default as black.
+	if !strings.Contains(css, ".cat-form .pick-swatch { background: #000000; }") {
+		t.Error("R3: missing the black .pick-swatch default")
+	}
+}

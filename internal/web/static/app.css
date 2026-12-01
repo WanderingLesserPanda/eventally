@@ -455,12 +455,16 @@ a.hh-item { cursor: pointer; }
 .colour-swatch { width: 2.25rem; height: 2.25rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.12); cursor: pointer; padding: 0; }
 .colour-swatch:hover { transform: scale(1.12); }
 .colour-swatch.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
-.colour-swatch-none { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 4px, var(--line) 4px, var(--line) 6px); }
 .colour-custom { display: flex; align-items: center; gap: 0.4rem; }
 .colour-native { width: 2.2rem; height: 1.6rem; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer; }
 .colour-hex { flex: 1; min-width: 0; }
 .colour-err { color: var(--danger); font-size: 0.78rem; }
-.colour-actions { display: flex; gap: 0.4rem; justify-content: space-between; }
+/* D46 B/C/D: Cancel sits beside Confirm (right-hug) and both buttons
+   are equal width; the Cancel outline is visible (the global .btn is
+   untouched). */
+.colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.colour-actions > * { flex: 1 1 0; }
+.colour-actions .btn { border-color: var(--muted); }
 /* D42 B4 (revised cats fb 06): the P1 colour picker. The saturation area +
    hue strip are the vendored vanilla-colorful v0.7.2 <hex-color-picker>
    (its WAI-ARIA sliders, 28px white handles and 8px corners come from the
@@ -472,26 +476,34 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .colour-hexrow { display: flex; align-items: center; gap: 0.5rem; }
 .colour-hexfield {
   flex: 1; min-width: 0; width: auto; margin-top: 0;
-  padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 6px;
+  height: 2rem; padding: 0 0.55rem; border: 1px solid var(--line); border-radius: 6px;
   font: inherit; font-size: 0.9rem; background: #fff;
 }
 /* The pending-colour chip in the hex row (self-contained: the category form
    has no .colour-chip base - the D41 shape test pins that string out). */
-.hex-chip { width: 1.4rem; height: 1.4rem; border-radius: 3px; border: 1px solid var(--line); display: inline-block; flex: none; }
+/* D46 D1/E2: the pending chip matches the hex field + bookmark box
+   height (2rem), shares their 6px radius, and reads as the app default
+   (black) while the pending value is empty. */
+.hex-chip { width: 2rem; height: 2rem; border-radius: 6px; border: 1px solid var(--line); background: #000000; display: inline-block; flex: none; }
 .colour-bookmark {
   flex: none; width: 2rem; height: 2rem; display: inline-flex;
   align-items: center; justify-content: center;
   border: 1px solid var(--line); border-radius: 6px;
   background: none; color: var(--muted); cursor: pointer;
 }
+.colour-bookmark i { font-size: 1.3rem; }
 .colour-bookmark:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .colour-bookmark:disabled { opacity: 0.4; cursor: default; }
+/* D46 D4: the bookmark highlights while the pending colour is already in
+   this household's Saved list (white icon on the terracotta accent). */
+.colour-bookmark.saved, .colour-bookmark.saved:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* The Saved tab: this household's bookmarked swatches (migration
    000022, cap 25, most-recent first). Four cells per row, each a 2.25rem
    colour block (the same size as the Predefined grid - the two tabs are
    balanced) with a small muted label under it; the wider cells keep the
-   "No colour" caption and long labels on one line. The first cell is the
-   No-colour swatch. Click selects the pending swatch (Confirm applies);
+   "No colour" caption and long labels on one line. D46 C: the first
+   cell is no longer a No-colour swatch. Click selects the pending swatch
+   (Confirm applies);
    right-click / long-press deletes. */
 .colour-saved {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem 0.5rem;
@@ -512,16 +524,6 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .colour-saved .saved-label {
   font-size: 0.68rem; color: var(--muted); max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.colour-saved .colour-swatch-none { background: none; aspect-ratio: auto; border: 0; }
-.colour-saved .colour-swatch-none::before {
-  content: ""; width: 2.25rem; aspect-ratio: 1; border-radius: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 4px, var(--line) 4px, var(--line) 6px);
-}
-.colour-saved .colour-swatch-none::after {
-  content: "No colour"; font-size: 0.68rem; color: var(--muted);
-  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .just-check {
   position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem;
@@ -757,6 +759,10 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form .checkline input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 .cat-form .checkline .checkline-text { min-width: 0; }
 .cat-form .pick-chip { width: 2rem; height: 2rem; font-size: 1.5rem; }
+/* D46 R3 (Q1, confirmed): the composite Colour chip displays the app
+   default as black (the stored value stays empty until a colour is
+   picked). The inline style overrides this whenever a colour is set. */
+.cat-form .pick-swatch { background: #000000; }
 /* Sub-table with no subcategories: never render a bare header. */
 .cat-subempty { color: var(--muted); font-style: italic; padding: 0.6rem; }
 .cat-add-sub { display: inline-block; margin-top: 0.5rem; }
