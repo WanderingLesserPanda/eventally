@@ -93,6 +93,7 @@ document.addEventListener('alpine:init', () => {
     cJustSaved: null,                          // hex of the just-bookmarked swatch
     cClearAsk: false,                          // Clear-all confirm (in-page modal)
     cPressTimer: null, cPressFired: false,     // mobile long-press delete
+    cDrag: false,                              // D47 I1: pointer down on the vendored drag surface
     // Apply a colour (6-hex lowercase or '') and close the popover. name is
     // the preset's display word (D41); custom selections pass '' and the
     // field falls back to showing the hex.
@@ -184,14 +185,37 @@ document.addEventListener('alpine:init', () => {
       this.cSavedErr = '';
       this.cClose();
     },
-    // Bookmark: save the current selection to the household's Saved list.
-    // Never applies and never closes; the button is disabled while nothing
-    // is selected. The cap (25) is enforced server-side and surfaces as an
-    // inline note - no silent eviction (confirmed decision).
+    // D47 I1: a drag release outside the picker leaks one synthetic click
+    // (mousedown inside, mouseup outside) that would trip the popover's
+    // @click.outside AND the form modal's backdrop close. Swallow exactly
+    // that one click - capture phase, one-shot - so nothing closes.
+    cSwallowNextClick() {
+      const swallow = (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        document.removeEventListener('click', swallow, true);
+      };
+      document.addEventListener('click', swallow, true);
+    },
+    // Bookmark: toggle the current selection in the household's Saved list
+    // (D47 I2 - a second click on a saved colour removes it). Never applies
+    // and never closes; the button is disabled while nothing is selected.
+    // The cap (25) is enforced server-side and surfaces as an inline note -
+    // no silent eviction (confirmed decision).
     cBookmark() {
       const h = (this.cHex || '').replace('#', '').toLowerCase();
       if (!h) return Promise.resolve();
       this.cSavedErr = '';
+      const existing = this.cSaved.find(s => s.colour === h);
+      if (existing) {
+        return this.cSavedFetch('/settings/categories/saved_colours/' + existing.id + '/delete', 'POST',
+          'csrf=' + encodeURIComponent(this.cCsrf()))
+          .then(res => {
+            if (!res.ok) { this.cSavedErr = 'Could not remove that colour.'; return; }
+            this.cJustSaved = null;
+            this.cSaved = this.cSaved.filter(s => s.id !== existing.id);
+          });
+      }
       return this.cSavedFetch('/settings/categories/saved_colours', 'POST',
         'csrf=' + encodeURIComponent(this.cCsrf()) + '&colour=' + encodeURIComponent(h))
         .then(res => {

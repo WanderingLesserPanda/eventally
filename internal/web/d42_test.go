@@ -42,7 +42,7 @@ func TestD42PickerWiring(t *testing.T) {
 			`<hex-input prefixed`,
 			`class="colour-bookmark"`,
 			`class="colour-saved"`,
-			`class="saved-label"`,
+			`:title="'#' + s.colour"`, // D47 I4: hex hover, no visible text
 			`No saved colours yet. Bookmark one from the Custom tab.`,
 			`Clear all`,
 		} {
@@ -55,6 +55,9 @@ func TestD42PickerWiring(t *testing.T) {
 		}
 		if !strings.Contains(form, `@click="cTab = 'saved'; cLoadSaved()"`) {
 			t.Errorf("%s form: the Saved tab must load the household list on switch", name)
+		}
+		if strings.Contains(form, `class="saved-label"`) {
+			t.Errorf("%s form: saved swatches must not render visible labels (D47 I4)", name)
 		}
 		// Pending semantics (user revision 2026-11-30): every tab edits the
 		// PENDING value only; Confirm writes the hidden input. The popover

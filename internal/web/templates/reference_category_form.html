@@ -137,12 +137,11 @@
               <template x-for="s in cSaved" :key="s.id">
                 <button type="button" class="colour-swatch"
                         :class="{ selected: cHex === '#' + s.colour, 'just-saved': cJustSaved === s.colour }"
-                        :title="s.label" :aria-label="s.label"
+                        :title="'#' + s.colour" :aria-label="'#' + s.colour"
                         @click="cSelSaved(s)"
                         @contextmenu.prevent="cDelSaved(s)"
                         @pointerdown="cPressDown()" @pointerup="cPressEnd(s)" @pointercancel="cPressEnd(s)" @pointerleave="cPressEnd(s)">
                   <span class="saved-colour" :style="'background:#' + s.colour"></span>
-                  <span class="saved-label" x-text="s.label"></span>
                   <span class="just-check" x-show="cJustSaved === s.colour" x-cloak aria-hidden="true">&#10003;</span>
                 </button>
               </template>
@@ -172,11 +171,11 @@
                Create button, whose click lands outside the field and closes
                the popover via @click.outside (and would submit a filled form). -->
           <div x-show="cTab === 'custom'" x-cloak class="colour-tabpane">
-            <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)"></hex-color-picker>
+            <hex-color-picker :color="cHex || '#000000'" @color-changed="cOnPick($event)" @mousedown="cDrag = true" @mouseup.window="if (cDrag) { cDrag = false; cSwallowNextClick(); }"></hex-color-picker>
             <div class="colour-hexrow">
               <hex-input prefixed :color="cHex || '#000000'" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
               <span class="hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
-              <button type="button" class="colour-bookmark" :class="{ saved: cSavedHas() }" title="Save to Saved" aria-label="Save to Saved" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
+              <button type="button" class="colour-bookmark" :class="{ saved: cSavedHas() }" :title="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :aria-label="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
             </div>
             <div class="colour-err" x-show="cSavedErr" x-cloak x-text="cSavedErr"></div>
             <div class="colour-actions">

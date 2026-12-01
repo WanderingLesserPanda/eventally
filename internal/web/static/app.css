@@ -510,25 +510,22 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    (Confirm applies);
    right-click / long-press deletes. */
 .colour-saved {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem 0.5rem;
+  /* D47 I4: no visible text, the Predefined-tab look, 5 per row so the
+     scrollbar has room when the list overflows. */
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem;
+  justify-items: center;
   max-height: 17rem; overflow-y: auto; padding: 0.1rem;
 }
 .colour-saved .colour-swatch {
-  position: relative; display: flex; flex-direction: column;
-  align-items: center; gap: 0.25rem; width: 100%; height: auto;
-  background: none; border: 0; border-radius: 0; padding: 0;
+  position: relative; width: 2.25rem; height: 2.25rem;
+  background: none; border: 0; padding: 0;
 }
 .colour-saved .saved-colour {
-  width: 2.25rem; aspect-ratio: 1; border-radius: 5px;
+  display: block; width: 2.25rem; height: 2.25rem; border-radius: 4px;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
-.colour-saved .colour-swatch:hover .saved-colour { transform: scale(1.06); }
 .colour-saved .colour-swatch.selected .saved-colour { outline: 2px solid var(--accent); outline-offset: 1px; }
 .colour-saved .colour-swatch.just-saved .saved-colour { outline: 2px dashed var(--accent); outline-offset: 2px; }
-.colour-saved .saved-label {
-  font-size: 0.68rem; color: var(--muted); max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .just-check {
   position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem;
   border-radius: 50%; background: var(--accent); color: #fff;
@@ -701,7 +698,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form-modal { max-width: 33.75rem; } /* 540px - the category modal only */
 .cat-form .form-grid { grid-template-columns: 1fr; }
 .cat-form label { margin-bottom: 1.75rem; } /* 28px: block -> next label */
-.cat-form label > input, .cat-form label > select { margin-top: 0.25rem; } /* 4px label -> control (D46 A2: was 6px) */
+.cat-form label > input, .cat-form label > select, .cat-form label > .class-ro { margin-top: 0.25rem; } /* 4px label -> control (D46 A2: was 6px; D47 I3 adds .class-ro) */
 /* The Icon + Colour row: two equal halves, 16px gutter. Each half is a
    full-width composite field: label above, 40px bordered box below whose
    whole area is the trigger (chip + value word + caret inside). */
@@ -758,7 +755,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .cat-form label { font-size: 0.95rem; } /* item 12: larger field labels */
 .cat-form .form-grid input[type=text], .cat-form .form-grid select { min-height: 2.5rem; } /* item 13: slightly taller inputs */
-.cat-form .class-ro { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-height: 2.5rem; padding: 0.3rem 0.6rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-weight: 500; }
+.cat-form .class-ro { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; min-height: 2.5rem; padding: 0.3rem 0.6rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-weight: 500; }
 .cat-form .class-ro .muted { font-size: 0.72rem; }
 .cat-form .checkline input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 .cat-form .checkline .checkline-text { min-width: 0; }

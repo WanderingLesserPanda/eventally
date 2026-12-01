@@ -234,13 +234,14 @@ has "$ACC" '<i class="la la-tag"></i>No icon (use default)'
 echo "==> 5. app.css: the D46 rules are served"
 CSS="$(page o /static/app.css)"
 for rule in \
-  '.cat-form label > input, .cat-form label > select { margin-top: 0.125rem; }' \
+  '.cat-form label > input, .cat-form label > select, .cat-form label > .class-ro { margin-top: 0.25rem; }' \
   '.cat-form .req { color: var(--danger); }' \
   '.cat-form form > .form-actions > .btn, .cat-form form > .form-actions > .btn-primary { min-width: 5.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; }' \
   '.cat-form form > .form-actions > .btn { border-color: var(--muted); }' \
   '.cat-form form > .form-actions-add { justify-content: flex-end; }' \
   '.colour-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }' \
-  '.colour-actions > * { flex: 1 1 0; }' \
+  '.colour-actions > * { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.8rem; }' \
+  '.colour-actions > .btn-primary { border: 1px solid transparent; }' \
   '.colour-actions .btn { border-color: var(--muted); }' \
   '.hex-chip { width: 2rem; height: 2rem; border-radius: 6px; border: 1px solid var(--line); background: #000000; display: inline-block; flex: none; }' \
   '.colour-bookmark i { font-size: 1.3rem; }' \
@@ -249,6 +250,15 @@ for rule in \
   has "$CSS" "$rule"
 done
 not_has "$CSS" '.colour-swatch-none'
+# D47: saved swatches - no visible text, 5 per row, hex hover, bookmark toggle.
+# $F here is the LAST page fetched in section 5 (none) - re-fetch the new
+# category form for the template-level D47 pins.
+NEWFORM="$(page o /settings/categories/new)"
+not_has "$CSS" 'saved-label'
+has "$CSS" 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem;'
+has "$CSS" 'justify-items: center;'
+has "$NEWFORM" ":title=\"cSavedHas() ? 'Remove from Saved' : 'Save to Saved'\""
+not_has "$NEWFORM" 'saved-label'
 
 echo "==> 6. saved-colour endpoints round-trip"
 BASEP="/settings/categories/saved_colours"

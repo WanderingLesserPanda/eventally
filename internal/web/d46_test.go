@@ -71,8 +71,8 @@ func TestD46CategoryFormShape(t *testing.T) {
 	}
 
 	// A2: the label-to-control gap is 4px (was 6px).
-	if !strings.Contains(css, ".cat-form label > input, .cat-form label > select { margin-top: 0.25rem; }") {
-		t.Error("A2: missing the 4px label-to-control rule")
+	if !strings.Contains(css, ".cat-form label > input, .cat-form label > select, .cat-form label > .class-ro { margin-top: 0.25rem; }") {
+		t.Error("A2: missing the 4px label-to-control rule (D47 I3: incl. .class-ro)")
 	}
 
 	// R2: capitalised Default - the value words in layout.html and the
