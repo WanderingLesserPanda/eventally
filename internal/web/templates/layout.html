@@ -31,8 +31,8 @@ document.addEventListener('alpine:init', () => {
     pQ: '',
     pSel(key, style, label) { this.pKey = key; this.pStyle = style || 'la'; this.pLabel = label || ''; },
     // D41: the composite Icon field's value word (the chosen icon's label, or
-    // the muted "default" when none is picked).
-    pWord() { return this.pLabel || 'default'; },
+    // the muted "Default" when none is picked).
+    pWord() { return this.pLabel || 'Default'; },
     pFilter() {
       const q = this.pQ.trim().toLowerCase();
       // $el is the element of the directive that called us (usually the
@@ -236,8 +236,8 @@ document.addEventListener('alpine:init', () => {
         .then(() => { this.cJustSaved = null; this.cLoadSaved(); });
     },
     // D41: the composite Colour field's value word - the preset's name, the
-    // hex for a custom colour, or a muted "default" when nothing is set.
-    cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'default'; },
+    // hex for a custom colour, or a muted "Default" when nothing is set.
+    cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'Default'; },
   }));
 });
 // D35: two-pane Categories page (ADR-0011). The page loads once; class-tab

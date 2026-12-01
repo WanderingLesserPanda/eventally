@@ -74,7 +74,7 @@
       <span>Icon</span>
       <button type="button" class="btn" @click="pOpen = true; setTimeout(() => this.$refs.pSearch.focus(), 50)">Choose…</button>
       <span class="icon-chip" x-show="pKey" x-cloak><i :class="pStyle + ' ' + pKey"></i></span>
-      <span class="muted small" x-show="!pKey" x-cloak>default for type</span>
+      <span class="muted small" x-show="!pKey" x-cloak>Default for type</span>
     </div>
     <input type="hidden" name="icon" x-ref="iconInput" :value="pKey">
     <div x-show="pOpen" x-cloak class="hh-modal-backdrop" @click.self="pOpen = false">
@@ -85,7 +85,7 @@
           <div class="icon-group" data-group="Default">
             <div class="icon-group-name">Default</div>
             <div class="icon-cells">
-              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('')" :class="{ selected: pKey === '' }">No icon (use default)</button>
+              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('')" :class="{ selected: pKey === '' }"><i class="la la-tag"></i>No icon (use default)</button>
             </div>
           </div>
           {{range $g := .IconGroups}}
@@ -112,7 +112,7 @@
       <span>Colour</span>
       <button type="button" class="btn" @click="cToggle()">Choose…</button>
       <span class="colour-chip" x-show="cKey" x-cloak :style="'background:#' + cKey"></span>
-      <span class="muted small" x-show="!cKey" x-cloak>default</span>
+      <span class="muted small" x-show="!cKey" x-cloak>Default</span>
       <div x-show="cOpen" x-cloak class="colour-pop" role="dialog" aria-label="Choose a colour">
         <div class="colour-tabs">
           <button type="button" class="colour-tab" :class="{ active: cTab === 'preset' }" @click="cTab = 'preset'">Predefined</button>

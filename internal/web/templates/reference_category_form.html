@@ -23,7 +23,7 @@
     {{template "csrf" .}}
     <div x-data="{ pid: '{{if .F.ParentID}}{{.F.ParentID}}{{end}}' }">
     <div class="form-grid">
-      <label>Name *
+      <label>Name <span class="req">*</span>
         <input type="text" name="name" value="{{.F.Name}}" {{if .F.ParentID}}placeholder="Subcategory name"{{else}}placeholder="Category name"{{end}} required>
       </label>
       {{if .F.ParentID}}
@@ -49,7 +49,6 @@
         <label>Category Class
           <div class="class-ro">
             <span>{{classLabel .F.Class}}</span>
-            <span class="muted small">read-only · shown for reference only</span>
           </div>
           <input type="hidden" name="transaction_class" value="{{.F.Class}}">
         </label>
@@ -57,7 +56,7 @@
       {{else}}
       <!-- D42 fb 04 (item 4): the options show the tab naming (Income /
            Expenses / Transfers); the stored lowercase values are unchanged. -->
-      <label>Category Class *
+      <label>Category Class <span class="req">*</span>
         <select name="transaction_class" required>
           {{range .Classes}}<option value="{{.}}" {{if eq $.F.Class .}}selected{{end}}>{{classLabel .}}</option>{{end}}
         </select>
@@ -82,7 +81,7 @@
         <span class="pick-label">Icon</span>
         <button type="button" class="pick-box" @click="pOpen = true; setTimeout(() => { const el = this.$refs && this.$refs.pSearch; if (el) el.focus(); }, 50)" aria-haspopup="dialog" aria-label="Choose an icon">
           <span class="pick-chip">
-            <i x-show="pKey" x-cloak :class="pStyle + ' ' + pKey" :style="cKey ? 'color:#' + cKey : ''"></i>
+            <i x-cloak :class="pStyle + ' ' + (pKey || 'la-tag')" :style="cKey ? 'color:#' + cKey : ''"></i>
           </span>
           <span class="pick-word" x-text="pWord()" :class="{ muted: !pKey }"></span>
           <span class="pick-caret" aria-hidden="true">▾</span>
@@ -243,12 +242,14 @@
         </div>
       </div>
     </div>
-    <div class="form-actions">
+    <div class="form-actions{{if .Editing}}{{else}} form-actions-add{{end}}">
       <!-- D41: archive sits in the footer row, left-aligned (margin-right:
-           auto pushes Save/Cancel to the right). Both EDIT states carry it -
-           top-level and subcategory (the sub-table's inline control stays as
-           a second path): Archive when active, Unarchive when archived. The
-           old .cat-form-archive divider + text-link block is gone. -->
+           auto pushes the button group to the right). Both EDIT states carry
+           it - top-level and subcategory (the sub-table's inline control
+           stays as a second path): Archive when active, Unarchive when
+           archived. D46 A4/F3/F4: Cancel precedes the primary button in all
+           four modals; the Add modals (no Archive) right-hug via
+           .form-actions-add. -->
       {{if .Editing}}
       {{if .F.Active}}
       <button type="button" class="cat-archive-btn" data-name="{{.F.Name}}" @click="archiveFromModal($event, {{.F.ID}})">Archive</button>
@@ -256,8 +257,8 @@
       <button type="button" class="cat-archive-btn" data-name="{{.F.Name}}" @click="unarchiveFromModal($event, {{.F.ID}})">Unarchive</button>
       {{end}}
       {{end}}
-      <button type="submit" class="btn-primary">{{if .Editing}}Save{{else}}Create{{end}}</button>
       <a class="btn" href="/settings/categories">Cancel</a>
+      <button type="submit" class="btn-primary">{{if .Editing}}Save{{else}}Create{{end}}</button>
     </div>
   </form>
 </div>

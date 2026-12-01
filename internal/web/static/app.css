@@ -695,7 +695,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form-modal { max-width: 33.75rem; } /* 540px - the category modal only */
 .cat-form .form-grid { grid-template-columns: 1fr; }
 .cat-form label { margin-bottom: 1.75rem; } /* 28px: block -> next label */
-.cat-form label > input, .cat-form label > select { margin-top: 0.375rem; } /* 6px label -> control (D42 item 3: was 8px) */
+.cat-form label > input, .cat-form label > select { margin-top: 0.125rem; } /* 4px label -> control (D46 A2: was 6px) */
 /* The Icon + Colour row: two equal halves, 16px gutter. Each half is a
    full-width composite field: label above, 40px bordered box below whose
    whole area is the trigger (chip + value word + caret inside). */
@@ -733,6 +733,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   color: var(--danger); font: inherit; font-weight: 600; cursor: pointer;
 }
 .cat-archive-btn:hover { background: var(--danger); color: #fff; }
+/* D46 (2026-12-01 fb round A/F): red required asterisks (A3); footer
+   buttons equal to Archive in width + height (A5); visible Cancel outline
+   (A6 - the global .btn is untouched); the Add modals (no Archive) right-
+   hug the row (F4). */
+.cat-form .req { color: var(--danger); }
+.cat-form form > .form-actions > .btn, .cat-form form > .form-actions > .btn-primary { min-width: 5.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; }
+.cat-form form > .form-actions > .btn { border-color: var(--muted); }
+.cat-form form > .form-actions-add { justify-content: flex-end; }
 /* D42 B1 (cats fb 01/02/04): subcategory form - Parent Category + Category
    Class share one row (item 7) in a wider modal (item 8); the subcategory
    class is a read-only indication box (item 15); larger field labels

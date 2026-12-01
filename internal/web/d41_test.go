@@ -119,7 +119,7 @@ func TestD41CategoryFormCSS(t *testing.T) {
 	for _, want := range []string{
 		".cat-form .form-grid { grid-template-columns: 1fr; }",
 		".cat-form label { margin-bottom: 1.75rem; }",
-		".cat-form label > input, .cat-form label > select { margin-top: 0.375rem; }",
+		".cat-form label > input, .cat-form label > select { margin-top: 0.125rem; }",
 		".cat-form .cat-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }",
 	} {
 		if !strings.Contains(css, want) {
@@ -160,7 +160,7 @@ func TestD41AlpineState(t *testing.T) {
 	if !strings.Contains(layout, "pSel(key, style, label)") {
 		t.Error("iconPicker: pSel must accept the label")
 	}
-	if !strings.Contains(layout, "pWord() { return this.pLabel || 'default'; }") {
+	if !strings.Contains(layout, "pWord() { return this.pLabel || 'Default'; }") {
 		t.Error("iconPicker: missing pWord()")
 	}
 	if !strings.Contains(layout, "cName: pickedName || ''") {
@@ -169,8 +169,8 @@ func TestD41AlpineState(t *testing.T) {
 	if !strings.Contains(layout, "cSel(hex, close, name)") {
 		t.Error("colourPicker: cSel must accept the preset name")
 	}
-	if !strings.Contains(layout, "cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'default'; }") {
-		t.Error("colourPicker: missing cWord() (preset name, hex for custom, 'default' when none)")
+	if !strings.Contains(layout, "cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'Default'; }") {
+		t.Error("colourPicker: missing cWord() (preset name, hex for custom, 'Default' when none)")
 	}
 	// D42 B4 (revised fb 06): the Custom tab keeps its edits PENDING -
 	// cOnPick updates only cHex (never the applied cKey), and cSel clears

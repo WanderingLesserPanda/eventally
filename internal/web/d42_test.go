@@ -309,8 +309,10 @@ func TestD42FormB1(t *testing.T) {
 		t.Error("Class field must be labelled Category Class")
 	}
 	// Subcategory modals: read-only class indication, not a <select>.
-	if !strings.Contains(form, "read-only · shown for reference only") {
-		t.Error("subcategory class indication must carry the muted read-only sub-text")
+	// (D46 A1: the muted read-only sub-text is gone - the user reads the
+	// locked box as reference by interaction, no caption needed.)
+	if strings.Contains(form, "read-only · shown for reference only") {
+		t.Error("D46 A1: the muted read-only sub-text must be gone")
 	}
 	// Modal titles per board.
 	for _, want := range []string{"Add Subcategory", "Edit Subcategory", "Add Category"} {
