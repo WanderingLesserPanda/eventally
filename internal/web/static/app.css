@@ -682,8 +682,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 /* D53a: the ghost outline moved to the ::after (full-row width); the row box
    itself stays a plain hollow slot. */
 .cat-row.drag-slot { background: transparent; border-left-color: transparent; opacity: 0.5; }
-.cat-subtable tr.drag-slot td { background: transparent; }
-.cat-subtable tr.drag-slot td:first-child { box-shadow: inset 0 0 0 1.5px var(--line); opacity: 0.5; }
+/* D35a (2026-12-02, fb screenshot at X:4882): the sub-table slot outline
+   must wrap the WHOLE row - the D35 outline on the first cell only left a
+   vertical line at the name/budget boundary. Per-cell inset shadows combine
+   into one full-row rectangle: top + bottom on every cell, left on the
+   first, right on the last; no lines inside between columns. Sharp
+   corners, matching the sub-table's D38 outer border. */
+.cat-subtable tr.drag-slot td { background: transparent; box-shadow: inset 0 1.5px 0 0 var(--line), inset 0 -1.5px 0 0 var(--line); }
+.cat-subtable tr.drag-slot td:first-child { box-shadow: inset 1.5px 0 0 0 var(--line), inset 0 1.5px 0 0 var(--line), inset 0 -1.5px 0 0 var(--line); opacity: 0.5; }
+.cat-subtable tr.drag-slot td:last-child { box-shadow: inset 0 1.5px 0 0 var(--line), inset 0 -1.5px 0 0 var(--line), inset -1.5px 0 0 0 var(--line); }
 /* The floating card (Option B): white, shadowed, accent left bar, icon + name.
    JS positions it via transform; pointer-events off so it never blocks a drop. */
 .drag-card {

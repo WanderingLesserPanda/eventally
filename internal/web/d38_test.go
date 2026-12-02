@@ -113,6 +113,22 @@ func TestD38Shape(t *testing.T) {
 	if !strings.Contains(layout, "matchMedia('(max-width: 760px)')") {
 		t.Errorf("D53b: layout.html missing the stacked-layout check for the card extension")
 	}
+	// D35a: the sub-table slot outline wraps the WHOLE row - per-cell inset
+	// shadows (top + bottom on every cell, left on first, right on last).
+	// The D35 first-cell-only outline left a line at the name/budget
+	// boundary and must not come back.
+	if !hasRule(css, ".cat-subtable tr.drag-slot td", "box-shadow: inset 0 1.5px 0 0 var(--line), inset 0 -1.5px 0 0 var(--line)") {
+		t.Errorf("D35a: slot td missing the full-row top + bottom edges")
+	}
+	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "inset 1.5px 0 0 0 var(--line)") {
+		t.Errorf("D35a: slot first td missing the left edge")
+	}
+	if !hasRule(css, ".cat-subtable tr.drag-slot td:last-child", "inset -1.5px 0 0 0 var(--line)") {
+		t.Errorf("D35a: slot last td missing the right edge")
+	}
+	if hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "inset 0 0 0 1.5px var(--line)") {
+		t.Errorf("D35a: the first-cell-only outline must stay removed")
+	}
 	// The drag card's op cluster mirrors the table (same gaps + weight),
 	// otherwise the floating row's Edit/Archive drift from the rows beneath.
 	if !hasRule(css, ".drag-card-sub .dc-op", "font-weight: 400") {
