@@ -101,6 +101,18 @@ func TestD38Shape(t *testing.T) {
 	if hasRule(css, ".drag-card-top::after", "content") {
 		t.Errorf("D53a: the top card's divider band must stay removed")
 	}
+	// D53b: the top card itself reaches the divider - liftDrag widens the box
+	// by the 1.2rem gutter (layout.html) and this matching right padding +
+	// squared right corners keep the content row-anchored.
+	if !hasRule(css, ".drag-card-top", "padding-right: calc(0.6rem + 1.2rem)") {
+		t.Errorf("D53b: .drag-card-top missing the gutter right padding")
+	}
+	if !hasRule(css, ".drag-card-top", "border-radius: 8px 0 0 8px") {
+		t.Errorf("D53b: .drag-card-top must square its right corners")
+	}
+	if !strings.Contains(layout, "matchMedia('(max-width: 760px)')") {
+		t.Errorf("D53b: layout.html missing the stacked-layout check for the card extension")
+	}
 	// The drag card's op cluster mirrors the table (same gaps + weight),
 	// otherwise the floating row's Edit/Archive drift from the rows beneath.
 	if !hasRule(css, ".drag-card-sub .dc-op", "font-weight: 400") {

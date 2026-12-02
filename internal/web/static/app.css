@@ -703,6 +703,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    card while the rows showed ink. The re-order grips keep their accent via
    .cat-grip; only the font-size override remains here. */
 .drag-card .la { font-size: 1rem; }
+/* D53b (2026-12-02, fb screenshot at X:3674): the top card's right edge
+   lands on the vertical divider like the D38 row highlight. liftDrag widens
+   the card box by the 1.2rem gutter; this matching right padding keeps the
+   content area the row's own width, so the grip/name/count stay exactly where
+   the rows beneath put them (D38 r4: never stretch a box without re-anchoring
+   its content). Right corners square on the divider line; left corners stay
+   rounded; the card's own shadow covers the whole box. */
+.drag-card-top { padding-right: calc(0.6rem + 1.2rem); border-radius: 8px 0 0 8px; }
 /* Subcategory drag: the card is the WHOLE row (name / budget / operation),
    laid out to match the sub-table columns. The name fills, the budget and the
    operation sit to the right, and the operation actions are dimmed so the
@@ -881,8 +889,10 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      the card edge. */
   .cat-row.selected::after { display: none; }
   .cat-row:hover::after { display: none; }
-  /* D53a: the lifted top card no longer has a divider bleed (band removed);
-     the slot's ghost outline stays row-width here (no divider to reach). */
+  /* D53a: the slot's ghost outline stays row-width here (no divider to
+     reach). D53b: the lifted top card reverts to row width (the JS
+     extension is off here) and re-rounds its right corners. */
+  .drag-card-top { padding-right: 0.6rem; border-radius: 8px; }
   .cat-row.drag-slot::after { width: 100%; border-radius: 8px; }
 }
 /* D42 B2 (fb 03 items 5, 6): the Categories window fills the content-pane

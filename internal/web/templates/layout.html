@@ -632,7 +632,18 @@ document.addEventListener('alpine:init', () => {
         card.innerHTML = row.innerHTML;
         this.dragChip = false;
         const w = row.getBoundingClientRect().width;
-        if (w) card.style.width = w + 'px';
+        if (w) {
+          // D53b: the card reaches the divider like the D38 row highlight -
+          // widen the box by the 1.2rem gutter (row right edge to divider).
+          // The .drag-card-top right padding grows by the same amount, so the
+          // grip/name/count keep the exact positions of the rows beneath (a
+          // plain box stretch would shift the count right - the D38 r3
+          // mistake). Stacked layout (<=760px, divider hidden) stays row
+          // width.
+          const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+          const ext = matchMedia('(max-width: 760px)').matches ? 0 : 1.2 * fs;
+          card.style.width = (w + ext) + 'px';
+        }
       }
       this.dragCardH = row.getBoundingClientRect().height;
       this.placeCard(this.dragEvt);
