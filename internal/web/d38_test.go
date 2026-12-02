@@ -83,9 +83,23 @@ func TestD38Shape(t *testing.T) {
 	if !hasRule(css, ".cat-row:hover::after", "background: var(--bg)") {
 		t.Errorf("fb4: .cat-row:hover::after must use the hover tint")
 	}
-	// The hollow slot of a row being dragged must not show the band.
-	if !hasRule(css, ".cat-row.drag-slot::after", "display: none") {
-		t.Errorf("fb4: .cat-row.drag-slot::after must be hidden")
+	// D53a: the hollow slot's ghost outline spans the FULL row (row width +
+	// the 1.2rem gutter to the divider) and is drawn by the ::after inset
+	// box-shadow (the D35 row-level box-shadow no longer carries it, and it
+	// must not come back).
+	if !hasRule(css, ".cat-row.drag-slot::after", "width: calc(100% + 1.2rem)") {
+		t.Errorf("D53a: .cat-row.drag-slot::after missing the full-row outline width")
+	}
+	if !hasRule(css, ".cat-row.drag-slot::after", "box-shadow: inset 0 0 0 1.5px var(--line)") {
+		t.Errorf("D53a: .cat-row.drag-slot::after missing the ghost outline")
+	}
+	if hasRule(css, ".cat-row.drag-slot", "box-shadow") {
+		t.Errorf("D53a: the slot row itself must not carry the outline (it moved to the ::after)")
+	}
+	// D53a: the top card's divider band (D53) is retracted - it read as a
+	// bolted-on tab on the rounded shadowed card; it must stay removed.
+	if hasRule(css, ".drag-card-top::after", "content") {
+		t.Errorf("D53a: the top card's divider band must stay removed")
 	}
 	// The drag card's op cluster mirrors the table (same gaps + weight),
 	// otherwise the floating row's Edit/Archive drift from the rows beneath.

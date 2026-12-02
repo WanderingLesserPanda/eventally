@@ -605,8 +605,17 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    selected row keeps its cream tint and band. */
 .cat-row.selected { background: var(--sel); border-left-color: var(--accent); color: var(--accent); border-radius: 0; }
 .cat-row.selected::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 1.2rem; background: var(--sel); }
-/* The hollow slot of a row being dragged must not show the highlight band. */
-.cat-row.drag-slot::after { display: none; }
+/* D53a (2026-12-02, fb slot outline report): the hollow slot's ghost outline
+   spans the FULL row - row width plus the 1.2rem gutter to the divider - so
+   it reads like the selected row's full-width highlight. The D35 outline was
+   an inset box-shadow on the row's own box, which stopped 1.2rem short of the
+   divider; it now lives on a ::after (left:0, width +1.2rem) whose right
+   edge lands exactly on the divider. The left line keeps the D35 position
+   exactly (both inset 1.5px from the padding-box edge); the right corners are
+   flat so the line lands flush on the divider like the selected row.
+   background:none suppresses the hover/selected band tint when the row being
+   dragged is also hovered or selected. */
+.cat-row.drag-slot::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% + 1.2rem); border-radius: 8px 0 0 8px; background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 .cat-row.selected .cat-count { color: var(--accent); opacity: 0.7; }
 .cat-row.archived { opacity: 0.55; }
 .cat-empty { color: var(--muted); padding: 0.6rem 0.2rem; }
@@ -670,10 +679,9 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    elsewhere still scrolls); while dragging the cursor reads as grabbing. */
 .is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .is-dragging .cat-row, .is-dragging .cat-grip { cursor: grabbing; }
-.cat-row.drag-slot {
-  background: transparent; border-left-color: transparent; opacity: 0.5;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
+/* D53a: the ghost outline moved to the ::after (full-row width); the row box
+   itself stays a plain hollow slot. */
+.cat-row.drag-slot { background: transparent; border-left-color: transparent; opacity: 0.5; }
 .cat-subtable tr.drag-slot td { background: transparent; }
 .cat-subtable tr.drag-slot td:first-child { box-shadow: inset 0 0 0 1.5px var(--line); opacity: 0.5; }
 /* The floating card (Option B): white, shadowed, accent left bar, icon + name.
@@ -759,14 +767,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
  * re-scoped here because the .cat-row-* selectors do not match the card. */
 .drag-card-top .cat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drag-card-top .cat-count { color: var(--muted); font-variant-numeric: tabular-nums; }
-/* D53 (2026-12-02, fb parent-card screenshot): like the D38 r4 selected-row
-   highlight, the lifted card's background must run all the way to the
-   vertical divider. The card box itself stays exactly the row's width (so
-   the grip/name/count keep their row spacing); the ::after band bleeds the
-   1.2rem pane gap (row right edge -> divider) with the card's own background
-   - the same technique as .cat-row.selected::after (its right edge lands on
-   the divider's left edge, 0px gap). */
-.drag-card-top::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 1.2rem; background: var(--card); }
+/* D53 (2026-12-02, fb parent-card screenshot) added a 1.2rem ::after band so
+   the lifted card's background ran to the vertical divider. D53a (2026-12-02,
+   fb "arrowhead" report) retracts that band: on a rounded + drop-shadowed
+   floating card it read as a bolted-on tab (the card's rounded right corner
+   notched against the band's square corner, and the band carried no shadow).
+   The card is a plain rounded card at row width again - the same shape as the
+   sub-category card (user-chosen consistency, 2026-12-02). The D53
+   icon-colour fix (.drag-card .la above) is unaffected and stays. */
 /* While a drag is live, Edit/Archive on every sub-table row are inert (dimmed
    + non-clickable) so a mid-drag tap cannot fire a navigation. The drag card
    mirrors this dimming (see .drag-card-sub above). */
@@ -873,8 +881,9 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      the card edge. */
   .cat-row.selected::after { display: none; }
   .cat-row:hover::after { display: none; }
-  /* Same for the lifted top card's divider bleed (D53). */
-  .drag-card-top::after { display: none; }
+  /* D53a: the lifted top card no longer has a divider bleed (band removed);
+     the slot's ghost outline stays row-width here (no divider to reach). */
+  .cat-row.drag-slot::after { width: 100%; border-radius: 8px; }
 }
 /* D42 B2 (fb 03 items 5, 6): the Categories window fills the content-pane
    height - with few or no categories its bottom still sits near the screen
