@@ -686,7 +686,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   padding: 0.5rem 0.6rem; box-shadow: 0 8px 24px rgba(28, 36, 48, 0.22);
   will-change: transform;
 }
-.drag-card .la { font-size: 1rem; color: var(--accent); }
+/* D53 (2026-12-02, fb icon-colour bug): the accent tint must NOT bleed into
+   the sub-card's name icon. Icons reach the card two ways (iconTag): with a
+   custom colour (inline style="color:#hex", which wins over any CSS rule) or
+   with the default colour (no inline style - the glyph must keep the row's
+   ink colour, exactly as in the static table). The previous rule coloured
+   every .la in the card, so default-colour icons read terracotta in the
+   card while the rows showed ink. The re-order grips keep their accent via
+   .cat-grip; only the font-size override remains here. */
+.drag-card .la { font-size: 1rem; }
 /* Subcategory drag: the card is the WHOLE row (name / budget / operation),
    laid out to match the sub-table columns. The name fills, the budget and the
    operation sit to the right, and the operation actions are dimmed so the
@@ -751,6 +759,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
  * re-scoped here because the .cat-row-* selectors do not match the card. */
 .drag-card-top .cat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drag-card-top .cat-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* D53 (2026-12-02, fb parent-card screenshot): like the D38 r4 selected-row
+   highlight, the lifted card's background must run all the way to the
+   vertical divider. The card box itself stays exactly the row's width (so
+   the grip/name/count keep their row spacing); the ::after band bleeds the
+   1.2rem pane gap (row right edge -> divider) with the card's own background
+   - the same technique as .cat-row.selected::after (its right edge lands on
+   the divider's left edge, 0px gap). */
+.drag-card-top::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 1.2rem; background: var(--card); }
 /* While a drag is live, Edit/Archive on every sub-table row are inert (dimmed
    + non-clickable) so a mid-drag tap cannot fire a navigation. The drag card
    mirrors this dimming (see .drag-card-sub above). */
@@ -857,6 +873,8 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      the card edge. */
   .cat-row.selected::after { display: none; }
   .cat-row:hover::after { display: none; }
+  /* Same for the lifted top card's divider bleed (D53). */
+  .drag-card-top::after { display: none; }
 }
 /* D42 B2 (fb 03 items 5, 6): the Categories window fills the content-pane
    height - with few or no categories its bottom still sits near the screen
