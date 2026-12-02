@@ -611,6 +611,43 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-total .muted { color: #4b5563; }
 .cat-note { font-size: 0.85rem; font-style: italic; color: var(--muted); margin: 0 0 0.7rem; }
 .cat-subtable { table-layout: fixed; border: 1px solid var(--line); }
+/* D50: at narrow widths the table can no longer fit the pane. Instead of
+   letting cells overflow into each other it keeps its content width and
+   scrolls horizontally INSIDE the right card (the wrapper owns the scroll,
+   so the page, sidebar and left pane never move). Measured break-even is
+   ~465px; 30rem leaves slack for 5-figure budgets and keeps every header on
+   one line (216/144/120px at 480px). */
+.cat-subtable-wrap { overflow-x: auto; }
+.cat-subtable-wrap:focus { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
+.cat-subtable { min-width: 30rem; }
+/* The name column stays pinned while the budget/operation columns scroll, so
+   a row keeps its identity at any scroll position. Pinned cells carry an
+   opaque background (the card's) so scrolling content never shows through;
+   the header keeps its band fill and the hollow drag slot stays hollow. */
+.cat-subtable td.cat-cell-name { position: sticky; left: 0; z-index: 1; background: var(--card); }
+.cat-subtable th:first-child { position: sticky; left: 0; z-index: 1; background: var(--band); }
+.cat-subtable tr.drag-slot td.cat-cell-name { background: transparent; }
+/* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
+   hide at rest, so the clipped right edge just looks cut off. A 2.5rem
+   decorative strip at the wrapper's right edge fades the table into the card
+   colour, signalling that there is more to the right. Static by design: it is
+   scoped to exactly the viewports where the wrapper overflows, so it never
+   fades a table that already fits. It is decoration, not the affordance:
+   pointer-events off, and the wrapper stays the keyboard-reachable scroll
+   region (role/aria/tabindex above). */
+@media (min-width: 761px) and (max-width: 1024px), (max-width: 565px) {
+  .cat-subtable-wrap { position: relative; }
+  .cat-subtable-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 2.5rem;
+    background: linear-gradient(to right, transparent, var(--card));
+    pointer-events: none;
+  }
+}
 .cat-subtable .col-name { width: 45%; }
 .cat-subtable .col-budget { width: 30%; }
 .cat-subtable .col-op { width: 25%; }
