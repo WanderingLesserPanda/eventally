@@ -543,8 +543,16 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 /* 2026-11-30: 1.5px rule (was 1px; a first 2px revision read a bit thick
    to the user, revised to 1.5px) so it survives sub-pixel anti-aliasing
    at browser zoom-out, matching the vertical divider's 1.5px width. */
-.cat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1.5px solid var(--line); padding-bottom: 0.7rem; margin-bottom: 0.9rem; }
-.cat-tabs { display: flex; gap: 0.3rem; }
+.cat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 0.7rem; margin-bottom: 0.9rem; }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+/* D51 (2026-12-02, fb screenshot B): the Add Category button must stay a
+   single line and keep hugging the right edge. The actions group never
+   shrinks and its labels never wrap; when the row is too tight the class
+   tabs drop to their own row instead (this also fixes the pre-existing
+   two-line wrap/overlap at ~480px). margin-left:auto keeps the group
+   right-pinned on whichever row it lands on. */
+.cat-toolbar-actions { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; margin-left: auto; }
+.cat-toolbar-actions > * { flex: 0 0 auto; white-space: nowrap; }
 .cat-tab { padding: 0.35rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
 .cat-tab:hover { color: var(--accent); }
 .cat-tab.active { background: var(--band); color: var(--accent); }
@@ -707,6 +715,31 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .drag-card-sub .dc-op > * + * { margin-left: 0.5rem; }
 .drag-card-sub .dc-op a, .drag-card-sub .dc-op button { opacity: 0.45; }
 .drag-card-sub .dc-op .cat-grip { opacity: 1; }
+/* D51 (2026-12-02, fb screenshot A): at exactly the viewports where the
+   sub-table overflows (the horizontal scroll wheel appears), the floating
+   re-order card collapses to a name + grip chip, so the dragged row can
+   never read as "larger" than the displayed rows. Only the card changes:
+   the static table keeps all three columns, its scroll and the fade strip.
+   The breakpoints are the D50 measured overflow bounds (wrapper CW = vw-545
+   side-by-side / vw-85 stacked vs the table's 30rem = 480px min-width,
+   d50-measure.json): side-by-side overflows at vw <= 1024, stacked at
+   vw <= 564. Driven by viewport (stable) rather than the live overflow
+   state, which would oscillate as collapsing removes the overflow.
+   liftDrag() detects the hidden cells, auto-sizes the card and clamps it
+   to the wrapper; the name cell becomes shrinkable so a long name
+   ellipsizes inside the chip instead of spilling past the pane edge. */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .drag-card-sub .dc-money, .drag-card-sub .dc-op { display: none; }
+  .drag-card-sub .dc-name { flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 564px) {
+  .drag-card-sub .dc-money, .drag-card-sub .dc-op { display: none; }
+  .drag-card-sub .dc-name { flex: 1 1 auto; min-width: 0; }
+}
+/* The grip that liftDrag re-adds into the chip's name cell (the table's own
+   grip is hidden with the operation cell) needs a small gap before the
+   subcategory icon. */
+.drag-card-sub .dc-name > .cat-grip { margin-right: 0.4rem; }
 /* Top-level (left pane) full-row card: the card reuses the .cat-row flex layout
  * (gap + padding from .drag-card match .cat-row), so the cloned grip + name +
  * count line up with the list rows beneath. The name/count cell rules are

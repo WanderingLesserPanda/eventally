@@ -569,6 +569,10 @@ document.addEventListener('alpine:init', () => {
       const sub = this.dragSurface === 'sub';
       const card = this.dragCard = document.createElement('div');
       card.className = 'drag-card' + (sub ? ' drag-card-sub' : '');
+      // Attached before sizing: the sub branch's chip detection reads the
+      // card's computed style, which only resolves once it is in the
+      // document (a detached span does not get the media-query styles).
+      document.body.appendChild(card);
       if (sub) {
         // Full-row card: mirror the sub-table's three cells (name / budget /
         // operation) so the lifted card reads as the whole row, not just the
@@ -583,13 +587,29 @@ document.addEventListener('alpine:init', () => {
         card.querySelector('.dc-money').innerHTML = cell('td.money');
         card.querySelector('.dc-op').innerHTML = cell('td.cat-op');
         const w = row.getBoundingClientRect().width;
-        if (w) card.style.width = w + 'px';
+        // D51 (2026-12-02): at the viewports where the sub-table overflows,
+        // the media query in app.css hides the card's budget/op cells, so the
+        // card is a name + grip chip. Pinned at the full row width it would
+        // stay table-wide and could not shrink; auto-size it instead and
+        // clamp it to the table's visible window so a long name ellipsizes
+        // instead of spilling past the pane edge.
+        const chip = getComputedStyle(card.querySelector('.dc-money')).display === 'none';
+        if (chip) {
+          const wrap = row.closest('.cat-subtable-wrap');
+          if (wrap && wrap.clientWidth) card.style.maxWidth = wrap.clientWidth + 'px';
+          // The table's grip lives in the operation cell, which the chip
+          // hides - re-add it at the head of the name cell so the chip reads
+          // as grip + name (mirroring the top-level card's grip-first row).
+          card.querySelector('.dc-name').insertAdjacentHTML('afterbegin', '<i class="la la-braille cat-grip" title="Reorder"></i>');
+        } else if (w) {
+          card.style.width = w + 'px';
+        }
         // Give each card cell the measured table column width (the row's own
         // <td> widths) so the budget and operation columns line up exactly with
         // the rows beneath, instead of flex-sizing to their content.
         const tds = row.querySelectorAll('td');
         const cells = card.children;
-        if (tds.length === cells.length) {
+        if (tds.length === cells.length && !chip) {
           for (let k = 0; k < tds.length; k++) {
             const cw = tds[k].getBoundingClientRect().width;
             if (cw) cells[k].style.width = cw + 'px';
@@ -607,7 +627,6 @@ document.addEventListener('alpine:init', () => {
         const w = row.getBoundingClientRect().width;
         if (w) card.style.width = w + 'px';
       }
-      document.body.appendChild(card);
       this.dragCardH = row.getBoundingClientRect().height;
       this.placeCard(this.dragEvt);
       row.classList.add('drag-slot');
