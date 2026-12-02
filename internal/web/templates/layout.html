@@ -277,6 +277,22 @@ document.addEventListener('alpine:init', () => {
 // re-fetched). No full page reload, no new libraries.
 document.addEventListener('alpine:init', () => {
   function arrEq(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
+  // Q2b option (d) strip (2026-12-02): pinned to the NON-scrolling frame and
+  // shown only while the sub-table has more content to the right. The frame's
+  // x-init re-runs on every detail-fragment swap (loadDetail), so the watcher
+  // rebinds with the new wrapper without a page reload.
+  window.catStripInit = (frame) => {
+    const w = frame.querySelector('.cat-subtable-wrap');
+    if (!w) return;
+    const up = () => {
+      const more = w.scrollWidth - w.clientWidth > 0.5;
+      const atEnd = w.scrollLeft >= w.scrollWidth - w.clientWidth - 1;
+      frame.classList.toggle('is-scroll-more', more && !atEnd);
+    };
+    w.addEventListener('scroll', up, { passive: true });
+    new ResizeObserver(up).observe(w);
+    up();
+  };
   Alpine.data('catsPage', () => ({
     cls: 'expense',
     csrf: '',

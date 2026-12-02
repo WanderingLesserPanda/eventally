@@ -99,6 +99,7 @@
 </div>
 {{if $d.Note}}<p class="cat-note warn" role="note">{{ $d.Note }}</p>{{end}}
 
+<div class="cat-subtable-frame" x-init="catStripInit($el)">
 <div class="cat-subtable-wrap" role="region" aria-label="Subcategories" tabindex="0">
 <table class="cat-subtable">
   <colgroup>
@@ -126,6 +127,7 @@
   <tr><td colspan="3" class="cat-subempty">No subcategories yet.</td></tr>
   {{end}}
 </table>
+</div>
 </div>
 <a class="cat-add-sub btn-link" href="/settings/categories/new?parent={{$d.Cat.ID}}" @click.prevent="openForm('new', 0, {{$d.Cat.ID}})">＋ Add Subcategory</a>
 {{else}}
