@@ -87,7 +87,7 @@
           <span class="pick-caret" aria-hidden="true">▾</span>
         </button>
       </label>
-      <div class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cOpen = false">
+      <div class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cClose()">
         <span class="pick-label">Colour</span>
         <button type="button" class="pick-box" @click="cToggle()" aria-haspopup="dialog" aria-label="Choose a colour">
           <span class="pick-chip pick-swatch" :style="cKey ? 'background:#' + cKey : ''"></span>

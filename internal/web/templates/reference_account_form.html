@@ -108,7 +108,7 @@
       </div>
     </div>
     <!-- D36: colour picker (docs/notes/d36-icon-colour-palette.md §D). -->
-    <div class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cOpen = false">
+    <div class="pick-field" x-cloak @click.outside="if (!$event.target.closest('.hh-modal-backdrop')) cClose()">
       <span>Colour</span>
       <button type="button" class="btn" @click="cToggle()">Choose…</button>
       <span class="colour-chip" x-show="cKey" x-cloak :style="'background:#' + cKey"></span>

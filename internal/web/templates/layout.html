@@ -103,7 +103,20 @@ document.addEventListener('alpine:init', () => {
       this.cHex = hex ? '#' + hex : '';
       if (close) this.cClose();
     },
-    cClose() { this.cOpen = false; this.cJustSaved = null; },
+    cClose() {
+      this.cOpen = false;
+      this.cJustSaved = null;
+      // D35b: drop the open-picker listeners. cClose is the single close
+      // path (toggle-off, Cancel/Confirm, outside click), so they can never
+      // leak; removal is idempotent.
+      if (this.cPlaceMove) {
+        window.removeEventListener('resize', this.cPlaceMove);
+        if (this.cScrollEl) {
+          this.cScrollEl.removeEventListener('scroll', this.cPlaceMove);
+          this.cScrollEl = null;
+        }
+      }
+    },
     // Open/close the popover (the pick-box trigger). Opening resets the
     // pending value to the applied one: a selection made in a previous
     // open and discarded by Cancel or an outside click never survives a
@@ -117,6 +130,68 @@ document.addEventListener('alpine:init', () => {
         // D46 D4: the Saved list is current on open, so the Custom tab's
         // bookmark highlight is right from the first paint.
         this.cLoadSaved();
+        // D35b: place the picker on the side that fits, then re-decide if
+        // the window is resized or the modal is scrolled while it is open
+        // (the field's room below/above changes with both). Modals only:
+        // the account form is a full page whose popover scrolls with the
+        // document and never clips against the window, so it keeps its
+        // current behaviour untouched.
+        const modal = this.$el.closest('.hh-modal');
+        if (modal) {
+          this.cPlace();
+          this.cPlaceMove = () => { if (this.cOpen) this.cPlace(); };
+          window.addEventListener('resize', this.cPlaceMove);
+          this.cScrollEl = modal;
+          modal.addEventListener('scroll', this.cPlaceMove, { passive: true });
+        }
+      } else {
+        this.cClose();
+      }
+    },
+    // D35b: choose below/above for the popover. The panel is a scroll
+    // container on short windows, so the picker is clipped by the panel's
+    // VISIBLE edges (modal rect intersected with the window), not just the
+    // window. Below is the default; it flips above only when below cannot
+    // hold it; when neither side fits fully, the larger room wins and the
+    // picker's own max-height scroll covers the rest.
+    cPlace() {
+      // In handler context this.$el is the pick-box BUTTON (the directive's
+      // own element, not the x-data root - the same trap iconPicker notes);
+      // the popover is the button's SIBLING inside the same .pick-field, so
+      // climb to the field first, then descend. Called from the root scope,
+      // closest finds no field and the search runs from the root instead.
+      const anchor = this.$el.closest('.pick-field') || this.$el;
+      const pop = anchor.querySelector('.colour-pop');
+      const field = pop ? pop.closest('.pick-field') : null;
+      if (!pop || !field) return;
+      const wasHidden = getComputedStyle(pop).display === 'none';
+      if (wasHidden) {
+        // Read the natural height without a flicker: force it laid out
+        // invisibly, measure, then hand display back to x-show.
+        pop.style.setProperty('display', 'block', 'important');
+        pop.style.visibility = 'hidden';
+      }
+      const popH = pop.getBoundingClientRect().height;
+      const fr = field.getBoundingClientRect();
+      let topBound = 0, bottomBound = window.innerHeight;
+      const modal = pop.closest('.hh-modal');
+      if (modal) {
+        const mr = modal.getBoundingClientRect();
+        topBound = Math.max(0, mr.top);
+        bottomBound = Math.min(window.innerHeight, mr.bottom);
+      }
+      const gap = 4.8; // 0.3rem anchor gap
+      const roomBelow = bottomBound - fr.bottom;
+      const roomAbove = fr.top - topBound;
+      const fits = popH + gap + 8; // 8px breathing room
+      let up;
+      if (fits <= roomBelow) up = false;
+      else if (fits <= roomAbove) up = true;
+      else up = roomAbove >= roomBelow;
+      pop.classList.toggle('up', up);
+      if (wasHidden) {
+        pop.style.removeProperty('display');
+        pop.style.removeProperty('visibility');
       }
     },
     // Predefined/Saved swatch click: set the PENDING selection only - never
