@@ -188,7 +188,7 @@
       <!-- D42 B4: the "Clear all saved colours" confirm (in-page, the app's
            modal pattern). Removing saved swatches never touches colours
            already applied to categories. -->
-      <div x-show="cClearAsk" x-cloak class="hh-modal-backdrop" @click.self="cClearAsk = false">
+      <div x-show="cClearAsk" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="cClearAsk = false">
         <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Clear saved colours">
           <h3>Clear all saved colours?</h3>
           <p class="cat-arch-body">This removes every saved swatch for this household. Colours already set on categories are not affected.</p>
@@ -214,7 +214,7 @@
          second modal over the form; the form's Alpine state (and the hidden
          icon input it writes) survives it closing. Each cell hands its label
          to pSel so the composite field's value word updates (D41). -->
-    <div x-show="pOpen" x-cloak class="hh-modal-backdrop" @click.self="pOpen = false">
+    <div x-show="pOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="pOpen = false">
       <div class="hh-modal icon-modal" role="dialog" aria-modal="true" aria-label="Choose an icon">
         <h3>Choose an icon</h3>
         <input type="search" class="icon-search" x-ref="pSearch" x-model="pQ" @input="pFilter()" placeholder="Search icons and groups…">

@@ -361,6 +361,25 @@ a.hh-item { cursor: pointer; }
 }
 .hh-modal h3, .join-modal h2 { margin-top: 0; }
 [x-cloak] { display: none !important; }
+/* D54 (2026-12-03, user-approved): modal open/close motion - the backdrop
+   fades and the panel scales up gently on entry; the exit is shorter than
+   the entry (exits need less of the user's attention, Material 3 motion
+   guidance). Only opacity + transform animate (compositor thread). Alpine's
+   x-transition adds the -start classes, forces a reflow, then swaps them
+   for the -end classes, so the transitions are declared on the END states.
+   The scale is opt-in motion: under reduced motion the modal fades
+   instantly, unscaled (Chrome modern-web guidance: default to static, no
+   global animation-duration hack). */
+.modal-anim-enter-start { opacity: 0; }
+.modal-anim-enter-end { opacity: 1; transition: opacity 150ms ease-out; }
+.modal-anim-leave-start { opacity: 1; }
+.modal-anim-leave-end { opacity: 0; transition: opacity 100ms ease-in; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-anim-enter-start .hh-modal { transform: scale(0.96); }
+  .modal-anim-enter-end .hh-modal { transform: scale(1); transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
+  .modal-anim-leave-start .hh-modal { transform: scale(1); }
+  .modal-anim-leave-end .hh-modal { transform: scale(0.97); transition: transform 100ms ease-in; }
+}
 
 .tabs { display: flex; gap: 0.4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .tabs a {

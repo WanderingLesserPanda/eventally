@@ -93,7 +93,7 @@
     <p class="muted">No syncable records in {{.Name}} — an expense shows up here when you hold a split share &gt; 0 in it.</p>
     {{end}}
 
-    <div x-show="modal" x-cloak class="hh-modal-backdrop" @click.self="modal = false">
+    <div x-show="modal" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="modal = false">
       <div class="hh-modal" role="dialog" aria-modal="true" aria-label="{{.Name}} — details and auto-sync">
         <h3>{{.Name}} <span class="muted small">— other household</span></h3>
         <p class="muted small">Members:</p>

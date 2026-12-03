@@ -45,7 +45,7 @@
   </label>
   <button type="button" class="btn" style="margin-top:.5rem" @click="open = true">Transfer ownership</button>
 
-  <div x-show="open" x-cloak class="hh-modal-backdrop" @click.self="open = false">
+  <div x-show="open" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="open = false">
     <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Transfer ownership">
       <h3>Transfer ownership?</h3>
       <p class="muted small" x-text="conseq()"></p>

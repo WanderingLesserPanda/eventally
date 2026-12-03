@@ -41,7 +41,7 @@
   {{end}}
 
   {{if .CanClear}}
-  <div x-show="clearOpen" x-cloak class="hh-modal-backdrop" @click.self="clearOpen = false">
+  <div x-show="clearOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="clearOpen = false">
     <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Clear deletion log">
       <h3>Clear the deletion log?</h3>
       <p class="muted small">Every log row is removed and a single entry is left recording who cleared the log and when. This cannot be undone.</p>

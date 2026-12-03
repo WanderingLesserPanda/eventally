@@ -392,16 +392,21 @@ document.addEventListener('alpine:init', () => {
       const url = (mode === 'edit')
         ? '/settings/categories/' + encodeURIComponent(id)
         : '/settings/categories/new?class=' + encodeURIComponent(this.cls) + (parent ? '&parent=' + encodeURIComponent(parent) : '');
-      this.formOpen = true;
+      // D54: fetch the form first, THEN show the modal. Showing the shell
+      // first left a tiny empty window visible for a split second that
+      // jumped to full size when the form arrived; the modal now only fades
+      // in once its content is the final form.
       const host = this.formHost();
-      host.innerHTML = '<p class="muted small">Loading…</p>';
       const modal = document.querySelector('.cat-form-modal');
-      try { host.innerHTML = await this.fetchText(url); } catch (e) { return; }
+      let html;
+      try { html = await this.fetchText(url); } catch (e) { return; }
+      host.innerHTML = html;
       // D42 item 8: the subcategory modals (a [name="parent_id"] control is
       // present only when the form is for a subcategory) get the wider card.
       if (modal) modal.classList.toggle('cat-form-modal-sub', !!host.querySelector('[name="parent_id"]'));
       if (window.Alpine) window.Alpine.initTree(host); // init the nested iconPicker x-data deterministically
       this.wireForm(host.querySelector('form'));
+      this.formOpen = true;
     },
     // In the modal the injected form submits by fetch and Cancel closes it; in
     // the full page the same form submits normally (no listener attached).
@@ -884,7 +889,7 @@ document.addEventListener('alpine:init', () => {
           </div>
         </div>
         {{end}}
-        <div x-show="confirmNew" x-cloak class="hh-modal-backdrop" @click.self="confirmNew = false">
+        <div x-show="confirmNew" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="confirmNew = false">
           <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Create a new household">
             <h3>New household</h3>
             <p class="muted small">You'll be the owner of this new household. This cannot be undone.</p>

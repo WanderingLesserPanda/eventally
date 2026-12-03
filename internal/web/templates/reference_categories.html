@@ -31,7 +31,7 @@
   <!-- D35 §G: the add/edit modal (the only overlay on the page). openForm()
        fetches the cat_form fragment in by id; the D32 icon picker opens as a
        second modal (accepted modal-over-modal, the form survives it closing). -->
-  <div x-show="formOpen" x-cloak class="hh-modal-backdrop" @click.self="closeForm()">
+  <div x-show="formOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="closeForm()">
     <div class="hh-modal cat-form-modal" role="dialog" aria-modal="true" aria-label="Category form">
       <div id="cat-form-host"></div>
     </div>
@@ -41,7 +41,7 @@
        the browser confirm() is gone from BOTH archive paths (the sub-table
        row and the Edit-modal footer button). Cancel dismisses; Archive runs
        the same POST + refresh the confirm() used to gate. -->
-  <div x-show="archConfirm" x-cloak class="hh-modal-backdrop" @click.self="cancelArchive()">
+  <div x-show="archConfirm" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="cancelArchive()">
     <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Archive category">
       <h3>Archive category?</h3>
       <p class="cat-arch-body" x-text="archBody()"></p>

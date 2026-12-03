@@ -77,7 +77,7 @@
       <span class="muted small" x-show="!pKey" x-cloak>Default for type</span>
     </div>
     <input type="hidden" name="icon" x-ref="iconInput" :value="pKey">
-    <div x-show="pOpen" x-cloak class="hh-modal-backdrop" @click.self="pOpen = false">
+    <div x-show="pOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="pOpen = false">
       <div class="hh-modal icon-modal" role="dialog" aria-modal="true" aria-label="Choose an icon">
         <h3>Choose an icon</h3>
         <input type="search" class="icon-search" x-ref="pSearch" x-model="pQ" @input="pFilter()" placeholder="Search icons and groups…">
@@ -197,7 +197,7 @@
     <!-- D42 B4: the "Clear all saved colours" confirm (in-page, the app's
          modal pattern). Removing saved swatches never touches colours
          already applied to accounts. -->
-    <div x-show="cClearAsk" x-cloak class="hh-modal-backdrop" @click.self="cClearAsk = false">
+    <div x-show="cClearAsk" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="cClearAsk = false">
       <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Clear saved colours">
         <h3>Clear all saved colours?</h3>
         <p class="cat-arch-body">This removes every saved swatch for this household. Colours already set on accounts are not affected.</p>
@@ -225,7 +225,7 @@
 
 {{if and .Editing .Lifecycle .Lifecycle.CanArchive}}
 {{if .F.Active}}
-<div x-show="archiveOpen" x-cloak class="hh-modal-backdrop" @click.self="archiveOpen = false">
+<div x-show="archiveOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="archiveOpen = false">
   <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Archive account">
     <h3>Archive {{.F.Name}}?</h3>
     <p class="muted small">No new transactions can be posted to this account.{{if .Lifecycle.ActiveTemplates}} {{.Lifecycle.ActiveTemplates}} recurring template(s) will be paused.{{end}} All existing history is kept and stays visible. You can restore this account later.</p>
@@ -248,7 +248,7 @@
   </div>
 </div>
 {{else}}
-<div x-show="restoreOpen" x-cloak class="hh-modal-backdrop" @click.self="restoreOpen = false">
+<div x-show="restoreOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="restoreOpen = false">
   <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Restore account">
     <h3>Restore {{.F.Name}}?</h3>
     <p class="muted small">Transactions can be created again against this account. Previously paused recurring templates will not be automatically resumed — re-enable them individually on the Recurring page.</p>
@@ -265,7 +265,7 @@
 {{end}}
 
 {{if and .Editing .Lifecycle .Lifecycle.CanDelete}}
-<div x-show="deleteOpen" x-cloak class="hh-modal-backdrop" @click.self="deleteOpen = false">
+<div x-show="deleteOpen" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="deleteOpen = false">
   <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Delete account">
     <h3>Delete {{.F.Name}}?</h3>
     <p class="muted small">This permanently deletes the account{{if .Lifecycle.TotalTemplates}} and its {{.Lifecycle.TotalTemplates}} recurring template(s){{end}}. It can only be deleted while it has no transactions, settlements or child cards — otherwise the delete is refused.</p>
