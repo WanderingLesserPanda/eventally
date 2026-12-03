@@ -675,7 +675,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .cat-detail-title .cat-detail-name { font-weight: 700; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-detail-title .la { font-size: 1.25rem; line-height: 1; }
+/* D57 (2026-12-03): the top-level category's icon (detail-pane header)
+   grows at the sub-row's ratio - 1.25rem -> 1.5rem - against the unchanged
+   1.25rem title. Vertical centering comes from the flex align-items:
+   center on .cat-detail-title. */
+.cat-detail-title .la { font-size: 1.5rem; line-height: 1; }
 .cat-detail-head .btn-link { flex-shrink: 0; }
 .cat-total { margin: 0 0 0.7rem; }
 .cat-total .muted { color: #4b5563; }
@@ -720,7 +724,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-subtable th.money { text-align: left; }
 .cat-subtable td.money { text-align: left; }
 .cat-subtable .cat-cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-subtable .cat-cell-name .la { margin-right: 0.4rem; font-size: 1.15rem; line-height: 1; }
+/* D57 (2026-12-03, fb screenshots A/B): sub-row icons enlarged 1.15rem ->
+   1.4rem so the glyph reads at the mock-up's size; vertical-align: middle
+   centres the text against the icon's height (a bare font-size bump would
+   leave the text on the baseline and the icon top-heavy). The 0.4rem
+   icon-to-text gap and the row's whitespace are unchanged - the 22.4px
+   icon still fits inside the text's 23.5px line box. */
+.cat-subtable .cat-cell-name .la { margin-right: 0.4rem; font-size: 1.4rem; line-height: 1; vertical-align: middle; }
 .cat-subtable .cat-op { white-space: nowrap; }
 .cat-subtable th.cat-op { text-align: right; }
 .cat-subtable td.cat-op { text-align: right; }
@@ -763,6 +773,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    card while the rows showed ink. The re-order grips keep their accent via
    .cat-grip; only the font-size override remains here. */
 .drag-card .la { font-size: 1rem; }
+/* D57 (2026-12-03): the sub-card clones .cat-cell-name wholesale, so its
+   icon must keep the row's D57 size and centre line - the generic 1rem
+   override above would shrink the lifted row's icon below the row it
+   replaces. Same font / line-height / centre / gap as .cat-subtable
+   .cat-cell-name .la (the table's margin does not reach into the card,
+   so it is repeated here). */
+.drag-card-sub .dc-name .la { margin-right: 0.4rem; font-size: 1.4rem; line-height: 1; vertical-align: middle; }
 /* D53b (2026-12-02, fb screenshot at X:3674): the top card's right edge
    lands on the vertical divider like the D38 row highlight. liftDrag widens
    the card box by the 1.2rem gutter; this matching right padding keeps the

@@ -86,11 +86,13 @@ func TestCatUI_B5_shape(t *testing.T) {
 	}
 
 	// Item 5: detail-head icon sized to the title; Item 7: sub-row icon enlarged.
-	if !hasRule(css, ".cat-detail-title .la", "font-size: 1.25rem") {
-		t.Error("item5: detail-title icon not sized to the title")
+	// (D57 2026-12-03 supersedes the original sizes: 1.25rem -> 1.5rem and
+	// 1.15rem -> 1.4rem - see d57_test.go for the pinned D57 values.)
+	if !hasRule(css, ".cat-detail-title .la", "font-size: 1.5rem") {
+		t.Error("item5: detail-title icon not sized to the title (D57: 1.5rem)")
 	}
-	if !hasRule(css, ".cat-subtable .cat-cell-name .la", "font-size: 1.15rem") {
-		t.Error("item7: sub-row icon not enlarged")
+	if !hasRule(css, ".cat-subtable .cat-cell-name .la", "font-size: 1.4rem") {
+		t.Error("item7: sub-row icon not enlarged (D57: 1.4rem)")
 	}
 
 	// Item 3: explicit column widths via a <colgroup> + CSS widths.
