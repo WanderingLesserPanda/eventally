@@ -88,8 +88,11 @@ func TestD47ColourPickerFollowupShape(t *testing.T) {
 	if strings.Contains(css, "saved-label") {
 		t.Error("item 4: .saved-label styling must be gone from app.css")
 	}
-	if !strings.Contains(css, "display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem;") {
-		t.Error("item 4: saved swatches must render 5 per row")
+	// D47 pinned the 5-per-row grid; D56 supersedes it (six per row,
+	// Predefined-like, with the reserved scrollbar gutter) - the pin now
+	// asserts the D56 shape (see d56_test.go for the full set).
+	if !strings.Contains(css, "grid-template-columns: repeat(6, minmax(0, 2.25rem));") {
+		t.Error("item 4: saved swatches must render 6 per row (D56, supersedes the D47 5-per-row pin)")
 	}
 	if !strings.Contains(css, "width: 2.25rem; height: 2.25rem; border-radius: 4px;") {
 		t.Error("item 4: saved swatches must use the predefined-tab box (2.25rem, 4px)")

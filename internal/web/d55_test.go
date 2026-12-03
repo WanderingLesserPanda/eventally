@@ -58,8 +58,10 @@ func TestD55Shape(t *testing.T) {
 	if !blockIn(css, ".colour-saved {", "padding: 0.25rem 0.1rem;") {
 		t.Error("D55: .colour-saved must keep 0.25rem vertical padding (hover-scale slack inside the row)")
 	}
-	if !blockIn(css, ".colour-saved {", "max-height: 17rem;") {
-		t.Error("D55: .colour-saved must keep its max-height cap (long lists still scroll)")
+	if !blockIn(css, ".colour-saved {", "max-height: 7.96rem;") {
+		// D55 pinned 17rem; D56 supersedes the cap (exactly three rows) -
+		// the pin moves here and is asserted in d56_test.go.
+		t.Error("D55: .colour-saved must keep its max-height cap (D56: 7.96rem, exactly three rows)")
 	}
 	if !blockIn(css, ".colour-saved {", "overflow-y: auto;") {
 		t.Error("D55: .colour-saved must keep overflow-y: auto")

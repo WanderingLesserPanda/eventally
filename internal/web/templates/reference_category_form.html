@@ -133,6 +133,13 @@
                D4); D46 C: no No-colour cell - an empty list shows only
                the placeholder. -->
           <div x-show="cTab === 'saved'" x-cloak class="colour-tabpane">
+            <!-- D56: the same Preview row as the Predefined tab - the icon
+                 in the pending colour (the app default, black, while
+                 nothing is selected). -->
+            <div class="colour-preview">
+              <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
+              <span class="muted small">Preview</span>
+            </div>
             <div class="colour-saved" x-show="cSaved.length > 0">
               <template x-for="s in cSaved" :key="s.id">
                 <button type="button" class="colour-swatch"
