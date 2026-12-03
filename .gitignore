@@ -19,3 +19,10 @@ data/
 .DS_Store
 *.swp
 .d46dbg_pwhash/
+
+# Per-wave smoke/rehearse scripts: agent-local verification aids, coupled
+# to the dev sandbox (IP, DB, seeded data) and not runnable from a fresh
+# clone. Kept on disk untracked; the durable check surface is the Go shape
+# tests in internal/web (2026-12-03, user-approved untrack).
+/smoke-d*.sh
+/rehearse-d*.sh
