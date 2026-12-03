@@ -73,20 +73,49 @@ func TestD35BShape(t *testing.T) {
 
 	// --- Part 2: the placement component (layout.html) ---
 	for _, want := range []string{
-		"cPlace()",
+		"cPlace(reveal)",
 		"pop.classList.toggle('up', up)",
-		"window.addEventListener('resize', this.cPlaceMove)",
-		"modal.addEventListener('scroll', this.cPlaceMove, { passive: true })",
-		"window.removeEventListener('resize', this.cPlaceMove)",
-		"this.cScrollEl.removeEventListener('scroll', this.cPlaceMove)",
+		"this.cPlace(true)",
+		"this.cPlace(false)",
+		"window.addEventListener('resize', this.cPlaceResize)",
+		"modal.addEventListener('scroll', this.cPlaceScroll, { passive: true })",
+		"window.removeEventListener('resize', this.cPlaceResize)",
+		"this.cScrollEl.removeEventListener('scroll', this.cPlaceScroll)",
 	} {
 		if !strings.Contains(layout, want) {
 			t.Errorf("D35b: layout.html missing %s", want)
 		}
 	}
+	// D35ba: the flip decision is measured against the WINDOW, not the
+	// card's visible edges (which clamped the picker to always-up on a
+	// centred card, even on large screens).
+	for _, want := range []string{
+		"D35ba",
+		"const topBound = 0;",
+		"const bottomBound = window.innerHeight;",
+	} {
+		if !strings.Contains(layout, want) {
+			t.Errorf("D35ba: layout.html missing %s", want)
+		}
+	}
+	// D35ba reveal: if the picker extends past the panel's visible edge,
+	// either scroll a capped panel the minimum amount, or let an uncapped
+	// panel overflow visibly (the pre-D35b look on large windows).
+	for _, want := range []string{
+		"if (reveal) {",
+		"const clipped = pr.bottom > mr.bottom + 1 || pr.top < mr.top - 1;",
+		"modalEl.scrollTop += pr.bottom - (mr.bottom - 1);",
+		"modalEl.scrollTop -= (mr.top + 1) - pr.top;",
+		"modalEl.style.overflow = 'visible';",
+		"this.cScrollEl.style.overflow = '';",
+	} {
+		if !strings.Contains(layout, want) {
+			t.Errorf("D35ba: layout.html missing reveal logic %s", want)
+		}
+	}
 	// The placement is scoped to modals (the account form is a full page):
 	// the closest('.hh-modal') gate must precede the cPlace() call.
-	placeIdx := strings.Index(layout, "this.cPlace();")
+	placeIdx := strings.Index(layout, "this.cPlace(true)")
 	scopeIdx := strings.Index(layout, "this.$el.closest('.hh-modal')")
 	if placeIdx < 0 || scopeIdx < 0 || scopeIdx > placeIdx {
 		t.Errorf("D35b: the placement must be gated on the picker being inside a modal")

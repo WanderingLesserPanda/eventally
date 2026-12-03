@@ -109,12 +109,17 @@ document.addEventListener('alpine:init', () => {
       // D35b: drop the open-picker listeners. cClose is the single close
       // path (toggle-off, Cancel/Confirm, outside click), so they can never
       // leak; removal is idempotent.
-      if (this.cPlaceMove) {
-        window.removeEventListener('resize', this.cPlaceMove);
+      if (this.cPlaceResize) {
+        window.removeEventListener('resize', this.cPlaceResize);
+        this.cPlaceResize = null;
+      }
+      if (this.cPlaceScroll) {
         if (this.cScrollEl) {
-          this.cScrollEl.removeEventListener('scroll', this.cPlaceMove);
+          this.cScrollEl.style.overflow = ''; // undo D35ba's overflow:visible
+          this.cScrollEl.removeEventListener('scroll', this.cPlaceScroll);
           this.cScrollEl = null;
         }
+        this.cPlaceScroll = null;
       }
     },
     // Open/close the popover (the pick-box trigger). Opening resets the
@@ -138,23 +143,31 @@ document.addEventListener('alpine:init', () => {
         // current behaviour untouched.
         const modal = this.$el.closest('.hh-modal');
         if (modal) {
-          this.cPlace();
-          this.cPlaceMove = () => { if (this.cOpen) this.cPlace(); };
-          window.addEventListener('resize', this.cPlaceMove);
+          this.cPlace(true);
+          // D35ba: resize re-decides AND re-reveals (the panel may now cap
+          // or re-centre); the user's own scroll only re-decides - a
+          // reveal there would fight the gesture.
+          this.cPlaceResize = () => { if (this.cOpen) this.cPlace(true); };
+          this.cPlaceScroll = () => { if (this.cOpen) this.cPlace(false); };
+          window.addEventListener('resize', this.cPlaceResize);
           this.cScrollEl = modal;
-          modal.addEventListener('scroll', this.cPlaceMove, { passive: true });
+          modal.addEventListener('scroll', this.cPlaceScroll, { passive: true });
         }
       } else {
         this.cClose();
       }
     },
-    // D35b: choose below/above for the popover. The panel is a scroll
-    // container on short windows, so the picker is clipped by the panel's
-    // VISIBLE edges (modal rect intersected with the window), not just the
-    // window. Below is the default; it flips above only when below cannot
-    // hold it; when neither side fits fully, the larger room wins and the
-    // picker's own max-height scroll covers the rest.
-    cPlace() {
+    // D35b: choose below/above for the popover. D35ba (2026-12-03,
+    // user-reported: the picker always opened up, even on large screens):
+    // the room is measured against the WINDOW, not the card's visible
+    // edges. The panel is a scroll container since D35b, so a picker that
+    // runs past the card's edge is reachable by scrolling and was never
+    // the actual problem - the hard constraint is the window edge (the
+    // original off-screen report). On large windows the picker therefore
+    // opens below as before; it flips above only when below would run off
+    // the screen; when neither side fits fully, the larger room wins and
+    // the picker's own max-height scroll covers the rest.
+    cPlace(reveal) {
       // In handler context this.$el is the pick-box BUTTON (the directive's
       // own element, not the x-data root - the same trap iconPicker notes);
       // the popover is the button's SIBLING inside the same .pick-field, so
@@ -173,13 +186,11 @@ document.addEventListener('alpine:init', () => {
       }
       const popH = pop.getBoundingClientRect().height;
       const fr = field.getBoundingClientRect();
-      let topBound = 0, bottomBound = window.innerHeight;
-      const modal = pop.closest('.hh-modal');
-      if (modal) {
-        const mr = modal.getBoundingClientRect();
-        topBound = Math.max(0, mr.top);
-        bottomBound = Math.min(window.innerHeight, mr.bottom);
-      }
+      // D35ba: window bounds only (topBound/bottomBound were the modal's
+      // visible edges in D35b - that clamped the flip decision to the
+      // card, so the picker never opened below on a centred card).
+      const topBound = 0;
+      const bottomBound = window.innerHeight;
       const gap = 4.8; // 0.3rem anchor gap
       const roomBelow = bottomBound - fr.bottom;
       const roomAbove = fr.top - topBound;
@@ -192,6 +203,35 @@ document.addEventListener('alpine:init', () => {
       if (wasHidden) {
         pop.style.removeProperty('display');
         pop.style.removeProperty('visibility');
+      }
+      if (reveal) {
+        // D35ba: make the WHOLE popover visible if it extends past the
+        // panel's visible edge. Two cases:
+        //  - the panel is at its cap (a short window): it clips, so scroll
+        //    it the minimum amount to reveal the picker.
+        //  - the panel is NOT at its cap (a large window, natural height):
+        //    let it overflow visibly - the pre-D35b look, the picker may
+        //    hang past the card's edge, fully visible, nothing scrolls.
+        // (At the cap, clientHeight equals the cap value 100vh - 2rem; an
+        //    uncapped panel is its natural height, which is smaller.)
+        const modalEl = pop.closest('.hh-modal');
+        if (modalEl) {
+          const mr = modalEl.getBoundingClientRect();
+          const pr = pop.getBoundingClientRect();
+          const clipped = pr.bottom > mr.bottom + 1 || pr.top < mr.top - 1;
+          if (clipped) {
+            const atCap = Math.abs(modalEl.clientHeight - (window.innerHeight - 32)) < 2;
+            if (atCap) {
+              if (pr.bottom > mr.bottom - 1) {
+                modalEl.scrollTop += pr.bottom - (mr.bottom - 1);
+              } else if (pr.top < mr.top + 1) {
+                modalEl.scrollTop -= (mr.top + 1) - pr.top;
+              }
+            } else {
+              modalEl.style.overflow = 'visible';
+            }
+          }
+        }
       }
     },
     // Predefined/Saved swatch click: set the PENDING selection only - never
