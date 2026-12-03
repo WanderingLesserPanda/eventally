@@ -90,7 +90,6 @@ document.addEventListener('alpine:init', () => {
     cHex: picked ? '#' + picked : '',          // pending value (with #), all tabs
     cPendName: null,                           // pending display word (swatch tabs); null = Custom-tab pending / fresh open
     cSaved: [], cSavedErr: '',                 // Saved list + inline note (cap, etc.)
-    cJustSaved: null,                          // hex of the just-bookmarked swatch
     cClearAsk: false,                          // Clear-all confirm (in-page modal)
     cPressTimer: null, cPressFired: false,     // mobile long-press delete
     cDrag: false,                              // D47 I1: pointer down on the vendored drag surface
@@ -105,7 +104,6 @@ document.addEventListener('alpine:init', () => {
     },
     cClose() {
       this.cOpen = false;
-      this.cJustSaved = null;
       // D35b: drop the open-picker listeners. cClose is the single close
       // path (toggle-off, Cancel/Confirm, outside click), so they can never
       // leak; removal is idempotent.
@@ -327,7 +325,6 @@ document.addEventListener('alpine:init', () => {
           'csrf=' + encodeURIComponent(this.cCsrf()))
           .then(res => {
             if (!res.ok) { this.cSavedErr = 'Could not remove that colour.'; return; }
-            this.cJustSaved = null;
             this.cSaved = this.cSaved.filter(s => s.id !== existing.id);
           });
       }
@@ -336,7 +333,6 @@ document.addEventListener('alpine:init', () => {
         .then(res => {
           if (res.j && res.j.error === 'cap') { this.cSavedErr = 'You can save up to 25 colours.'; return; }
           if (!res.ok) { this.cSavedErr = 'Could not save that colour.'; return; }
-          this.cJustSaved = h;
           this.cLoadSaved();
         });
     },
@@ -368,7 +364,6 @@ document.addEventListener('alpine:init', () => {
       return this.cSavedFetch('/settings/categories/saved_colours/' + s.id + '/delete', 'POST',
         'csrf=' + encodeURIComponent(this.cCsrf()))
         .then(() => {
-          if (this.cJustSaved === s.colour) this.cJustSaved = null;
           this.cLoadSaved();
         });
     },
@@ -379,7 +374,7 @@ document.addEventListener('alpine:init', () => {
       this.cClearAsk = false;
       return this.cSavedFetch('/settings/categories/saved_colours/clear', 'POST',
         'csrf=' + encodeURIComponent(this.cCsrf()))
-        .then(() => { this.cJustSaved = null; this.cLoadSaved(); });
+        .then(() => { this.cLoadSaved(); });
     },
     // D41: the composite Colour field's value word - the preset's name, the
     // hex for a custom colour, or a muted "Default" when nothing is set.

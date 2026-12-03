@@ -553,7 +553,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      scrollbar has room when the list overflows. */
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem;
   justify-items: center;
-  max-height: 17rem; overflow-y: auto; padding: 0.1rem;
+  max-height: 17rem; overflow-y: auto;
+  /* D55: vertical padding (0.25rem) keeps the :hover scale(1.12) - 36px
+     becomes 40.3px - INSIDE the row, so a hovered swatch can never create
+     scrollable overflow in this overflow-y:auto container. That 1px
+     overflow made a scrollbar appear on hover (Firefox classic
+     scrollbars), which reflowed the columns and displaced the other
+     swatches. 0.25rem >= (40.3 - 36) / 2 = 2.16px, with margin. */
+  padding: 0.25rem 0.1rem;
 }
 .colour-saved .colour-swatch {
   position: relative; width: 2.25rem; height: 2.25rem;
@@ -563,13 +570,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   display: block; width: 2.25rem; height: 2.25rem; border-radius: 4px;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
+/* D55: a selected saved swatch shows ONE ring, exactly like the
+   Predefined tab - the ring lives on the colour block (the visible
+   element). The generic button-level selection outline (line ~496)
+   would add a second, outer ring; suppress it here. The dashed
+   "just bookmarked" outline + tick badge (D46) were removed: the list
+   is most-recent-first, so a just-bookmarked swatch simply lands at
+   the front. */
+.colour-saved .colour-swatch.selected { outline: none; }
 .colour-saved .colour-swatch.selected .saved-colour { outline: 2px solid var(--accent); outline-offset: 1px; }
-.colour-saved .colour-swatch.just-saved .saved-colour { outline: 2px dashed var(--accent); outline-offset: 2px; }
-.just-check {
-  position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem;
-  border-radius: 50%; background: var(--accent); color: #fff;
-  font-size: 0.62rem; display: flex; align-items: center; justify-content: center;
-}
 .colour-saved-empty { padding: 0.75rem 0; text-align: center; }
 .colour-saved-clear { display: flex; justify-content: flex-end; margin-top: 0.3rem; }
 

@@ -152,13 +152,12 @@
           <div class="colour-saved" x-show="cSaved.length > 0">
             <template x-for="s in cSaved" :key="s.id">
               <button type="button" class="colour-swatch"
-                      :class="{ selected: cHex === '#' + s.colour, 'just-saved': cJustSaved === s.colour }"
+                      :class="{ selected: cHex === '#' + s.colour }"
                       :title="'#' + s.colour" :aria-label="'#' + s.colour"
                       @click="cSelSaved(s)"
                       @contextmenu.prevent="cDelSaved(s)"
                       @pointerdown="cPressDown()" @pointerup="cPressEnd(s)" @pointercancel="cPressEnd(s)" @pointerleave="cPressEnd(s)">
                 <span class="saved-colour" :style="'background:#' + s.colour"></span>
-                <span class="just-check" x-show="cJustSaved === s.colour" x-cloak aria-hidden="true">&#10003;</span>
               </button>
             </template>
           </div>
