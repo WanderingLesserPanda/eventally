@@ -113,7 +113,7 @@
   {{if $d.Subs}}
   {{range $d.Subs}}
   <tr{{if not .Active}} class="archived"{{end}} data-child data-id="{{.ID}}" data-name="{{.Name}}">
-    <td class="cat-cell-name">{{catIcon .Icon .Colour}} {{.Name}}{{if not .Active}} <span class="tag">archived</span>{{end}}</td>
+    <td class="cat-cell-name"><span class="cn">{{catIcon .Icon .Colour}}<span class="cn-name">{{.Name}}</span>{{if not .Active}}<span class="tag">archived</span>{{end}}</span></td>
     <td class="money">{{if .HasBudget}}{{money .Budget}}{{if eq .BudgetMode "part_of_parent"}} <span class="muted small">(of parent)</span>{{end}}{{else}}-{{end}}</td>
     <td class="cat-op">
       <a class="btn-link small" href="/settings/categories/{{.ID}}" @click.prevent="openForm('edit', {{.ID}}, 0)">Edit</a>

@@ -723,14 +723,28 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-subtable th { background: var(--band); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .cat-subtable th.money { text-align: left; }
 .cat-subtable td.money { text-align: left; }
-.cat-subtable .cat-cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-subtable .cat-cell-name { overflow: hidden; white-space: nowrap; }
 /* D57 (2026-12-03, fb screenshots A/B): sub-row icons enlarged 1.15rem ->
-   1.4rem so the glyph reads at the mock-up's size; vertical-align: middle
-   centres the text against the icon's height (a bare font-size bump would
-   leave the text on the baseline and the icon top-heavy). The 0.4rem
-   icon-to-text gap and the row's whitespace are unchanged - the 22.4px
-   icon still fits inside the text's 23.5px line box. */
-.cat-subtable .cat-cell-name .la { margin-right: 0.4rem; font-size: 1.4rem; line-height: 1; vertical-align: middle; }
+   1.4rem so the glyph reads at the mock-up's size. D57a (2026-12-04, user:
+   "the text is ~1px off-centred (above) against the icon"): the icon + name
+   (+ archived tag) now sit in an inline-flex row so the text centres
+   against the icon's height BY CONSTRUCTION - the D57 vertical-align:
+   middle centred the icon at the parent's x-height midline, ~1.2px below
+   this font's text visual centre. The 0.4rem icon-to-text gap is now the
+   flex gap (exact, no whitespace text node). The name ellipsizes inside
+   .cn-name; the td keeps the table-cell display (a flex <td> breaks row
+   borders - B5 item 1). */
+.cat-subtable .cat-cell-name .la { font-size: 1.4rem; line-height: 1; flex: none; }
+.cat-cell-name .cn, .drag-card-sub .dc-name .cn { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; }
+.cn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn .tag { flex: none; }
+/* D57a: .cn is pinned to the text's line-box height (1.5em = 22.5px at the
+   15px sub-table text, matching the td's 22.5px computed line-height) so
+   the 22.4px icon overflows the 18px text box INSIDE .cn without growing
+   the row. vertical-align: middle keeps the .cn box inside the line box
+   (row 40.4px, the D57 value) - without it the inline-flex box extends
+   the line box by ~2px (42.6px). Measured: text/icon centre offset 0.25px. */
+.cat-cell-name .cn { height: 1.5em; line-height: 1.5; vertical-align: middle; }
 .cat-subtable .cat-op { white-space: nowrap; }
 .cat-subtable th.cat-op { text-align: right; }
 .cat-subtable td.cat-op { text-align: right; }
@@ -774,12 +788,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    .cat-grip; only the font-size override remains here. */
 .drag-card .la { font-size: 1rem; }
 /* D57 (2026-12-03): the sub-card clones .cat-cell-name wholesale, so its
-   icon must keep the row's D57 size and centre line - the generic 1rem
-   override above would shrink the lifted row's icon below the row it
-   replaces. Same font / line-height / centre / gap as .cat-subtable
-   .cat-cell-name .la (the table's margin does not reach into the card,
-   so it is repeated here). */
-.drag-card-sub .dc-name .la { margin-right: 0.4rem; font-size: 1.4rem; line-height: 1; vertical-align: middle; }
+   icon must keep the row's D57 size - the generic 1rem override above
+   would shrink the lifted row's icon below the row it replaces. D57a:
+   centring + gap come from the shared .cn inline-flex rule (the cloned
+   markup carries the .cn wrapper); this rule only pins the glyph size. */
+.drag-card-sub .dc-name .la { font-size: 1.4rem; line-height: 1; flex: none; }
 /* D53b (2026-12-02, fb screenshot at X:3674): the top card's right edge
    lands on the vertical divider like the D38 row highlight. liftDrag widens
    the card box by the 1.2rem gutter; this matching right padding keeps the
