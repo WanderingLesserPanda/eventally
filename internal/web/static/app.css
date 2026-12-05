@@ -641,7 +641,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   border-radius: 8px; cursor: pointer; border-left: 3px solid transparent;
 }
 .cat-row + .cat-row { margin-top: 0.15rem; }
-.cat-grip { color: var(--accent); opacity: 1; font-size: 1rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* D35c (2026-12-05, fb item 2): the reorder grip was a small 1rem glyph that
+   read weak next to the Edit/Archive text and, in the sub-table op cell, sat
+   on the text baseline so it floated ~3px high. Enlarge it to 20px (1.25rem)
+   and centre it vertically in the op cell (the .cat-subtable rule below).
+   The weight stays at Line Awesome's default 900: the la-braille glyph exists
+   only in the solid font - the regular 400 file has no braille glyph (it
+   renders as an empty 0-wide box) - and that thin dot grid is the unbolded
+   look the user asked to keep. */
+.cat-grip { color: var(--accent); opacity: 1; font-size: 1.25rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .cat-row .cat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-count { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* D38 feedback r4: the hover highlight is flat (no border radius) and runs
@@ -758,6 +766,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-subtable th.cat-op { text-align: right; }
 .cat-subtable td.cat-op { text-align: right; }
 .cat-subtable td.cat-op > * + * { margin-left: 0.5rem; }
+/* D35c: the op-cell grip is an inline <i> sharing the Edit/Archive text
+   baseline, so the 20px glyph floats ~3px high. vertical-align: middle centres
+   it against the text line. (The left-pane grip lives in a flex .cat-row and
+   is already centred, so it needs no such rule.) */
+.cat-subtable td.cat-op .cat-grip { vertical-align: middle; }
 .cat-subtable tr.archived td { opacity: 0.55; }
 /* D35 drag reorder (custom pointer events): the grip is the handle, the
    dragged row becomes a hollow slot, and a floating card follows the cursor.
