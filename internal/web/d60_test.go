@@ -80,3 +80,20 @@ func TestD60aGuttersAndGrips(t *testing.T) {
 		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing the 2px up nudge")
 	}
 }
+
+// D61 shape pin (2026-12-06, fb item 3): the sub-table header row stays put
+// while the rows scroll. Each header cell is sticky-pinned to the top of the
+// scroll region (.cat-subtable-wrap), so the labels never scroll out of view.
+func TestD61StickyHeader(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	if !hasRule(css, ".cat-subtable th", "position: sticky") {
+		t.Errorf("D61: .cat-subtable th missing position: sticky (pinned header)")
+	}
+	if !hasRule(css, ".cat-subtable th", "top: 0") {
+		t.Errorf("D61: .cat-subtable th missing top: 0 (pin to the scroll region's top)")
+	}
+	if !hasRule(css, ".cat-subtable th", "z-index: 2") {
+		t.Errorf("D61: .cat-subtable th missing z-index: 2 (lift above the scrolling rows)")
+	}
+}

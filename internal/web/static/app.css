@@ -768,6 +768,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-subtable .col-budget { width: 30%; }
 .cat-subtable .col-op { width: 25%; }
 .cat-subtable th { background: var(--band); font-weight: 400; text-transform: none; letter-spacing: 0; }
+/* D61 (2026-12-06, fb item 3): the header row stays put while the rows scroll.
+   position: sticky + top: 0 pins each header cell to the top of the scroll
+   region (.cat-subtable-wrap, the overflow:auto container) - the cells'
+   existing --band background keeps the scrolled rows from showing through,
+   and the z-index lifts the header above the scrolling rows. Only the vertical
+   axis is pinned (top), so the header still scrolls horizontally with the table
+   when the columns overflow. */
+.cat-subtable th { position: sticky; top: 0; z-index: 2; }
 .cat-subtable th.money { text-align: left; }
 .cat-subtable td.money { text-align: left; }
 .cat-subtable .cat-cell-name { overflow: hidden; white-space: nowrap; }
