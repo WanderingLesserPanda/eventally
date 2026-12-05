@@ -14,6 +14,11 @@
      #3D342B. The cool --ink read as flat black next to the rest of the
      warm system; the user asked for the warmer brown. */
   --tip: #3D342B;
+  /* D60b (2026-12-06): width of the reserved scrollbar gutter on the
+     Categories card. A physical empty strip the scrollbar draws in, so an
+     overlay scrollbar (Firefox / macOS) never overlaps the rows or the table.
+     Sized for a classic scrollbar (~15px) and plenty for a thin overlay one. */
+  --scroll-gutter: 0.9375rem;
 }
 * { box-sizing: border-box; }
 body {
@@ -627,9 +632,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    scrollbar sits in its OWN reserved left gutter (scrollbar-gutter: stable)
    - the pane's empty edge (the user's yellow area) - instead of overlapping
    the rows. The gutter is reserved from the start, so the rows never shift
-   when the scrollbar appears or disappears. */
-.cat-pane { overflow-y: auto; direction: rtl; scrollbar-gutter: stable; }
-.cat-pane .cat-list { direction: ltr; }
+   when the scrollbar appears or disappears. D60b (2026-12-06, user on a Firefox fork /
+   overlay scrollbars): scrollbar-gutter: stable only reserves space for CLASSIC
+   (width-consuming) scrollbars - it is a no-op for overlay scrollbars, which
+   still drew over the rows. D60b drops it (to avoid a double gutter) and gives
+   the overlay scrollbar a physical left gutter (padding on the inner list) -
+   its own empty strip to draw in. */
+.cat-pane { overflow-y: auto; direction: rtl; }
+.cat-pane .cat-list { direction: ltr; padding-left: var(--scroll-gutter); }
 /* D38 feedback r2: flex: 0 0 1.5px pins the divider so it can never be
    squeezed to 0 by flex overflow (a shrinkable item collapsed to 0
    whenever the detail pane's content was wider than the remaining space,
@@ -737,8 +747,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    right gutter (scrollbar-gutter: stable) - a little in from the table's
    right edge - instead of overlapping the last column. The gutter is
    reserved from the start, so the columns never shift when the scrollbar
-   appears or disappears. */
-.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); scrollbar-gutter: stable; }
+   appears or disappears. D60b (2026-12-06, user on a Firefox fork / overlay
+   scrollbars): scrollbar-gutter: stable is a no-op for overlay scrollbars, so
+   D60b drops it (to avoid a double gutter) and gives the overlay scrollbar a
+   physical right gutter (padding on the wrap) - its own empty strip. */
+.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); padding-right: var(--scroll-gutter); }
 .cat-subtable-wrap:focus { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 .cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
