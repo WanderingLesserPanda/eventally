@@ -34,6 +34,7 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 		"{{$tip := countTip .Count}}",
 		`<span class="cat-count" aria-label="{{$tip}}">`,
 		`<i class="la la-list-ul cat-count-ic"`,
+		`<span class="cat-count-n">{{.Count}}</span>`,
 		`<span class="cat-count-tip" aria-hidden="true">{{$tip}}</span>`,
 	} {
 		if !strings.Contains(tmpl, want) {
@@ -58,6 +59,8 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 		{".cat-count", "display: inline-flex"},
 		{".cat-count", "align-items: center"},
 		{".cat-count", "gap: 0.3rem"},
+		{".cat-count-n", "min-width: 2ch"},
+		{".cat-count-n", "text-align: left"},
 		{".cat-count-tip", "background: var(--tip)"},
 		{".cat-count-tip", "color: var(--bg)"},
 		{".cat-count-tip", "pointer-events: none"},

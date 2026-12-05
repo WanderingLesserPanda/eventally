@@ -823,6 +823,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    row - the row stays a plain highlight until the pointer reaches the
    number itself. */
 .cat-count .cat-count-ic { font-size: 1.4rem; line-height: 1; }
+/* D59c (2026-12-05, fb screenshot A, Option B chosen): a two-digit count used
+   to widen the right-anchored count cell and push the list icon left. The
+   number now sits in a fixed 2ch, left-aligned slot: the cell keeps a
+   constant width (the icon never moves) and the number hugs the icon, its
+   leading digit aligned row to row, the right edge free (Option B). */
+.cat-count-n { min-width: 2ch; text-align: left; }
 .cat-count-tip { position: absolute; top: 100%; right: 0; margin-top: 9px; padding: 4px 8px; background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s; z-index: 1; }
 .cat-count:hover .cat-count-tip { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.15s ease, transform 0.15s ease; }
 .cat-count-tip::before { content: ""; position: absolute; bottom: 100%; right: 18px; border: 4px solid transparent; border-bottom-color: var(--tip); }

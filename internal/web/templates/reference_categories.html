@@ -70,7 +70,7 @@
     <span class="cat-name">{{.Name}}{{if not .Active}} <span class="tag">archived</span>{{end}}</span>
     {{$tip := countTip .Count}}
     <span class="cat-count" aria-label="{{$tip}}"><i class="la la-list-ul cat-count-ic"
-       aria-hidden="true"></i>{{.Count}}<span class="cat-count-tip" aria-hidden="true">{{$tip}}</span></span>
+       aria-hidden="true"></i><span class="cat-count-n">{{.Count}}</span><span class="cat-count-tip" aria-hidden="true">{{$tip}}</span></span>
   </li>
   {{end}}
 </ul>
