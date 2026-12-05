@@ -55,7 +55,8 @@
 {{end}}
 
 <!-- Left pane: one row per top-level category of the active class.
-     [drag grip][name][direct-subcategory count] (no per-category icon in the
+     [drag grip][name][list icon + direct-subcategory count, with hover
+     tooltip] (no per-category icon in the
      left pane). Active rows list before archived (demoted, muted). Reusable:
      the page renders it inline and the /categories/pane fragment re-renders it. -->
 {{define "cat_pane"}}
@@ -67,7 +68,9 @@
     <i class="la la-braille cat-grip" title="Reorder" tabindex="0" role="button"
        aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"></i>
     <span class="cat-name">{{.Name}}{{if not .Active}} <span class="tag">archived</span>{{end}}</span>
-    <span class="cat-count">{{.Count}}</span>
+    {{$tip := countTip .Count}}
+    <span class="cat-count" aria-label="{{$tip}}"><i class="la la-list-ul cat-count-ic"
+       aria-hidden="true"></i>{{.Count}}<span class="cat-count-tip" aria-hidden="true">{{$tip}}</span></span>
   </li>
   {{end}}
 </ul>

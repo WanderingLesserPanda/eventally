@@ -248,6 +248,21 @@ func classLabel(c string) string {
 	}
 }
 
+// countTip is the hover-tooltip / aria-label text for a left-pane category
+// row's subcategory count (D59): the bare number, given its explicit
+// reading. Singular at 1; the zero form mirrors the sub-table's empty-state
+// wording so the two surfaces agree.
+func countTip(n int) string {
+	switch {
+	case n <= 0:
+		return "No subcategories yet."
+	case n == 1:
+		return "1 subcategory"
+	default:
+		return strconv.Itoa(n) + " subcategories"
+	}
+}
+
 // queryInt reads a positive integer from the query string.
 func queryInt(r *http.Request, name string) (int64, bool) {
 	s := r.URL.Query().Get(name)

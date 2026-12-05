@@ -37,6 +37,7 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 		"contains":  containsStr,
 		"catIcon":   catIcon,
 		"classLabel": classLabel,
+		"countTip":   countTip,
 		"iconStyle": iconStyle,
 		"iconLabel": iconLabel,
 		"colourName": colourName,

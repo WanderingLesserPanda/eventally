@@ -210,7 +210,10 @@ func TestD35DirectSubcategoryCount(t *testing.T) {
 	}
 	rowEnd := strings.Index(pane[iFood:], "</li>")
 	row := pane[iFood : iFood+rowEnd]
-	if !strings.Contains(row, `<span class="cat-count">2</span>`) {
+	// D59 re-pins this cell (the count now carries the list icon + tooltip),
+	// the number itself is still the DIRECT subcategory count.
+	if !strings.Contains(row, `aria-label="2 subcategories"`) ||
+		!strings.Contains(row, `</i>2<span class="cat-count-tip"`) {
 		t.Errorf("Food direct count should be 2 (grandchild not counted), row: %s", row)
 	}
 }
