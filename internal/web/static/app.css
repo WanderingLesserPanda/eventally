@@ -618,6 +618,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    large monitors (25% only kicks in up to the cap; smaller screens are
    unaffected because their 25% is already below it). */
 .cat-pane { flex: 0 0 25%; min-width: 200px; max-width: 360px; }
+/* D60 (2026-12-05, fb item 3): the parent (left) pane scrolls internally when
+   it holds more categories than fit the window. The pane is already
+   height-capped by the .cat-body max-height rule, so overflow-y alone makes it
+   scroll in place. direction: rtl moves the scrollbar to the LEFT edge (the
+   pane's outer side); the inner list is set back to ltr so each row still runs
+   grip - name - count left to right. */
+.cat-pane { overflow-y: auto; direction: rtl; }
+.cat-pane .cat-list { direction: ltr; }
 /* D38 feedback r2: flex: 0 0 1.5px pins the divider so it can never be
    squeezed to 0 by flex overflow (a shrinkable item collapsed to 0
    whenever the detail pane's content was wider than the remaining space,
@@ -707,8 +715,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    scrolls horizontally INSIDE the right card (the wrapper owns the scroll,
    so the page, sidebar and left pane never move). Measured break-even is
    ~465px; 30rem leaves slack for 5-figure budgets and keeps every header on
-   one line (216/144/120px at 480px). */
-.cat-subtable-wrap { overflow-x: auto; }
+   one line (216/144/120px at 480px).
+   D60 (2026-12-05, fb item 3): the table now also scrolls VERTICALLY inside
+   the right card when it is taller than the space left by the detail header +
+   Total line + Add Subcategory link. overflow (both axes) + a max-height cap
+   (the viewport minus that chrome) give it a right-side scrollbar; the header,
+   total and the link stay put. The .cat-body max-height rule below is what
+   keeps the whole card inside the window so this cap has real headroom. */
+.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); }
 .cat-subtable-wrap:focus { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 .cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
@@ -1052,6 +1066,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
 .container-bleed .cats { flex: 1 1 auto; display: flex; flex-direction: column; }
 .container-bleed .cat-body { flex: 1 1 auto; }
+/* D60 (2026-12-05, fb item 3): cap the Categories body at the window height so
+   the two panes scroll internally instead of the whole page scrolling. The
+   232px offset is the fixed chrome around the body: the pane header + toolbar
+   above (measured 164px) and the card's bottom padding + version footer below
+   (measured ~68px). With the body capped, .cat-pane and the sub-table wrap
+   (both height-bounded now) scroll in place. */
+.container-bleed .cat-body { max-height: calc(100vh - 232px); }
 .mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
 /* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
    left) + Archive (danger-filled, right) per the board; the body carries the
