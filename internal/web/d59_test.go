@@ -10,7 +10,10 @@ import (
 // custom hover tooltip (option A1 approved; the native title was declined
 // in favour of the styled look). Shape pins: the template markup, the
 // countTip copy (all three cases), the FuncMap registration, and the
-// single-line CSS rules.
+// single-line CSS rules. D59a (2026-12-05, fb screenshots A/B/C): the cell
+// went inline-flex (true centring, no wrap on long names), the icon grew to
+// 14px, the bubble went warm --tip brown, and the selected-row count lost
+// its opacity (which had faded the tooltip along with the number).
 func TestD59CountIconTooltipShape(t *testing.T) {
 	read := func(p string) string {
 		b, err := os.ReadFile(p)
@@ -47,20 +50,32 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 	}
 	// CSS (single-line house style; hasRule matches one line).
 	for _, chk := range [][2]string{
-		{".cat-count .cat-count-ic", "font-size: 0.75rem"},
-		{".cat-count .cat-count-ic", "margin-right: 0.3rem"},
-		{".cat-row .cat-count", "position: relative"},
-		{".cat-count-tip", "background: var(--ink)"},
+		{".cat-count .cat-count-ic", "font-size: 0.875rem"},
+		{".cat-count .cat-count-ic", "line-height: 1"},
+		{".cat-count", "position: relative"},
+		{".cat-count", "display: inline-flex"},
+		{".cat-count", "align-items: center"},
+		{".cat-count", "gap: 0.3rem"},
+		{".cat-count-tip", "background: var(--tip)"},
 		{".cat-count-tip", "color: var(--bg)"},
 		{".cat-count-tip", "pointer-events: none"},
 		{".cat-count-tip", "transform: translateY(4px)"},
 		{".cat-row:hover .cat-count-tip", "opacity: 1"},
 		{".cat-row:hover .cat-count-tip", "visibility: visible"},
-		{".cat-count-tip::before", "border-bottom-color: var(--ink)"},
+		{".cat-count-tip::before", "border-bottom-color: var(--tip)"},
+		{".cat-row.selected .cat-count", "color: color-mix(in srgb, var(--accent) 70%, transparent)"},
 	} {
 		if !hasRule(css, chk[0], chk[1]) {
 			t.Errorf("css missing rule: %s { %s }", chk[0], chk[1])
 		}
+	}
+	// D59a: the warm tip token, and the selected-count rule must NOT carry
+	// opacity (it faded the tooltip bubble along with the number).
+	if !strings.Contains(css, "--tip: #3D342B;") {
+		t.Error("css: --tip token missing")
+	}
+	if strings.Contains(css, ".cat-row.selected .cat-count { color: var(--accent); opacity: 0.7; }") {
+		t.Error("css: selected-count opacity is back (D59a removed it - it faded the tooltip)")
 	}
 }
 
