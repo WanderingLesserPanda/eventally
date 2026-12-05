@@ -623,8 +623,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    height-capped by the .cat-body max-height rule, so overflow-y alone makes it
    scroll in place. direction: rtl moves the scrollbar to the LEFT edge (the
    pane's outer side); the inner list is set back to ltr so each row still runs
-   grip - name - count left to right. */
-.cat-pane { overflow-y: auto; direction: rtl; }
+   grip - name - count left to right. D60a (2026-12-06, fb item 1): the
+   scrollbar sits in its OWN reserved left gutter (scrollbar-gutter: stable)
+   - the pane's empty edge (the user's yellow area) - instead of overlapping
+   the rows. The gutter is reserved from the start, so the rows never shift
+   when the scrollbar appears or disappears. */
+.cat-pane { overflow-y: auto; direction: rtl; scrollbar-gutter: stable; }
 .cat-pane .cat-list { direction: ltr; }
 /* D38 feedback r2: flex: 0 0 1.5px pins the divider so it can never be
    squeezed to 0 by flex overflow (a shrinkable item collapsed to 0
@@ -658,6 +662,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    renders as an empty 0-wide box) - and that thin dot grid is the unbolded
    look the user asked to keep. */
 .cat-grip { color: var(--accent); opacity: 1; font-size: 1.25rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* D60a (2026-12-06, fb item 2): the left-pane grip is flex-centred in the row,
+   but the braille dot-grid's optical centre sits a hair ABOVE the text's
+   visual centre (the font places the 2x3 grid high in the em-box), so it read
+   "high" next to the category name. A 1px relative drop brings the dot-grid's
+   mid-row onto the name's centre. (Glyph weight stays 900 / unbolded; position
+   nudge only.) */
+.cat-row .cat-grip { position: relative; top: 1px; }
 .cat-row .cat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-count { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* D38 feedback r4: the hover highlight is flat (no border radius) and runs
@@ -721,8 +732,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    Total line + Add Subcategory link. overflow (both axes) + a max-height cap
    (the viewport minus that chrome) give it a right-side scrollbar; the header,
    total and the link stay put. The .cat-body max-height rule below is what
-   keeps the whole card inside the window so this cap has real headroom. */
-.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); }
+   keeps the whole card inside the window so this cap has real headroom.
+   D60a (2026-12-06, fb item 2): the right scrollbar sits in its OWN reserved
+   right gutter (scrollbar-gutter: stable) - a little in from the table's
+   right edge - instead of overlapping the last column. The gutter is
+   reserved from the start, so the columns never shift when the scrollbar
+   appears or disappears. */
+.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); scrollbar-gutter: stable; }
 .cat-subtable-wrap:focus { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 .cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
@@ -783,8 +799,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 /* D35c: the op-cell grip is an inline <i> sharing the Edit/Archive text
    baseline, so the 20px glyph floats ~3px high. vertical-align: middle centres
    it against the text line. (The left-pane grip lives in a flex .cat-row and
-   is already centred, so it needs no such rule.) */
-.cat-subtable td.cat-op .cat-grip { vertical-align: middle; }
+   is already centred, so it needs no such rule.)
+   D60a (2026-12-06, fb item 3): vertical-align: middle aligns the glyph's
+   em-box midpoint to the text's baseline + half x-height, which puts the
+   braille dot-grid's mid-row a hair BELOW the text's visual centre - it read
+   "low" next to the Edit/Archive words. A small relative lift (2px) brings the
+   dot-grid's mid-row onto that centre. (The glyph stays weight 900 / unbolded;
+   this is a position nudge only.) */
+.cat-subtable td.cat-op .cat-grip { vertical-align: middle; position: relative; top: -2px; }
 .cat-subtable tr.archived td { opacity: 0.55; }
 /* D35 drag reorder (custom pointer events): the grip is the handle, the
    dragged row becomes a hollow slot, and a floating card follows the cursor.

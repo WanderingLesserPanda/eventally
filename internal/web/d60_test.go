@@ -41,3 +41,42 @@ func TestD60InternalScroll(t *testing.T) {
 		t.Errorf("D60: .container-bleed .cat-body missing the window-height cap")
 	}
 }
+
+// D60a shape pins (2026-12-06, fb items 1-2 + the grip-centre bugs): the two
+// scrollbars sit in their OWN reserved gutters (scrollbar-gutter: stable) so
+// they never overlap the rows/table, and the two braille grips get a small
+// position nudge so the dot-grid's optical centre lands on the text's centre.
+func TestD60aGuttersAndGrips(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	// (1) The parent pane's left scrollbar lives in a reserved left gutter
+	// (the pane's empty edge) instead of overlapping the rows.
+	if !hasRule(css, ".cat-pane", "scrollbar-gutter: stable") {
+		t.Errorf("D60a: .cat-pane missing scrollbar-gutter: stable (reserved left scrollbar gutter)")
+	}
+
+	// (2) The sub-table's right scrollbar lives in a reserved right gutter a
+	// little in from the table's right edge instead of overlapping the last
+	// column.
+	if !hasRule(css, ".cat-subtable-wrap", "scrollbar-gutter: stable") {
+		t.Errorf("D60a: .cat-subtable-wrap missing scrollbar-gutter: stable (reserved right scrollbar gutter)")
+	}
+
+	// (3) The left-pane grip is nudged down 1px so the braille dot-grid's
+	// optical centre lands on the category name's centre.
+	if !hasRule(css, ".cat-row .cat-grip", "position: relative") {
+		t.Errorf("D60a: .cat-row .cat-grip missing position: relative (grip nudge)")
+	}
+	if !hasRule(css, ".cat-row .cat-grip", "top: 1px") {
+		t.Errorf("D60a: .cat-row .cat-grip missing the 1px down nudge")
+	}
+
+	// (4) The op-cell grip is nudged up 2px (it stays vertical-align: middle)
+	// so the dot-grid's mid-row lands on the Edit/Archive text's centre.
+	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "vertical-align: middle") {
+		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing vertical-align: middle")
+	}
+	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "top: -2px") {
+		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing the 2px up nudge")
+	}
+}
