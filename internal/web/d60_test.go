@@ -45,10 +45,9 @@ func TestD60InternalScroll(t *testing.T) {
 
 // D60a shape pins (2026-12-06, fb items 1-2 + the grip-centre bugs): the two
 // braille grips get a small position nudge so the dot-grid's optical centre
-// lands on the text's centre. (The two scrollbars sit in their OWN physical
-// gutters - pinned by TestD60bOverlayGutter; D60b replaced the earlier
-// scrollbar-gutter: stable attempt, which was a no-op for the user's overlay
-// scrollbars.)
+// lands on the text's centre. (The two scrollbars sit in the card's edge
+// padding - pinned by TestD62EdgeGutters; D62 replaced D60b's inner-padding
+// gutter, which shrank the content.)
 func TestD60aGuttersAndGrips(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
@@ -75,30 +74,68 @@ func TestD60aGuttersAndGrips(t *testing.T) {
 	}
 }
 
-// D60b shape pins (2026-12-06): the user is on a Firefox fork with OVERLAY
-// scrollbars, for which scrollbar-gutter: stable is a no-op - the overlay
-// scrollbar still drew over the rows / table. D60b adds a physical padding
-// gutter (a reserved empty strip, --scroll-gutter) so the overlay scrollbar
-// draws in its own space.
-func TestD60bOverlayGutter(t *testing.T) {
+// D62 shape pins (2026-12-06, 7-bug feedback round): the D60b physical inner
+// padding shrank the rows / table and clipped the tint bridge, so the gutter
+// moves OUT to the card's existing 1.2rem edge padding. Each scroll container
+// extends into that padding via a negative margin + matching padding, so an
+// overlay scrollbar draws in the existing empty strip while the content keeps
+// its original width. This also reworks the sticky-header borders (separate
+// collapse) and the focus outline (keyboard-only).
+func TestD62EdgeGutters(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// (1) The gutter width variable is defined (the :root block is multi-line,
-	// so a plain contains check rather than hasRule).
-	if !strings.Contains(css, "--scroll-gutter: 0.9375rem") {
-		t.Errorf("D60b: --scroll-gutter missing (reserved scrollbar gutter width)")
+	// (1) The gutter now equals the card's horizontal padding (1.2rem). The
+	// :root block is multi-line, so a plain contains check rather than hasRule.
+	if !strings.Contains(css, "--scroll-gutter: 1.2rem") {
+		t.Errorf("D62: --scroll-gutter should be 1.2rem (the card's edge padding)")
 	}
 
-	// (2) The left pane's inner list has a physical left gutter so the left
-	// (rtl) overlay scrollbar draws over empty space, not the rows.
-	if !hasRule(css, ".cat-pane .cat-list", "padding-left: var(--scroll-gutter)") {
-		t.Errorf("D60b: .cat-pane .cat-list missing the physical left gutter")
+	// (2) The left pane extends OUT: a negative left margin into the card's left
+	// padding plus padding on both sides (rows keep width; right edge reaches
+	// the divider so the tint bridge is not clipped).
+	if !hasRule(css, ".cat-pane", "margin-left: calc(-1 * var(--scroll-gutter))") {
+		t.Errorf("D62: .cat-pane missing the negative left margin (extend into the card's left padding)")
+	}
+	if !hasRule(css, ".cat-pane", "padding: 0 var(--scroll-gutter)") {
+		t.Errorf("D62: .cat-pane missing the edge padding (rows keep their width)")
 	}
 
-	// (3) The sub-table wrap has a physical right gutter so the right overlay
-	// scrollbar draws over empty space, not the last column.
+	// (3) The inner list no longer has an inner left gutter (D60b's shrink).
+	if hasRule(css, ".cat-pane .cat-list", "padding-left") {
+		t.Errorf("D62: .cat-pane .cat-list should not have an inner left gutter (it shrank the rows)")
+	}
+
+	// (4) The divider's left margin is 0 (the pane now reaches it).
+	if !hasRule(css, ".cat-div-v", "margin: -0.9rem 1.2rem 0 0") {
+		t.Errorf("D62: .cat-div-v should have left margin 0 (the pane reaches the divider)")
+	}
+
+	// (5) The sub-table wrap extends OUT: a negative right margin into the
+	// card's right padding plus matching right padding (table keeps width /
+	// right edge, aligned with Edit Category).
+	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter))") {
+		t.Errorf("D62: .cat-subtable-wrap missing the negative right margin (extend into the card's right padding)")
+	}
 	if !hasRule(css, ".cat-subtable-wrap", "padding-right: var(--scroll-gutter)") {
-		t.Errorf("D60b: .cat-subtable-wrap missing the physical right gutter")
+		t.Errorf("D62: .cat-subtable-wrap missing the right padding (table keeps its right edge)")
+	}
+
+	// (6) The focus outline is keyboard-only (:focus-visible), not on click.
+	if !hasRule(css, ".cat-subtable-wrap:focus-visible", "outline") {
+		t.Errorf("D62: .cat-subtable-wrap should use :focus-visible (keyboard-only focus outline)")
+	}
+	if strings.Contains(css, ".cat-subtable-wrap:focus {") {
+		t.Errorf("D62: .cat-subtable-wrap:focus (click) should not draw an outline")
+	}
+
+	// (7) The table uses separate borders so the sticky header's borders travel
+	// with it (Firefox drops collapsed sticky borders on scroll) and the row
+	// separators stop smearing ("slightly crooked" on scroll).
+	if !hasRule(css, ".cat-subtable", "border-collapse: separate") {
+		t.Errorf("D62: .cat-subtable missing border-collapse: separate (sticky header borders)")
+	}
+	if !hasRule(css, ".cat-subtable th", "border-top: 1px solid var(--line)") {
+		t.Errorf("D62: .cat-subtable th missing border-top (the header's top line must survive the sticky scroll)")
 	}
 }
 
@@ -116,5 +153,17 @@ func TestD61StickyHeader(t *testing.T) {
 	}
 	if !hasRule(css, ".cat-subtable th", "z-index: 2") {
 		t.Errorf("D61: .cat-subtable th missing z-index: 2 (lift above the scrolling rows)")
+	}
+}
+
+// D62 shape pin (2026-12-06, fb item 1): the login page is always rendered
+// bare (the form + version footer only), even when a session already exists -
+// the layout's chrome guard excludes /login so a failed sign-in does not reload
+// the page with the nav pane / household switcher / settings button around the
+// form.
+func TestD62LoginPageBare(t *testing.T) {
+	layout := shapeRead(t, "templates/layout.html")
+	if !strings.Contains(layout, `{{if and .Session (ne .Path "/login")}}`) {
+		t.Errorf("D62: the layout chrome guard should exclude /login (render the login page bare)")
 	}
 }

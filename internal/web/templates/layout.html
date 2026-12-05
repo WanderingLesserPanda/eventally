@@ -917,8 +917,12 @@ document.addEventListener('alpine:init', () => {
 </script>
 </head>
 <body{{if eq .Path "/setup"}} class="setup-page"{{end}}>
-{{if .Session}}
-<!-- D37: two layouts, each with its own left pane (.Layout = "daily" |
+{{if and .Session (ne .Path "/login")}}
+<!-- D62 (2026-12-06, fb item 1): the login page is always rendered bare (the
+     form + version footer only), even when a session already exists - a failed
+     sign-in must not reload the page with the nav pane / household switcher /
+     settings button around the form.
+     D37: two layouts, each with its own left pane (.Layout = "daily" |
      "settings", set in render()). Daily: a flat pane of the day-to-day
      destinations (board order), a cogwheel in the content-pane header row,
      and Sign out in the pane footer. Settings: its own administration

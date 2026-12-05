@@ -159,7 +159,9 @@ func TestD38Shape(t *testing.T) {
 		t.Errorf("fb2: .cat-toolbar must keep the 1.5px horizontal rule")
 	}
 	// The left pane is capped so it does not get too wide on large monitors.
-	if !hasRule(css, ".cat-pane", "max-width: 360px") {
+	// D62 grew the cap by 2 x the gutter (the pane extends into the card's
+	// edge padding; the ROW width, pane - 2 gutters, is still capped at 360px).
+	if !hasRule(css, ".cat-pane", "max-width: calc(360px + 2 * var(--scroll-gutter))") {
 		t.Errorf("fb2: .cat-pane missing the max-width cap")
 	}
 	// The subtitle sits close above the window (tightened top margin).
@@ -172,8 +174,9 @@ func TestD38Shape(t *testing.T) {
 	if !hasRule(css, ".cat-div-v", "margin: -0.9rem 1.2rem 0") {
 		t.Errorf("fb3: .cat-div-v missing the seamless top junction margin")
 	}
-	// The subcategory table carries its outer border (collapsed borders
-	// merge it with the row rules into one box).
+	// The subcategory table carries its outer border (D62: border-collapse
+	// separate, so the top edge moved onto the th; the left/right/bottom frame
+	// stays on the table).
 	if !hasRule(css, ".cat-subtable", "border: 1px solid var(--line)") {
 		t.Errorf("fb3: .cat-subtable missing its outer border")
 	}

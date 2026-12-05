@@ -14,11 +14,13 @@
      #3D342B. The cool --ink read as flat black next to the rest of the
      warm system; the user asked for the warmer brown. */
   --tip: #3D342B;
-  /* D60b (2026-12-06): width of the reserved scrollbar gutter on the
-     Categories card. A physical empty strip the scrollbar draws in, so an
-     overlay scrollbar (Firefox / macOS) never overlaps the rows or the table.
-     Sized for a classic scrollbar (~15px) and plenty for a thin overlay one. */
-  --scroll-gutter: 0.9375rem;
+  /* D62 (2026-12-06): width of the reserved scrollbar gutter on the
+     Categories card. Set to the card's horizontal padding (1.2rem): each
+     scroll container extends OUT into the card's edge padding via a negative
+     margin, so an overlay scrollbar (Firefox / macOS) draws in that existing
+     empty strip while the rows / table keep their original width. Replaces
+     D60b's 0.9375rem inner padding, which shrank the content. */
+   --scroll-gutter: 1.2rem;
 }
 * { box-sizing: border-box; }
 body {
@@ -621,8 +623,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-body { display: flex; align-items: stretch; }
 /* D38 feedback r2: the left pane is capped so it does not get too wide on
    large monitors (25% only kicks in up to the cap; smaller screens are
-   unaffected because their 25% is already below it). */
-.cat-pane { flex: 0 0 25%; min-width: 200px; max-width: 360px; }
+   unaffected because their 25% is already below it). D62 (2026-12-06, fb
+   item 7): the pane grows by 2 x the gutter so it can extend OUT into the
+   card's edge padding (the left gutter) and reach the divider (the right
+   gutter) while the rows inside keep their original width; the min/max caps
+   grow by the same amount so the ROW width (pane - 2 gutters) is unchanged. */
+.cat-pane { flex: 0 0 calc(25% + 2 * var(--scroll-gutter)); min-width: calc(200px + 2 * var(--scroll-gutter)); max-width: calc(360px + 2 * var(--scroll-gutter)); }
 /* D60 (2026-12-05, fb item 3): the parent (left) pane scrolls internally when
    it holds more categories than fit the window. The pane is already
    height-capped by the .cat-body max-height rule, so overflow-y alone makes it
@@ -637,9 +643,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    (width-consuming) scrollbars - it is a no-op for overlay scrollbars, which
    still drew over the rows. D60b drops it (to avoid a double gutter) and gives
    the overlay scrollbar a physical left gutter (padding on the inner list) -
-   its own empty strip to draw in. */
-.cat-pane { overflow-y: auto; direction: rtl; }
-.cat-pane .cat-list { direction: ltr; padding-left: var(--scroll-gutter); }
+   its own empty strip to draw in. D62 (2026-12-06, fb items 6+7): the inner
+   padding shrank the rows and clipped the tint bridge, so the gutter moves OUT
+   to the card's edge padding: the pane gets a negative left margin (into the
+   card's left padding) plus padding on both sides, so the left scrollbar draws
+   in the card's existing left strip, the rows keep their width, and the pane's
+   right edge reaches the divider so the selected/hover tint bridge is not
+   clipped. */
+.cat-pane { overflow-y: auto; direction: rtl; padding: 0 var(--scroll-gutter); margin-left: calc(-1 * var(--scroll-gutter)); }
+.cat-pane .cat-list { direction: ltr; }
 /* D38 feedback r2: flex: 0 0 1.5px pins the divider so it can never be
    squeezed to 0 by flex overflow (a shrinkable item collapsed to 0
    whenever the detail pane's content was wider than the remaining space,
@@ -654,7 +666,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    margin-bottom so its top edge meets the horizontal rule under the tabs
    exactly - seamless junction (reference: the user's To-be Categories
    image, verified at 0px gap). */
-.cat-div-v { flex: 0 0 1.5px; background: var(--line); margin: -0.9rem 1.2rem 0; }
+.cat-div-v { flex: 0 0 1.5px; background: var(--line); margin: -0.9rem 1.2rem 0 0; } /* D62: left margin 0 - the left pane now extends out to the divider (its right gutter provides the gap) */
 .cat-detail { flex: 1 1 auto; min-width: 0; }
 .cat-list { list-style: none; margin: 0; padding: 0; }
 .cat-row {
@@ -730,7 +742,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-total { margin: 0 0 0.7rem; }
 .cat-total .muted { color: #4b5563; }
 .cat-note { font-size: 0.85rem; font-style: italic; color: var(--muted); margin: 0 0 0.7rem; }
-.cat-subtable { table-layout: fixed; border: 1px solid var(--line); }
+/* D62 (2026-12-06, fb items 2+3): border-collapse: separate so the sticky
+   header's borders travel with it - Firefox drops a sticky cell's borders
+   under border-collapse: collapse when scrolling (the header's top + bottom
+   lines vanished), and it also stops the row separators from sub-pixel
+   smearing ("slightly crooked" on scroll). The table keeps its left/right/
+   bottom frame; the top edge moves onto the th (border-top below) so it
+   survives the sticky scroll. */
+.cat-subtable { table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-top: none; }
 /* D50: at narrow widths the table can no longer fit the pane. Instead of
    letting cells overflow into each other it keeps its content width and
    scrolls horizontally INSIDE the right card (the wrapper owns the scroll,
@@ -750,9 +769,16 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    appears or disappears. D60b (2026-12-06, user on a Firefox fork / overlay
    scrollbars): scrollbar-gutter: stable is a no-op for overlay scrollbars, so
    D60b drops it (to avoid a double gutter) and gives the overlay scrollbar a
-   physical right gutter (padding on the wrap) - its own empty strip. */
-.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); padding-right: var(--scroll-gutter); }
-.cat-subtable-wrap:focus { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
+   physical right gutter (padding on the wrap) - its own empty strip.
+   D62 (2026-12-06, fb items 4+5): the inner padding shrank the table (so "Edit
+   Category" no longer aligned with its right edge), so the gutter moves OUT to
+   the card's right edge padding: the wrap gets a negative right margin (into
+   the card's right padding) plus a matching right padding, so the right
+   scrollbar draws in the card's existing right strip and the table keeps its
+   original width / right edge. The focus outline now only shows for keyboard
+   focus (:focus-visible), not on a mouse click. */
+.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: var(--scroll-gutter); }
+.cat-subtable-wrap:focus-visible { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 .cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
    hide at rest, so the clipped right edge just looks cut off. A 2.5rem
@@ -780,7 +806,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-subtable .col-name { width: 45%; }
 .cat-subtable .col-budget { width: 30%; }
 .cat-subtable .col-op { width: 25%; }
-.cat-subtable th { background: var(--band); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.cat-subtable th { background: var(--band); font-weight: 400; text-transform: none; letter-spacing: 0; border-top: 1px solid var(--line); }
 /* D61 (2026-12-06, fb item 3): the header row stays put while the rows scroll.
    position: sticky + top: 0 pins each header cell to the top of the scroll
    region (.cat-subtable-wrap, the overflow:auto container) - the cells'

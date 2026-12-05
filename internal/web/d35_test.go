@@ -802,8 +802,10 @@ func TestD35ReviewRefinementsShape(t *testing.T) {
 		// cell (4th-review rule 2026-11-24: header + cell share one coherent
 		// right alignment; the cell is a flex row with a 0.5rem gap).
 		".cat-subtable th.cat-op { text-align: right",
-		// (5) narrower left pane (42% -> 25%, ~3/5 of the former width).
-		".cat-pane { flex: 0 0 25%; min-width: 200px",
+		// (5) narrower left pane (42% -> 25%, ~3/5 of the former width). D62
+		// grew the basis + caps by 2 x the gutter so the pane extends into the
+		// card's edge padding while the rows keep their width.
+		".cat-pane { flex: 0 0 calc(25% + 2 * var(--scroll-gutter)); min-width: calc(200px + 2 * var(--scroll-gutter))",
 		// (6) ellipsising title: the title box can shrink, the name truncates,
 		// and the Edit link never compresses.
 		".cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto",
