@@ -1,0 +1,78 @@
+{{define "acct_drawer"}}
+<!-- D58: the in-page account detail drawer (the ADR-0011 fragment served by
+     GET /accounts/{id}/drawer and injected by the accounts page). -->
+<div class="drawer-body">
+  <div class="drawer-head">
+    <span class="acct-ic">{{acctIcon .Account.Icon .Account.Type .Account.Colour}}</span>
+    <div class="drawer-id">
+      <span class="acct-name">{{.Account.Name}}{{if .Account.Institution}}<span class="acct-inst">{{.Account.Institution}}</span>{{end}}</span>
+      <span class="acct-sub">{{humanType .Account.Type}}{{if .Account.CardType}} · {{.Account.CardType}}{{end}}</span>
+    </div>
+  </div>
+
+  <div class="drawer-section">
+    <div class="drawer-balance {{if .IsCredit}}neg{{end}}">{{money .Live}}</div>
+    <div class="drawer-balance-label">{{if .IsCredit}}Outstanding{{else}}Balance{{end}}</div>
+    {{if and .HasLimit (gt .CreditLim 0)}}
+    <div class="acct-usage">
+      <div class="acct-usage-bar"><span class="{{utilBand .Utilized}}" style="width: {{utilPct .Utilized}}%"></span></div>
+      <span class="acct-usage-label">{{utilPct .Utilized}}% of {{money .CreditLim}} used · {{money .Available}} available</span>
+    </div>
+    {{end}}
+  </div>
+
+  {{if or .Account.HasStmtDay .StatusText}}
+  <div class="drawer-section">
+    <div class="drawer-sub-head">Payment</div>
+    {{if .Account.HasStmtDay}}
+    <div class="drawer-kv"><span>Statement day</span><span>{{.Account.StatementDay}}</span></div>
+    {{end}}
+    {{if .StatusText}}
+    <div class="drawer-kv"><span class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</span><span></span></div>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .HasFamily}}
+  <div class="drawer-section">
+    <div class="drawer-sub-head">Card family</div>
+    <table class="drawer-table">
+      <tbody>
+        {{range .Family}}
+        <tr class="{{if .IsSelf}}self{{end}}">
+          <td>{{.Name}}</td>
+          <td><span class="role-tag">{{.Role}}</span></td>
+          <td class="num">{{money .Live}}</td>
+        </tr>
+        {{end}}
+        <tr class="total">
+          <td>Family total</td>
+          <td></td>
+          <td class="num">{{money $.FamilyTotal}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  <div class="drawer-section">
+    <div class="drawer-sub-head">Access</div>
+    <ul class="drawer-access">
+      {{range .Access}}
+      <li>{{.UserName}}{{if .IsOwner}} <span class="muted">(owner)</span>{{else if .HasGrant}} <span class="muted">· {{.ViewMode}}</span>{{else}} <span class="muted">· no access</span>{{end}}</li>
+      {{end}}
+    </ul>
+  </div>
+
+  <div class="drawer-actions">
+    <a class="btn-primary" href="/accounts/{{.Account.ID}}">Edit</a>
+    {{if .IsCredit}}
+    <a class="btn" href="/cards/{{.Account.ID}}/pay">Record settlement</a>
+    {{end}}
+    <form method="post" action="/accounts/{{.Account.ID}}/archive">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-danger">Archive</button>
+    </form>
+  </div>
+</div>
+{{end}}

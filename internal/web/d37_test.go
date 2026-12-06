@@ -164,8 +164,10 @@ func TestD37DailyLayout(t *testing.T) {
 	}
 	for _, c := range cases {
 		body := d37Page(t, a, owner, c.path)
-		d37AssertIn(t, c.path, body, `<div class="shell">`)
-		d37AssertIn(t, c.path, body, `<aside class="sidepane">`)
+		// D58c: the daily shell carries the mobile-bar state (mNav) and the
+		// shell-daily class; the sidepane gains the drawer class binding.
+		d37AssertIn(t, c.path, body, `<div class="shell shell-daily" x-data="mNav()">`)
+		d37AssertIn(t, c.path, body, `<aside class="sidepane" :class="{ 'm-open': navOpen }">`)
 		// The flat pane carries the whole destination set (owner has one
 		// household, so "From other households" is absent).
 		d37AssertIn(t, c.path, body, `>Dashboard</a>`)
@@ -256,8 +258,10 @@ func TestD37SettingsLayout(t *testing.T) {
 	}
 	for _, c := range cases {
 		body := d37Page(t, a, owner, c.path)
-		d37AssertIn(t, c.path, body, `<div class="shell">`)
-		d37AssertIn(t, c.path, body, `<aside class="sidepane">`)
+		// D58c: the settings shell keeps the plain class (no mobile bar) but
+		// still hosts the mNav state so the class binding is uniform.
+		d37AssertIn(t, c.path, body, `<div class="shell" x-data="mNav()">`)
+		d37AssertIn(t, c.path, body, `<aside class="sidepane" :class="{ 'm-open': navOpen }">`)
 		// Way-back (variant 1+3c): labeled pill with the home glyph + logo link.
 		d37AssertIn(t, c.path, body, `<a class="back-home" href="/"><i class="la la-home"`)
 		d37AssertIn(t, c.path, body, `>Back to Home</a>`)

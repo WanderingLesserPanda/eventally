@@ -108,6 +108,10 @@ type accountListRow struct {
 	IsChild  bool    // supplementary card hidden from the top-level grid
 	Utilized float64 // credit cards only: balance/limit, 0..1+
 	Children int     // card family: supplementary cards under this parent
+	// D58 status row: the payment-due state text ("" = no row) and whether
+	// it is the amber "due soon" state.
+	StatusText string
+	StatusDue  bool
 }
 
 // accountSummary is the top-of-page strip: what the household owns,
@@ -117,6 +121,37 @@ type accountSummary struct {
 	Liabilities money.Money
 	NetWorth    money.Money
 	ActiveCount int
+}
+
+// acctTypeCount is one row of the D58 type filter chips and nav type tree:
+// the active top-level accounts of one account type, viewer-scoped (only
+// accounts the viewer holds a read grant on are ever in the list).
+type acctTypeCount struct {
+	Type  string
+	Label string
+	Count int
+}
+
+// payStatus renders the D58 status row for an account that has a payment
+// due day. The amber "due soon" state - next due within 7 days, including
+// today - applies to credit cards only; every other account type (loans
+// and the rest) is always the grey "Payment day N" (D58 item 2, confirmed).
+// No due day (or an out-of-range one) means no row at all.
+func payStatus(typ string, hasPayDue bool, dueDay int64, now time.Time) (string, bool) {
+	if !hasPayDue || dueDay < 1 || dueDay > 31 {
+		return "", false
+	}
+	days := 0
+	for i := 0; i <= 366; i++ {
+		if now.AddDate(0, 0, i).Day() == int(dueDay) {
+			days = i
+			break
+		}
+	}
+	if typ == "credit_card" && days <= 7 {
+		return "Payment due " + now.AddDate(0, 0, days).Format("2 Jan"), true
+	}
+	return "Payment day " + strconv.FormatInt(dueDay, 10), false
 }
 
 const accountSelect = `a.id, a.name, a.institution, a.account_type, a.balance_type,
@@ -131,24 +166,30 @@ const accountFrom = `FROM account a
 
 var accountTypes = []string{"savings", "ewallet", "credit_card", "loan", "investment", "cash", "credits"}
 
-// accountLiveBalance is the ledger position of one account:
-// opening + activity with the account as origin − activity as
-// destination (non-void transactions only). Card families are summed
-// across their members before netting, so a parent's roll-up matches
-// the card view (D19).
-func (a *App) accountLiveBalance(ctx context.Context, hh int64, ids []int64) (money.Money, error) {
-	ph := inPh(ids)
+// accountLiveBalance is the ledger position of the account(s) visible to
+// the viewer (D58): opening + non-void movement, where movement counts only
+// the records the viewer's record list actually shows (txnVisibleWhere - an
+// All-view grant on either endpoint, or a read grant plus the related
+// slice). For the owner and All-view members this collapses to the full
+// ledger, so their numbers are unchanged. The opening balance is an account
+// object attribute (the viewer holds a read grant on the account), so it is
+// counted in full.
+func (a *App) accountLiveBalance(ctx context.Context, p *perms, hh int64, ids []int64) (money.Money, error) {
+	ph := inPh(ids) // $2..$1+len(ids)
+	vis := txnVisibleWhere(p, 2+len(ids), 1)
 	var bal money.Money
+	args := append([]any{hh}, toAny(ids)...)
+	args = append(args, p.userID)
 	err := a.Pool.QueryRow(ctx, `
 		SELECT COALESCE((SELECT SUM(x.opening_balance) FROM account x
 		                  WHERE x.household_id = $1 AND x.id IN (`+ph+`)), 0)
 		 + COALESCE((SELECT SUM(t.total_amount) FROM "transaction" t
-			           WHERE t.household_id = $1 AND t.record_status <> 'void'
-			             AND t.origin_account_id IN (`+ph+`)), 0)
-		 - COALESCE((SELECT SUM(t.total_amount) FROM "transaction" t
-			           WHERE t.household_id = $1 AND t.record_status <> 'void'
-			             AND t.destination_account_id IN (`+ph+`)), 0)`,
-		append([]any{hh}, toAny(ids)...)...).Scan(&bal)
+		           WHERE t.household_id = $1 AND t.record_status <> 'void'
+		             AND t.origin_account_id IN (`+ph+`) AND `+vis+`), 0)
+		  - COALESCE((SELECT SUM(t.total_amount) FROM "transaction" t
+		           WHERE t.household_id = $1 AND t.record_status <> 'void'
+		             AND t.destination_account_id IN (`+ph+`) AND `+vis+`), 0)`,
+		args...).Scan(&bal)
 	return bal, err
 }
 
@@ -204,10 +245,16 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 	// the balance, but stay listed under their family.
 	childOf := map[int64]bool{}
 	childCount := map[int64]int{}
+	// The hint counts only the members the viewer holds a read grant on -
+	// a grant on the parent does not make the children visible (the card
+	// page's partial-visibility rule).
 	crows, cerr := a.Pool.Query(ctx, `
-		SELECT parent_id, count(*) FROM account
-		WHERE household_id = $1 AND parent_id IS NOT NULL AND is_active
-		GROUP BY parent_id`, hh)
+		SELECT c.parent_id, count(*) FROM account c
+		WHERE c.household_id = $1 AND c.parent_id IS NOT NULL AND c.is_active
+		  AND ($3 OR EXISTS (SELECT 1 FROM account_grant ag
+		                   WHERE ag.user_id = $2 AND ag.household_id = $1
+		                     AND ag.can_read AND ag.account_id = c.id))
+		GROUP BY c.parent_id`, hh, sess.UserID, p.isOwner())
 	if cerr == nil {
 		for crows.Next() {
 			var pid int64
@@ -241,7 +288,7 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 				fam = append(fam, c.ID)
 			}
 		}
-		bal, err := a.accountLiveBalance(ctx, hh, fam)
+		bal, err := a.accountLiveBalance(ctx, p, hh, fam)
 		if err != nil {
 			http.Error(w, "live balance: "+err.Error(), 500)
 			return
@@ -251,6 +298,13 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 		if list[i].IsCredit && list[i].HasCreditLim && list[i].CreditLimit > 0 {
 			list[i].Utilized = float64(bal) / float64(list[i].CreditLimit)
 		}
+	}
+
+	// D58 status row: the payment-due state per card (credit cards may turn
+	// amber "due soon"; every other type is always the grey "Payment day N").
+	now := time.Now()
+	for i := range list {
+		list[i].StatusText, list[i].StatusDue = payStatus(list[i].Type, list[i].HasPayDue, int64(list[i].PaymentDue), now)
 	}
 
 	// Summary strip over active top-level accounts only.
@@ -268,14 +322,231 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 	sum.NetWorth = sum.Assets.Sub(sum.Liabilities)
 
+	// D58: the type filter (?type=) and per-type counts. An unknown type
+	// value behaves like no filter (never an error). The strip above stays
+	// whole-household; the filter only narrows the grid the page renders.
+	selType := r.URL.Query().Get("type")
+	typeOK := false
+	for _, t := range accountTypes {
+		if t == selType {
+			typeOK = true
+			break
+		}
+	}
+	typeCounts := make([]acctTypeCount, 0, len(accountTypes))
+	for _, t := range accountTypes {
+		tc := acctTypeCount{Type: t, Label: acctTypeLabel(t)}
+		for _, r := range list {
+			if r.Active && !childOf[r.ID] && r.Type == t {
+				tc.Count++
+			}
+		}
+		typeCounts = append(typeCounts, tc)
+	}
+	view := list
+	selShown := ""
+	if typeOK {
+		selShown = selType
+		view = nil
+		for _, r := range list {
+			if r.Type == selType {
+				view = append(view, r)
+			}
+		}
+	}
+
 	a.render(w, r, 200, "reference_accounts.html", map[string]any{
-		"Title":   "Accounts",
-		"Flash":   flashFrom(r),
-		"Section": "accounts",
-		"List":    list,
-		"ChildOf": childOf,
-		"Summary": sum,
+		"Title":      "Accounts",
+		"Flash":      flashFrom(r),
+		"Section":    "accounts",
+		"List":       view,
+		"ChildOf":    childOf,
+		"Summary":    sum,
+		"SelType":    selShown,
+		"TypeCounts": typeCounts,
 	})
+}
+
+// --- D58 in-page detail drawer (ADR-0011 fragment) --------------------------
+//
+// GET /accounts/{id}/drawer returns an unwrapped HTML fragment the accounts
+// page injects into a right-hand drawer without a full reload. The fragment
+// is viewer-scoped like the rest of the page: the family table and its total
+// cover only the members the caller holds a read grant on (the card page's
+// partial-visibility rule), and every balance is the viewer-scoped
+// accountLiveBalance (D58 Stage 0).
+
+// acctFamilyRow is one member of a card family in the drawer's family table.
+type acctFamilyRow struct {
+	Name   string
+	Role   string // "Parent" or "Card"
+	Live   money.Money
+	IsSelf bool
+}
+
+// acctAccessRow is one household member in the drawer's Access list.
+type acctAccessRow struct {
+	UserName string
+	ViewMode string // "All" / "Related" (or "" when the member has no grant)
+	IsOwner  bool
+	HasGrant bool
+}
+
+// acctDrawer is the data the acct_drawer fragment renders.
+type acctDrawer struct {
+	Account     Account
+	CSRF        string
+	IsCredit    bool
+	Live        money.Money // outstanding: family roll-up for card families, else own balance
+	HasLimit    bool
+	CreditLim   money.Money
+	Available   money.Money
+	Utilized    float64
+	StatusText  string
+	StatusDue   bool
+	HasFamily   bool
+	Family      []acctFamilyRow
+	FamilyTotal money.Money
+	Access      []acctAccessRow
+}
+
+// handleAccountDrawer serves the drawer fragment. 404 for unknown/bad id,
+// 403 when the caller holds no read grant on the account (like
+// handleAccountEdit).
+func (a *App) handleAccountDrawer(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	sess := sessionFromContext(ctx)
+	hh := sess.Household
+	p, err := a.permFor(r)
+	if err != nil {
+		http.Error(w, "permission load: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var cur Account
+	err = a.Pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT %s %s WHERE a.id = $2 AND a.household_id = $1`, accountSelect, accountFrom), hh, id).
+		Scan(&cur.ID, &cur.Name, &cur.Institution, &cur.Type, &cur.BalanceType,
+			&cur.CardType, &cur.CreditLimit, &cur.HasCreditLim,
+			&cur.StatementDay, &cur.HasStmtDay,
+			&cur.PaymentDue, &cur.HasPayDue,
+			&cur.Opening, &cur.OpeningDate, &cur.Active, &cur.Notes,
+			&cur.ParentID, &cur.ParentName, &cur.CreatedBy, &cur.Icon, &cur.Colour)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "load account: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !p.canReadRecords(cur.ID) {
+		http.Error(w, "You do not have permission to view this account.", http.StatusForbidden)
+		return
+	}
+	d := a.buildAcctDrawer(ctx, p, hh, &cur)
+	d.CSRF = sess.CSRFToken
+	a.renderFragment(w, r, http.StatusOK, "acct_drawer", d)
+}
+
+// buildAcctDrawer assembles the drawer data (the handler owns the 404/403
+// gates; this is pure read + compute).
+func (a *App) buildAcctDrawer(ctx context.Context, p *perms, hh int64, cur *Account) acctDrawer {
+	d := acctDrawer{Account: *cur, IsCredit: cur.BalanceType == "liability"}
+
+	own, err := a.accountLiveBalance(ctx, p, hh, []int64{cur.ID})
+	if err != nil {
+		own = 0
+	}
+	d.Live = own
+
+	// Card family: the account's family (its parent, or itself as the root)
+	// restricted to the members the viewer holds a read grant on.
+	root := cur.ID
+	if cur.ParentID > 0 {
+		root = cur.ParentID
+	}
+	if cur.Type == "credit_card" {
+		type famMember struct {
+			ID    int64
+			Name  string
+			IsPar bool
+		}
+		var fam []famMember
+		rows, err := a.Pool.Query(ctx,
+			`SELECT id, name, (id = $2) FROM account
+			 WHERE household_id = $1 AND is_active AND (id = $2 OR parent_id = $2)
+			 ORDER BY (id = $2) DESC, name`, hh, root)
+		if err == nil {
+			for rows.Next() {
+				var m famMember
+				if rows.Scan(&m.ID, &m.Name, &m.IsPar) == nil {
+					fam = append(fam, m)
+				}
+			}
+			rows.Close()
+		}
+		famExists := len(fam) > 1 // a real family: parent + card(s)
+		for _, m := range fam {
+			if !p.canReadRecords(m.ID) {
+				continue // partial visibility: unreadable members are hidden
+			}
+			live, err := a.accountLiveBalance(ctx, p, hh, []int64{m.ID})
+			if err != nil {
+				live = 0
+			}
+			role := "Card"
+			if m.IsPar {
+				role = "Parent"
+			}
+			d.Family = append(d.Family, acctFamilyRow{
+				Name:   m.Name,
+				Role:   role,
+				Live:   live,
+				IsSelf: m.ID == cur.ID,
+			})
+			d.FamilyTotal = d.FamilyTotal.Add(live)
+		}
+		if famExists && len(d.Family) > 0 {
+			d.HasFamily = true
+			d.Live = d.FamilyTotal // outstanding = the visible family roll-up
+		}
+	}
+
+	if d.IsCredit && cur.HasCreditLim && cur.CreditLimit > 0 {
+		d.HasLimit = true
+		d.CreditLim = cur.CreditLimit
+		d.Available = cur.CreditLimit.Sub(d.Live)
+		d.Utilized = float64(d.Live) / float64(cur.CreditLimit)
+	}
+
+	d.StatusText, d.StatusDue = payStatus(cur.Type, cur.HasPayDue, int64(cur.PaymentDue), time.Now())
+
+	// Access: every household member with their grant on this account (the
+	// owner always reads; a member with no grant row reads nothing).
+	arows, err := a.Pool.Query(ctx, `
+		SELECT COALESCE(u.display_name, u.username), m.role = 'owner',
+		       COALESCE(g.can_read, FALSE), COALESCE(g.view_mode, '')
+		FROM household_member m
+		JOIN app_user u ON u.id = m.user_id
+		LEFT JOIN account_grant g
+			ON g.user_id = m.user_id AND g.household_id = m.household_id AND g.account_id = $2
+		WHERE m.household_id = $1
+		ORDER BY (m.role = 'owner') DESC, COALESCE(u.display_name, u.username)`, hh, cur.ID)
+	if err == nil {
+		for arows.Next() {
+			var ar acctAccessRow
+			if arows.Scan(&ar.UserName, &ar.IsOwner, &ar.HasGrant, &ar.ViewMode) == nil {
+				d.Access = append(d.Access, ar)
+			}
+		}
+		arows.Close()
+	}
+	return d
 }
 
 // AccountForm carries parsed form state for create/edit.

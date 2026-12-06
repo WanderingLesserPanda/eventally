@@ -260,3 +260,16 @@ func utilPct(f float64) int {
 	}
 	return p
 }
+
+// utilBand is the D58 utilisation colour scale: green below 50%, amber
+// 50-80%, red above 80 (the bar fill's class).
+func utilBand(f float64) string {
+	switch {
+	case f < 0.5:
+		return "u-low"
+	case f <= 0.8:
+		return "u-mid"
+	default:
+		return "u-high"
+	}
+}

@@ -1,4 +1,5 @@
 {{define "page/reference_accounts"}}
+<div class="acct-page" x-data="acctPage()">
 <div class="page-head acct-head">
   <a class="btn-primary" href="/accounts/new">＋ New account</a>
 </div>
@@ -26,21 +27,40 @@
   </div>
 </div>
 
+<div class="acct-chips">
+  <a class="acct-chip{{if not .SelType}} active{{end}}" href="/accounts">All ({{.Summary.ActiveCount}})</a>
+  {{range .TypeCounts}}
+  {{if gt .Count 0}}
+  <a class="acct-chip{{if eq $.SelType .Type}} active{{end}}" href="/accounts?type={{.Type}}">{{.Label}} ({{.Count}})</a>
+  {{end}}
+  {{end}}
+</div>
+
 <div class="acct-groups">
   <div class="acct-group-label">Assets</div>
   <div class="acct-grid">
     {{range .List}}
       {{if and .Active (not .IsChild) (not .IsCredit)}}
-      <a class="acct-card" href="/accounts/{{.ID}}">
+      <div class="acct-item">
+      <a class="acct-card" href="/accounts/{{.ID}}" @click.prevent="openDrawer({{.ID}})">
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
             <span class="acct-name">{{.Name}}{{if .Institution}}<span class="acct-inst">{{.Institution}}</span>{{end}}</span>
-            <span class="acct-sub">{{humanType .Type}}{{if .Children}} · {{.Children}} card{{if ne .Children 1}}s{{end}} in this family{{end}}</span>
+            <span class="acct-sub">{{humanType .Type}}</span>
           </div>
         </div>
         <div class="acct-bal">{{money .Live}}</div>
+        {{if .StatusText}}
+        <div class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</div>
+        {{end}}
       </a>
+      <div class="acct-actions">
+        <a class="row-act" href="/capture">＋ Record</a>
+        <a class="row-act" href="/accounts/{{.ID}}">Edit</a>
+        <form method="post" action="/accounts/{{.ID}}/archive">{{template "csrf" $root}}<button type="submit" class="row-act">Archive</button></form>
+      </div>
+      </div>
       {{end}}
     {{end}}
   </div>
@@ -49,22 +69,32 @@
   <div class="acct-grid">
     {{range .List}}
       {{if and .Active (not .IsChild) .IsCredit}}
-      <a class="acct-card liab" href="/accounts/{{.ID}}">
+      <div class="acct-item">
+      <a class="acct-card liab" href="/accounts/{{.ID}}" @click.prevent="openDrawer({{.ID}})">
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
             <span class="acct-name">{{.Name}}{{if .Institution}}<span class="acct-inst">{{.Institution}}</span>{{end}}</span>
-            <span class="acct-sub">{{humanType .Type}}{{if .CardType}} · {{.CardType}}{{if .ParentName}} · of {{.ParentName}}{{end}}{{end}}</span>
+            <span class="acct-sub">{{humanType .Type}}{{if .CardType}} · {{.CardType}}{{if .ParentName}} · of {{.ParentName}}{{end}}{{end}}{{if .Children}} · {{.Children}} card{{if ne .Children 1}}s{{end}} in this family{{end}}</span>
           </div>
         </div>
         <div class="acct-bal owed">−{{money .Live}}</div>
         {{if and .HasCreditLim (gt .CreditLimit 0)}}
         <div class="acct-usage">
-          <div class="acct-usage-bar"><span style="width: {{utilPct .Utilized}}%"></span></div>
+          <div class="acct-usage-bar"><span class="{{utilBand .Utilized}}" style="width: {{utilPct .Utilized}}%"></span></div>
           <span class="acct-usage-label">{{utilPct .Utilized}}% of {{money .CreditLimit}} used</span>
         </div>
         {{end}}
+        {{if .StatusText}}
+        <div class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</div>
+        {{end}}
       </a>
+      <div class="acct-actions">
+        <a class="row-act" href="/capture">＋ Record</a>
+        <a class="row-act" href="/accounts/{{.ID}}">Edit</a>
+        <form method="post" action="/accounts/{{.ID}}/archive">{{template "csrf" $root}}<button type="submit" class="row-act">Archive</button></form>
+      </div>
+      </div>
       {{end}}
     {{end}}
   </div>
@@ -76,7 +106,7 @@
   <div class="acct-grid">
     {{range .List}}
       {{if not .Active}}
-      <a class="acct-card muted-card" href="/accounts/{{.ID}}">
+      <a class="acct-card muted-card" href="/accounts/{{.ID}}" @click.prevent="openDrawer({{.ID}})">
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
@@ -100,4 +130,46 @@
   <a class="btn-primary" href="/accounts/new">Add your first account</a>
 </div>
 {{end}}
+
+<!-- D58: the in-page detail drawer (ADR-0011 fragment swap: a card click
+     fetches /accounts/{id}/drawer into the right-hand panel; the href stays
+     as the no-JS fallback to the edit page). -->
+<div class="acct-scrim" x-cloak x-show="open" @click="closeDrawer()"></div>
+<aside class="acct-drawer" x-cloak :class="{ open }" :aria-hidden="!open">
+  <div class="drawer-bar">
+    <span class="drawer-bar-title">Account</span>
+    <button type="button" class="drawer-x" @click="closeDrawer()" aria-label="Close">&times;</button>
+  </div>
+  <div class="drawer-scroll" x-html="html"></div>
+</aside>
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.data('acctPage', () => ({
+    open: false,
+    html: '',
+    cur: null,
+    init() {
+      this.onKey = (e) => { if (e.key === 'Escape' && this.open) this.closeDrawer(); };
+      document.addEventListener('keydown', this.onKey);
+    },
+    async openDrawer(id) {
+      if (this.open && this.cur === id) { this.closeDrawer(); return; }
+      this.cur = id;
+      try {
+        const r = await fetch('/accounts/' + id + '/drawer', { headers: { 'X-Requested-With': 'fetch' } });
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        this.html = await r.text();
+        this.open = true;
+      } catch (e) {
+        alert('Could not open the account details.');
+      }
+    },
+    closeDrawer() {
+      this.open = false;
+      this.html = '';
+    },
+  }));
+});
+</script>
+</div>
 {{end}}

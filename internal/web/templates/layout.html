@@ -381,6 +381,15 @@ document.addEventListener('alpine:init', () => {
     cWord() { return this.cKey ? (this.cName || '#' + this.cKey) : 'Default'; },
   }));
 });
+// D58c: mobile nav drawer (daily layout, <=760px). The app bar's book button
+// toggles navOpen; the CSS turns the sidepane into a 205px drawer while
+// navOpen is true (scrim + the pane's close-x set it false). The state lives
+// on the shell (x-data on .shell), so the bar button and the aside class
+// share one instance. Drawer links are plain <a> tags: the tap navigates and
+// the reload resets the state - no per-link handlers needed.
+document.addEventListener('alpine:init', () => {
+  Alpine.data('mNav', () => ({ navOpen: false }));
+});
 // D35: two-pane Categories page (ADR-0011). The page loads once; class-tab
 // switch, row switch, and archive / unarchive are in-page fetch swaps (a GET
 // fragment replaces a pane; a POST returns JSON and the changed panes are
@@ -947,8 +956,65 @@ document.addEventListener('alpine:init', () => {
      pane (admin-only entries hidden for non-admins), the logo linking
      home, and the labeled "Back to Home" pill in the cogwheel's spot.
      The household switcher sits top-right of the content pane in both. -->
-<div class="shell">
-  <aside class="sidepane">
+<div class="shell{{if ne .Layout "settings"}} shell-daily{{end}}" x-data="mNav()">
+  {{if ne .Layout "settings"}}
+  <!-- D58c: the mobile app bar (daily layout, shown at <=760px): the reserved
+       44px mascot slot, the wordmark, the la-book / la-book-open toggle for
+       the 205px nav drawer, and the household pill (the pane-head copy is
+       hidden at <=760px so the pill is not drawn twice). Selection stays in
+       the URL: drawer links are plain <a> tags (full navigation on tap). -->
+  <header class="m-bar">
+    <span class="m-mascot" aria-hidden="true"></span>
+    <span class="m-wordmark">Eventally</span>
+    <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
+      <i class="la" :class="navOpen ? 'la-book-open' : 'la-book'" aria-hidden="true"></i>
+    </button>
+    {{if .Switcher}}
+    <div class="hh-switcher hh-switcher-m" x-data="{ open: false, confirmNew: false }">
+      <button type="button" @click="open = !open" class="hh-current" aria-haspopup="true">
+        {{.HouseholdName}} <span class="caret">▾</span>
+      </button>
+      <div x-show="open" @click.outside="open = false" x-cloak class="hh-menu">
+        <div class="hh-menu-title">Switch household</div>
+        {{range .Switcher}}
+          {{if .IsCurrent}}
+          <div class="hh-item current">{{.Name}}<span class="muted small"> (current)</span></div>
+          {{else}}
+          <form method="post" action="/households/switch">
+            {{template "csrf" $}}
+            <input type="hidden" name="household_id" value="{{.HouseholdID}}">
+            <button type="submit" class="hh-item">{{.Name}}</button>
+          </form>
+          {{end}}
+        {{end}}
+        <hr class="hh-sep">
+        <a class="hh-item" href="/join-with-code">Join with code…</a>
+        <button type="button" class="hh-item" @click="open = false; confirmNew = true">＋ New household</button>
+      </div>
+      <div x-show="confirmNew" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="confirmNew = false">
+        <div class="hh-modal" role="dialog" aria-modal="true" aria-label="Create a new household">
+          <h3>New household</h3>
+          <p class="muted small">You'll be the owner of this new household. This cannot be undone.</p>
+          <form method="post" action="/households/new">
+            {{template "csrf" .}}
+            <label>Name
+              <input type="text" name="name" required maxlength="80" placeholder="e.g. Our other place">
+            </label>
+            <p class="muted small">Base currency defaults to MYR; first day of the week to Monday.</p>
+            <div class="row">
+              <button type="submit" class="btn-primary">Create household</button>
+              <button type="button" class="btn-link" @click="confirmNew = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {{end}}
+  </header>
+  <div class="m-scrim" x-cloak x-show="navOpen" @click="navOpen = false"></div>
+  {{end}}
+  <aside class="sidepane" :class="{ 'm-open': navOpen }">
+    <button type="button" class="m-close" @click="navOpen = false" aria-label="Close menu"><i class="la la-times" aria-hidden="true"></i></button>
     {{if eq .Layout "settings"}}
     <a class="brand" href="/">Eventally</a>
     {{else}}
@@ -974,7 +1040,14 @@ document.addEventListener('alpine:init', () => {
       {{if .SyncNav}}
       <a href="/sync" class="{{if hasPrefix .Path "/sync"}}active{{end}}">From other households</a>
       {{end}}
+      {{if .SelType}}
+      <a href="/accounts" class="acct-nav-head{{if hasPrefix .Path "/accounts"}} active{{end}}">Accounts<span class="caret">&#9662;</span></a>
+      {{range .TypeCounts}}
+      <a class="acct-type-row{{if eq $.SelType .Type}} active{{end}}" href="/accounts?type={{.Type}}"><span class="acct-type-name">{{.Label}}</span><span class="acct-type-badge">{{.Count}}</span></a>
+      {{end}}
+      {{else}}
       <a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>
+      {{end}}
       <a href="/merchants" class="{{if hasPrefix .Path "/merchants"}}active{{end}}">Merchants</a>
       <a href="/parties" class="{{if hasPrefix .Path "/parties"}}active{{end}}">Parties</a>
       {{end}}

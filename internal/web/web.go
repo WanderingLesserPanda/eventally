@@ -44,6 +44,7 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 		"acctIcon":  acctIcon,
 		"humanType": acctTypeLabel,
 		"utilPct":   utilPct,
+		"utilBand":  utilBand,
 		"moneyPlain": moneyPlain,
 	}
 	tmpl, err := template.New("").Funcs(funcs).ParseGlob(filepath.Join(tmplDir, "*.html"))
@@ -105,6 +106,7 @@ func (a *App) Router() http.Handler {
 		authed.Get("/accounts/new", a.handleAccountCreate)
 		authed.Post("/accounts", a.handleAccountCreate)
 		authed.Get("/accounts/{id}", a.handleAccountEdit)
+		authed.Get("/accounts/{id}/drawer", a.handleAccountDrawer)
 		authed.Post("/accounts/{id}", a.handleAccountEdit)
 		authed.Post("/accounts/{id}/delete", a.handleAccountDelete)
 		authed.Post("/accounts/{id}/archive", a.handleAccountArchive)

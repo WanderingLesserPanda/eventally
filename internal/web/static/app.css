@@ -85,12 +85,60 @@ a { color: var(--accent); text-decoration: none; }
   padding: 0.35rem 0.9rem; color: var(--ink);
 }
 .back-home:hover { color: var(--accent); border-color: var(--accent); }
-@media (max-width: 760px) {
-  .shell { flex-direction: column; }
-  .sidepane { width: 100%; height: auto; position: static; }
-  .sidenav { flex-direction: row; flex-wrap: wrap; gap: 0.2rem; }
-  .side-foot { margin-top: 0.4rem; }
+/* D58c: the mobile app bar + nav-drawer controls. Display rules are
+   hidden by default and switched on at <=760px (media block below), so the
+   desktop markup carries the bar inertly. */
+.m-bar {
+  display: none; align-items: center; gap: 0.5rem;
+  position: sticky; top: 0; z-index: 40; height: 44px;
+  padding: 0 0.55rem; background: var(--card); border-bottom: 1px solid var(--line);
 }
+.m-mascot { width: 44px; height: 44px; flex: none; } /* reserved slot: empty in production */
+.m-wordmark { font-weight: 700; font-size: 1rem; color: var(--accent); white-space: nowrap; }
+.m-book {
+  width: 44px; height: 44px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--ink);
+}
+.m-book:hover { background: var(--bg); color: var(--accent); }
+.m-book .la { font-size: 24px; }
+.hh-switcher-m { margin-left: auto; }
+.m-scrim {
+  display: none; position: fixed; top: 44px; left: 0; right: 0; bottom: 0;
+  background: rgba(17, 24, 39, 0.15); z-index: 36;
+}
+.m-close {
+  display: none; position: absolute; top: 0.55rem; right: 0.55rem;
+  width: 30px; height: 30px; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--muted);
+}
+.m-close:hover { background: var(--bg); color: var(--accent); }
+.m-close .la { font-size: 1.1rem; }
+@media (max-width: 760px) {
+  /* D58c: the daily layout gets the app bar + 205px nav drawer; the settings
+     layout keeps the pre-D58c stacked wrapping nav. */
+  .m-bar { display: flex; }
+  .shell-daily { flex-direction: column; }
+  .shell-daily .sidepane {
+    width: 205px; height: calc(100% - 44px);
+    position: fixed; top: 44px; left: 0;
+    background: var(--card); border-right: 1px solid var(--line);
+    z-index: 38; transform: translateX(-100%); transition: transform 0.18s ease;
+  }
+  .shell-daily .sidepane.m-open { transform: translateX(0); }
+  .shell-daily .sidepane .brand { display: none; } /* the wordmark lives in the bar */
+  .shell-daily .side-foot { margin-top: auto; }
+  .shell-daily .m-close { display: flex; }
+  .shell-daily .m-scrim { display: block; }
+  .shell-daily .pane-tools .hh-switcher { display: none; } /* the pill is in the bar */
+  .shell:not(.shell-daily) { flex-direction: column; }
+  .shell:not(.shell-daily) .sidepane { width: 100%; height: auto; position: static; }
+  .shell:not(.shell-daily) .sidenav { flex-direction: row; flex-wrap: wrap; gap: 0.2rem; }
+  .shell:not(.shell-daily) .side-foot { margin-top: 0.4rem; }
+}
+/* x-show hides the scrim with the [hidden] attribute; keep that authoritative
+   over the media-block display once Alpine has booted. */
+.m-scrim[hidden] { display: none; }
 /* A page-head left with only its actions (the title moved to the pane
    header in D37) right-aligns them instead of straddling an empty left. */
 .page-head:has(> :only-child) { justify-content: flex-end; }
@@ -334,6 +382,118 @@ body.setup-page {
 .acct-inactive summary {
   cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 600;
   padding: 0.4rem 0;
+}
+/* D58: type filter chips under the strip. URL-driven (?type=), so the chips
+   are plain links; the active chip is flat-cream with the accent border. */
+.acct-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.4rem; }
+.acct-chip {
+  padding: 0.24rem 0.75rem; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.8rem; font-weight: 500; color: var(--muted); background: var(--card);
+}
+.acct-chip:hover { color: var(--ink); border-color: var(--muted); }
+.acct-chip.active { color: var(--accent); border-color: var(--accent); background: var(--sel); font-weight: 600; }
+/* D58: nav type tree - the Accounts entry expands into the 7 account types
+   only while a type filter is selected (URL state, no client JS). The
+   right-aligned badge carries the active top-level count per type; it is
+   a filled brown disc (the settled D58 type-row badge) with cream text. */
+.acct-nav-head { display: flex; align-items: center; justify-content: space-between; }
+.acct-nav-head .caret { font-size: 0.65em; color: var(--muted); }
+.sidenav .acct-type-row {
+  display: flex; align-items: center; gap: 0.4rem; padding-left: 1.5rem;
+  font-size: 0.9rem; font-weight: 500;
+}
+.sidenav .acct-type-row.active { background: var(--sel); border-left-color: var(--accent); color: var(--accent); }
+.acct-type-badge {
+  margin-left: auto; min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem;
+  box-sizing: border-box; border-radius: 50%; background: #8C5E3C; color: #FBF4E8;
+  font-size: 0.66rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+/* D58: card status row - the payment-due state under the balance. Amber
+   dot + text when due soon (credit cards only); grey otherwise. */
+.acct-status { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--muted); }
+.acct-status .dot { width: 6px; height: 6px; border-radius: 50%; background: #c9bfae; flex: none; }
+.acct-status.due { color: var(--amber); font-weight: 600; }
+.acct-status.due .dot { background: var(--amber); }
+/* D58: utilisation colour scale - green below 50%, amber 50-80%, red
+   above 80. */
+.acct-usage-bar span.u-low { background: var(--ok); }
+.acct-usage-bar span.u-mid { background: var(--amber); }
+.acct-usage-bar span.u-high { background: var(--danger); }
+/* D58: hover actions - a sibling overlay (never nested in the card link,
+   so keyboard/touch semantics stay intact), revealed on hover or focus. */
+.acct-item { position: relative; }
+.acct-actions {
+  position: absolute; top: 0.55rem; right: 0.55rem; display: flex; gap: 0.3rem;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s ease;
+}
+.acct-item:hover .acct-actions, .acct-item:focus-within .acct-actions { opacity: 1; pointer-events: auto; }
+.row-act {
+  font-size: 0.72rem; font-weight: 600; padding: 0.22rem 0.55rem; border-radius: 6px;
+  background: var(--card); border: 1px solid var(--line); color: var(--muted);
+  white-space: nowrap;
+}
+.row-act:hover { color: var(--accent); border-color: var(--accent); }
+form > .row-act { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+form > .row-act:hover { color: var(--accent); }
+/* D58: the in-page detail drawer - a right-hand panel (no reload: the card
+   click fetches the ADR-0011 fragment into .drawer-scroll). Same visual
+   language as the planned mobile drawer: white, hairline edge, soft scrim. */
+.acct-scrim {
+  position: fixed; inset: 0; background: rgba(17,24,39,0.15); z-index: 40;
+}
+.acct-scrim[x-cloak], .acct-scrim[hidden] { display: none; }
+.acct-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 92vw;
+  background: var(--card); border-left: 1px solid var(--line); z-index: 41;
+  transform: translateX(102%); transition: transform 0.2s ease;
+  display: flex; flex-direction: column;
+}
+.acct-drawer[x-cloak] { display: none; }
+.acct-drawer.open { transform: translateX(0); }
+.drawer-bar {
+  display: flex; align-items: center; justify-content: space-between; flex: none;
+  padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--line);
+}
+.drawer-bar-title { font-weight: 700; font-size: 0.95rem; }
+.drawer-x {
+  background: none; border: 0; font-size: 1.35rem; line-height: 1; color: var(--muted);
+  cursor: pointer; padding: 0.15rem 0.55rem; border-radius: 6px;
+}
+.drawer-x:hover { color: var(--accent); background: var(--bg); }
+.drawer-scroll { flex: 1; overflow-y: auto; padding: 1.1rem; }
+.drawer-body { display: flex; flex-direction: column; gap: 1.15rem; }
+.drawer-head { display: flex; gap: 0.7rem; align-items: flex-start; }
+.drawer-id { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.drawer-balance { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.drawer-balance.neg { color: var(--danger); }
+.drawer-balance-label {
+  font-size: 0.75rem; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.05em; font-weight: 700; margin: 0.1rem 0 0.6rem;
+}
+.drawer-sub-head {
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--muted); margin-bottom: 0.45rem;
+}
+.drawer-kv { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; padding: 0.28rem 0; }
+.drawer-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.drawer-table td { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--line); }
+.drawer-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.drawer-table tr.self td { background: var(--sel); }
+.drawer-table tr.total td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--line); }
+.role-tag {
+  font-size: 0.68rem; font-weight: 600; padding: 0.08rem 0.45rem; border-radius: 999px;
+  background: var(--bg); color: var(--muted);
+}
+.drawer-access { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.drawer-access li { padding: 0.32rem 0; border-bottom: 1px solid var(--line); }
+.drawer-access li:last-child { border-bottom: 0; }
+.drawer-actions {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .acct-drawer { width: 100%; max-width: 100%; }
 }
 .acct-inactive .acct-grid { margin-top: 0.5rem; }
 .acct-card.muted-card { opacity: 0.65; }
