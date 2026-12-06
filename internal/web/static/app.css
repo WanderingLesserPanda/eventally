@@ -1162,11 +1162,16 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
 .container-bleed .cat-body { flex: 1 1 auto; }
 /* D60 (2026-12-05, fb item 3): cap the Categories body at the window height so
    the two panes scroll internally instead of the whole page scrolling. The
-   232px offset is the fixed chrome around the body: the pane header + toolbar
+   offset is the fixed chrome around the body: the pane header + toolbar
    above (measured 164px) and the card's bottom padding + version footer below
    (measured ~68px). With the body capped, .cat-pane and the sub-table wrap
-   (both height-bounded now) scroll in place. */
-.container-bleed .cat-body { max-height: calc(100vh - 232px); }
+   (both height-bounded now) scroll in place.
+   D60c (2026-12-06): the chrome measures ~232.6px (fractional font metrics),
+   so the old 232px estimate left the page a sub-pixel too tall and
+   classic-scrollbar browsers showed a document scrollbar with nothing to
+   scroll. The offset is rounded up to 233px; the page-scoped guard below
+   guarantees no residual excess can grow a scroll range. */
+.container-bleed .cat-body { max-height: calc(100vh - 233px); }
 .mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
 /* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
    left) + Archive (danger-filled, right) per the board; the body carries the
@@ -1192,4 +1197,15 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
   .container-bleed .cats { flex: 0 1 auto; }
   .container-bleed .cat-body { flex: 0 1 auto; max-height: none; }
   .cat-subtable-wrap { max-height: none; }
+}
+/* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
+   document overflow (chrome = 232.6px vs the 232px estimate), and classic-
+   scrollbar browsers turn any overflow into a visible page scrollbar even
+   though there is nothing to scroll. Wide layout only: the Categories page
+   can never present a document scrollbar - any residual sub-pixel excess is
+   clipped (the footer's outer bottom padding, invisible) instead of growing
+   a scroll range. Narrow mode (<=760px) is content-driven and page-scrolls by
+   design (D63), so it is excluded. */
+@media (min-width: 761px) {
+  body:has(main.container-bleed) { overflow: hidden; }
 }

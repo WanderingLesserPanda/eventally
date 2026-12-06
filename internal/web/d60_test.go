@@ -40,9 +40,11 @@ func TestD60InternalScroll(t *testing.T) {
 	}
 
 	// (3) The Categories body is capped at the window height so the panes have
-	// real headroom to scroll inside instead of the page scrolling.
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 232px)") {
-		t.Errorf("D60: .container-bleed .cat-body missing the window-height cap")
+	// real headroom to scroll inside instead of the page scrolling. D60c: the
+	// offset rounds the measured chrome (232.6px) up to 233px so the page can
+	// never overflow by a sub-pixel (see TestD60c).
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 233px)") {
+		t.Errorf("D60/D60c: .container-bleed .cat-body missing the window-height cap")
 	}
 }
 
@@ -219,6 +221,27 @@ func TestD61StickyHeader(t *testing.T) {
 	}
 	if !hasRule(css, ".cat-subtable th", "z-index: 2") {
 		t.Errorf("D61: .cat-subtable th missing z-index: 2 (lift above the scrolling rows)")
+	}
+}
+
+// D60c shape pin (2026-12-06, fb): the capped Categories page still showed a
+// spurious document scrollbar (1px overflow: the fixed chrome measures
+// 232.6px, the old estimate was 232px). The cap now rounds the chrome up to
+// 233px, and a wide-only page-scoped guard guarantees the Categories page can
+// never present a document scrollbar - classic-scrollbar browsers otherwise
+// turn any overflow, however small, into a visible page scrollbar. Narrow
+// mode (<=760px) must keep page-scrolling (D63), so the guard is wide-only.
+func TestD60cNoPageScrollbar(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 233px)") {
+		t.Errorf("D60c: .container-bleed .cat-body missing the 233px round-up cap")
+	}
+	if !strings.Contains(css, "@media (min-width: 761px)") {
+		t.Errorf("D60c: missing the wide-only media block")
+	}
+	if !hasRule(css, "body:has(main.container-bleed)", "overflow: hidden") {
+		t.Errorf("D60c: missing the page-scoped no-document-scrollbar guard (body:has(main.container-bleed) overflow hidden)")
 	}
 }
 
