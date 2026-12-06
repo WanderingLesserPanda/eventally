@@ -245,6 +245,40 @@ func TestD60cNoPageScrollbar(t *testing.T) {
 	}
 }
 
+// D62a shape pin (2026-12-06, fb): under border-collapse: separate (D62) the
+// table's frame border-bottom no longer merges with the last row's
+// border-bottom (the global th,td rule) - the two 1px rules stacked into a
+// visibly thicker (2px) bottom edge. The frame keeps only the left/right
+// edges; the top edge sits on the th (D62) and the bottom edge on the last
+// row's border-bottom, so every edge is exactly 1px.
+func TestD62aSubtableBottomBorder(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	if hasRule(css, ".cat-subtable", "border: 1px solid var(--line)") {
+		t.Errorf("D62a: .cat-subtable still has a full frame border (its border-bottom stacks with the last row's border-bottom)")
+	}
+	if !hasRule(css, ".cat-subtable", "border-left: 1px solid var(--line)") {
+		t.Errorf("D62a: .cat-subtable missing the left frame edge")
+	}
+	if !hasRule(css, ".cat-subtable", "border-right: 1px solid var(--line)") {
+		t.Errorf("D62a: .cat-subtable missing the right frame edge")
+	}
+	if !hasRule(css, ".cat-subtable", "border-collapse: separate") {
+		t.Errorf("D62a: .cat-subtable missing border-collapse: separate")
+	}
+}
+
+// D60d shape pin (2026-12-06, fb): the empty-state paragraph inside the left
+// pane must stay LTR - the pane's direction: rtl (D60's left-side scrollbar
+// trick) leaked into it: the text rendered right-aligned and the trailing
+// period of "No {class} categories yet." wrapped to the FRONT of the line.
+func TestD60dEmptyStateLTR(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+	if !hasRule(css, ".cat-pane .cat-empty", "direction: ltr") {
+		t.Errorf("D60d: .cat-pane .cat-empty missing direction: ltr (empty state must not inherit the pane's rtl)")
+	}
+}
+
 // D62 shape pin (2026-12-06, fb item 1): the login page is always rendered
 // bare (the form + version footer only), even when a session already exists -
 // the layout's chrome guard excludes /login so a failed sign-in does not reload

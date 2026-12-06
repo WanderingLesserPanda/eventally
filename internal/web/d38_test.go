@@ -175,10 +175,15 @@ func TestD38Shape(t *testing.T) {
 		t.Errorf("fb3: .cat-div-v missing the seamless top junction margin")
 	}
 	// The subcategory table carries its outer border (D62: border-collapse
-	// separate, so the top edge moved onto the th; the left/right/bottom frame
-	// stays on the table).
-	if !hasRule(css, ".cat-subtable", "border: 1px solid var(--line)") {
-		t.Errorf("fb3: .cat-subtable missing its outer border")
+	// separate, so the top edge moved onto the th; D62a: the frame keeps only
+	// the left/right edges - a frame border-bottom stacked with the last
+	// row's border-bottom into a 2px edge, so the bottom edge sits on the
+	// rows).
+	if !hasRule(css, ".cat-subtable", "border-left: 1px solid var(--line)") {
+		t.Errorf("fb3: .cat-subtable missing its left outer border")
+	}
+	if !hasRule(css, ".cat-subtable", "border-right: 1px solid var(--line)") {
+		t.Errorf("fb3: .cat-subtable missing its right outer border")
 	}
 
 	// Item 1: the bleed container drops the centered max-width.

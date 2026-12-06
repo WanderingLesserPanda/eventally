@@ -749,6 +749,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-row.selected .cat-count { color: color-mix(in srgb, var(--accent) 70%, transparent); }
 .cat-row.archived { opacity: 0.55; }
 .cat-empty { color: var(--muted); padding: 0.6rem 0.2rem; }
+/* D60d (2026-12-06, fb): the pane's direction: rtl (D60's left-side
+   scrollbar trick) leaked into the empty-state paragraph - a direct child
+   that is not .cat-list: the text rendered right-aligned and the trailing
+   period of "No {class} categories yet." wrapped to the FRONT of the line.
+   Restore LTR here, exactly as .cat-list already does. */
+.cat-pane .cat-empty { direction: ltr; }
 .cat-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .cat-detail-title .cat-detail-name { font-weight: 700; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -767,8 +773,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    lines vanished), and it also stops the row separators from sub-pixel
    smearing ("slightly crooked" on scroll). The table keeps its left/right/
    bottom frame; the top edge moves onto the th (border-top below) so it
-   survives the sticky scroll. */
-.cat-subtable { table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-top: none; }
+   survives the sticky scroll.
+   D62a (2026-12-06, fb): under separate the table's frame border-bottom no
+   longer merges with the last row's border-bottom (the global th,td rule) -
+   the two 1px rules stacked into a visibly thicker (2px) bottom edge. The
+   frame keeps only the left/right edges; the top edge sits on the th and the
+   bottom edge on the last row's border-bottom, so every edge is exactly 1px. */
+.cat-subtable { table-layout: fixed; border-collapse: separate; border-spacing: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 /* D50: at narrow widths the table can no longer fit the pane. Instead of
    letting cells overflow into each other it keeps its content width and
    scrolls horizontally INSIDE the right card (the wrapper owns the scroll,
