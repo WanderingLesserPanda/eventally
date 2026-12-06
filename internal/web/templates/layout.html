@@ -917,6 +917,24 @@ document.addEventListener('alpine:init', () => {
 </script>
 </head>
 <body{{if eq .Path "/setup"}} class="setup-page"{{end}}>
+<script>
+// D63 (2026-12-06, fb A, Chrome): expose the width the engine reserves for a
+// classic scrollbar gutter as --sbw on :root. Measured from a probe box with
+// scrollbar-gutter: stable - 0 in overlay-scrollbar browsers that ignore the
+// property (Camoufox / Firefox fork, macOS), ~15px in Chrome/Chromium (where
+// stable always reserves the classic width, overlay or not). The Categories
+// edge gutters subtract it (calc() paddings in app.css) so the rows / table
+// keep their width under BOTH scrollbar models. Runs synchronously at body
+// open, before first paint.
+(function () {
+  var p = document.createElement('div');
+  p.style.cssText = 'position:absolute;top:-9999px;left:-9999px;visibility:hidden;overflow:scroll;width:100px;height:100px;scrollbar-gutter:stable;';
+  document.body.appendChild(p);
+  var w = 100 - p.clientWidth;
+  p.remove();
+  document.documentElement.style.setProperty('--sbw', w + 'px');
+})();
+</script>
 {{if and .Session (ne .Path "/login")}}
 <!-- D62 (2026-12-06, fb item 1): the login page is always rendered bare (the
      form + version footer only), even when a session already exists - a failed

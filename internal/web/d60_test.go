@@ -16,9 +16,12 @@ func TestD60InternalScroll(t *testing.T) {
 
 	// (1) The parent pane scrolls internally; direction rtl puts its scrollbar
 	// on the LEFT edge, and the inner list is set back to ltr so each row still
-	// reads grip - name - count left to right.
-	if !hasRule(css, ".cat-pane", "overflow-y: auto") {
-		t.Errorf("D60: .cat-pane missing overflow-y: auto (internal scroll)")
+	// reads grip - name - count left to right. D63: overflow is now
+	// "hidden auto" - vertical scroll kept, horizontal clipped (rows never
+	// overflow: the name ellipsizes) so scrollbar-gutter: stable does not
+	// reserve a bottom gutter.
+	if !hasRule(css, ".cat-pane", "overflow: hidden auto") {
+		t.Errorf("D60/D63: .cat-pane missing overflow: hidden auto (internal vertical scroll, no bottom gutter)")
 	}
 	if !hasRule(css, ".cat-pane", "direction: rtl") {
 		t.Errorf("D60: .cat-pane missing direction: rtl (left-side scrollbar)")
@@ -92,12 +95,17 @@ func TestD62EdgeGutters(t *testing.T) {
 
 	// (2) The left pane extends OUT: a negative left margin into the card's left
 	// padding plus padding on both sides (rows keep width; right edge reaches
-	// the divider so the tint bridge is not clipped).
+	// the divider so the tint bridge is not clipped). D63: the scrollbar-side
+	// (left) padding is reduced by the measured classic scrollbar width
+	// (--sbw) so the row width survives Chrome's width-consuming scrollbars.
 	if !hasRule(css, ".cat-pane", "margin-left: calc(-1 * var(--scroll-gutter))") {
 		t.Errorf("D62: .cat-pane missing the negative left margin (extend into the card's left padding)")
 	}
-	if !hasRule(css, ".cat-pane", "padding: 0 var(--scroll-gutter)") {
-		t.Errorf("D62: .cat-pane missing the edge padding (rows keep their width)")
+	if !hasRule(css, ".cat-pane", "padding-left: calc(var(--scroll-gutter) - var(--sbw))") {
+		t.Errorf("D63: .cat-pane missing the classic-scrollbar-compensated left padding")
+	}
+	if !hasRule(css, ".cat-pane", "padding-right: var(--scroll-gutter)") {
+		t.Errorf("D62: .cat-pane missing the right edge padding (right edge reaches the divider)")
 	}
 
 	// (3) The inner list no longer has an inner left gutter (D60b's shrink).
@@ -116,8 +124,8 @@ func TestD62EdgeGutters(t *testing.T) {
 	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter))") {
 		t.Errorf("D62: .cat-subtable-wrap missing the negative right margin (extend into the card's right padding)")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "padding-right: var(--scroll-gutter)") {
-		t.Errorf("D62: .cat-subtable-wrap missing the right padding (table keeps its right edge)")
+	if !hasRule(css, ".cat-subtable-wrap", "padding-right: calc(var(--scroll-gutter) - var(--sbw))") {
+		t.Errorf("D63: .cat-subtable-wrap missing the classic-scrollbar-compensated right padding (table keeps its right edge)")
 	}
 
 	// (6) The focus outline is keyboard-only (:focus-visible), not on click.
@@ -136,6 +144,64 @@ func TestD62EdgeGutters(t *testing.T) {
 	}
 	if !hasRule(css, ".cat-subtable th", "border-top: 1px solid var(--line)") {
 		t.Errorf("D62: .cat-subtable th missing border-top (the header's top line must survive the sticky scroll)")
+	}
+}
+
+// D63 shape pins (2026-12-06, fb A + C):
+//  (A) classic (width-consuming) scrollbars must not shrink the Categories
+//      content: --sbw (measured by the <body> script in layout.html) is
+//      subtracted from the scrollbar-side gutter padding, and
+//      scrollbar-gutter: stable reserves the classic width from the start
+//      (a no-op for overlay scrollbars, so the D62 geometry is unchanged
+//      there).
+//  (C) at narrow widths the layout reverts to the pre-D60 stacked behaviour
+//      (content-driven heights, the page scrolls) so the parent list can
+//      never collapse away.
+func TestD63ClassicScrollbars(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+	html := shapeRead(t, "templates/layout.html")
+
+	if !strings.Contains(css, "--sbw: 0px") {
+		t.Errorf("D63: :root missing the --sbw default (0px = overlay scrollbars)")
+	}
+	if !hasRule(css, ".cat-pane", "overflow: hidden auto") {
+		t.Errorf("D63: .cat-pane should be overflow: hidden auto (rows never overflow horizontally; no bottom gutter)")
+	}
+	if !hasRule(css, ".cat-pane", "scrollbar-gutter: stable") {
+		t.Errorf("D63: .cat-pane missing scrollbar-gutter: stable (reserve the classic width from the start)")
+	}
+	if !hasRule(css, ".cat-subtable-wrap", "scrollbar-gutter: stable") {
+		t.Errorf("D63: .cat-subtable-wrap missing scrollbar-gutter: stable")
+	}
+	// The <body> script measures the stable-gutter reservation into --sbw.
+	if !strings.Contains(html, "setProperty('--sbw'") {
+		t.Errorf("D63: layout.html missing the --sbw scrollbar-width probe")
+	}
+	if !strings.Contains(html, "100 - p.clientWidth") {
+		t.Errorf("D63: layout.html missing the stable-gutter reservation measurement")
+	}
+	if !strings.Contains(html, "overflow:scroll;width:100px;height:100px;scrollbar-gutter:stable") {
+		t.Errorf("D63: layout.html missing the stable-gutter probe box")
+	}
+}
+
+func TestD63NarrowStack(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	// The narrow-mode block restores the pre-D60 stacked layout: the
+	// viewport-fill chain stops stretching, the body loses its height cap and
+	// the table loses its vertical cap - every pane is content-driven and the
+	// page scrolls (the parent list can never collapse to nothing).
+	for _, sel := range []string{"main.container-bleed", ".container-bleed .cats", ".container-bleed .cat-body"} {
+		if !hasRule(css, sel, "flex: 0 1 auto") {
+			t.Errorf("D63: %s missing flex: 0 1 auto in the narrow block (stop stretching to the viewport)", sel)
+		}
+	}
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: none") {
+		t.Errorf("D63: .container-bleed .cat-body missing max-height: none in the narrow block")
+	}
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: none") {
+		t.Errorf("D63: .cat-subtable-wrap missing max-height: none in the narrow block")
 	}
 }
 
