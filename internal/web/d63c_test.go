@@ -91,17 +91,40 @@ func TestD63cLabelInkCentred(t *testing.T) {
 	}
 }
 
-func TestD63cScrollFadeCoversGutter(t *testing.T) {
+func TestD63cScrollFadeAndStrip(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// Round-3 re-report: the wrap's gutter (restored by D63c) pushes the
-	// VISIBLE clip edge 1.2rem past the frame's edge, so the fade - which is
-	// pinned to the frame - no longer covered the cut. On browsers without a
-	// classic scrollbar a crisp fragment ("Ar" of "Archive") sat in the dead
-	// strip. The fade now reaches across the strip (right: -gutter, gutter
-	// wider); with a classic scrollbar the strip is covered by the bar and
-	// the extended part is invisible.
-	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "right: calc(-1 * var(--scroll-gutter)); width: calc(2.5rem + var(--scroll-gutter))") {
-		t.Errorf("D63c: the sub-table scroll fade must extend across the wrap's gutter strip (a crisp text fragment shows in the dead strip otherwise)")
+	// Round-3 re-report (1): the wrap's gutter (restored by D63c) pushes the
+	// VISIBLE clip edge 1.2rem past the frame's edge, so the table's band
+	// (header + row backgrounds) bled into the dead strip.
+	// Round-3 re-report (2): extending the GRADIENT across the strip ate the
+	// approved D63b "spacing" (clean white band between the fade and the card
+	// border).
+	// Round-3 re-report (3): a single ::after with a solid card-colour tail
+	// failed in the HEADER row - the sticky header (z-index 2, D61) paints
+	// over the tail (z auto), so its --band background showed through and the
+	// spacing vanished again. The strip is now TWO pseudo-elements:
+	//   ::before = the 2.5rem fade at the content edge (right: 0), at the
+	//     frame's natural stacking (z auto, BELOW the sticky header), so the
+	//     header band stays solid to the content edge - the D63b look.
+	//   ::after = a solid card-colour strip across the gutter (z-index 3,
+	//     ABOVE the sticky header). Its right edge stops at the scroll port's
+	//     right edge (gutter - sbw past the content edge), so a classic
+	//     vertical scrollbar - when present - stays visible to its right;
+	//     with overlay scrollbars (sbw 0) it runs the full 1.2rem to the card
+	//     border, restoring the D63b spacing band pixel-for-pixel.
+	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::before", "right: 0; width: 2.5rem; background: linear-gradient(to right, transparent, var(--card))") {
+		t.Errorf("D63c: the scroll fade must be a ::before at the content edge (2.5rem, transparent to card colour) so the sticky header stays solid over it (D63b look)")
+	}
+	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "right: calc(var(--sbw) - var(--scroll-gutter)); width: calc(var(--scroll-gutter) - var(--sbw)); background: var(--card)") {
+		t.Errorf("D63c: the solid gutter strip must span exactly the gutter minus the scrollbar width and be solid card colour (it hides the band bleed; a crisp text fragment shows otherwise)")
+	}
+	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "z-index: 3") {
+		t.Errorf("D63c: the gutter strip needs z-index 3 (above the sticky header's z 2) - at z auto the header band paints over it and the spacing disappears")
+	}
+	// The old single-pseudo design must be gone (its solid tail lost to the
+	// sticky header's stacking).
+	if strings.Contains(css, "right: calc(-1 * var(--scroll-gutter)); width: calc(2.5rem + var(--scroll-gutter))") {
+		t.Errorf("D63c: the single ::after extended fade is back - its solid tail is painted over by the sticky header (z 2)")
 	}
 }
