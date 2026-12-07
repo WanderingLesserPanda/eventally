@@ -30,11 +30,19 @@ func TestD63aNarrowCaps(t *testing.T) {
 func TestD63aSubtableRightEdge(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// Item 6: on mobile the table must not bleed into the card's right
-	// padding - its right edge aligns with the "Edit Category" link at the
-	// detail pane's content edge, not the window edge.
-	if !hasRule(css, ".cat-subtable-wrap", "margin-right: 0; padding-right: 0; scrollbar-gutter: auto") {
-		t.Errorf("D63a: .cat-subtable-wrap missing the mobile right-edge inset (margin-right/padding-right 0, scrollbar-gutter auto)")
+	// Item 6: on mobile the TABLE's right edge (and its scroll fade) aligns
+	// with the "Edit Category" link at the detail pane's content edge.
+	// D63c (2026-12-07, fb) superseded the original zero-bleed shape: the
+	// D62 gutter bleed is back on the WRAP's box (its white-on-white edge
+	// lands on the card's border), so the vertical scrollbar keeps its own
+	// strip in the card's right padding and no longer overlaps the reorder
+	// grip. The table's edge itself never moves - it stays at the content
+	// edge in both shapes - so the alignment the item asked for holds.
+	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable") {
+		t.Errorf("D63a/D63c: .cat-subtable-wrap missing the D62 gutter rule (right bleed + reserved scrollbar strip, now applying at all widths)")
+	}
+	if strings.Contains(css, "margin-right: 0; padding-right: 0; scrollbar-gutter: auto") {
+		t.Errorf("D63c: the D63a zero-bleed narrow override is back - it strips the scrollbar's strip and the scrollbar overlaps the reorder grip")
 	}
 }
 

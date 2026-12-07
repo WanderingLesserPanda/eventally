@@ -859,6 +859,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-toolbar-actions .btn-primary { padding: 0.45rem 0.85rem; font-size: 0.9rem; }
 .cat-toolbar-actions > * { flex: 0 0 auto; white-space: nowrap; }
 .cat-tab { padding: 0.45rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+/* D63c (2026-12-07, fb): the font's font-box (ascent 14 / descent 4 at
+   14.4px) is top-heavy, so in a plain line box the visible glyph ink sits
+   ~1px below the tab / button box centre. A small positional nudge on the
+   label span re-centers it; the D63b box heights are unchanged. */
+.cat-tab > span, .cat-toolbar-actions .btn-primary > span { position: relative; top: -1px; }
 .cat-tab:hover { color: var(--accent); }
 .cat-tab.active { background: var(--band); color: var(--accent); }
 .cat-body { display: flex; align-items: stretch; }
@@ -1462,10 +1467,27 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      right edge == the card's content edge. The LEFT gutter (scrollbar strip)
      is untouched. */
   .cat-subtable-wrap { max-height: 17.9rem; }
-  /* D63a item 6: no right bleed on mobile - the table's right edge (incl. its
-     scroll fade) stops at the detail pane's content edge, aligned with the
-     "Edit Category" link, instead of running to the window edge. */
-  .cat-subtable-wrap { margin-right: 0; padding-right: 0; scrollbar-gutter: auto; }
+  /* D63c (2026-12-07, fb): restore the D62 right gutter on mobile. The
+     D63a zero-bleed rule removed the scrollbar's strip, so classic-scroll-
+     bar browsers drew the vertical scrollbar inside the content box, over
+     the reorder grip. With the gutter back, the scrollbar takes its own
+     strip in the card's right padding (the card's 1.2rem padding == the
+     1.2rem gutter, so the wrap lands exactly on the card's border - no
+     poking past it, D63a's window-edge concern stays fixed). This mirrors
+     the parent list's left strip (D62). The table's right edge (and the
+     scroll fade, which sits on the frame, not the wrap) stays at the
+     detail content edge, still aligned with "Edit Category" - D63a item 6
+     is preserved; the bleed is on the wrap's box, not the table. */
+  .cat-subtable-wrap { margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable; }
+  /* D63c (2026-12-07, fb): the op row (Edit + Archive + grip, nowrap,
+     ~110px) did not fit the 25% op column (100.3px of content at the
+     480px min table width) - it overflowed and pinned flush to the cell's
+     right border, so the grip sat ~1px from the table edge (and, once the
+     scrollbar strip was restored, ~1px from the scrollbar). Rebalance so
+     the op column carries its row (content 124.8px); the name ellipsizes,
+     the budget column is untouched. */
+  .cat-subtable .col-name { width: 40%; }
+  .cat-subtable .col-op { width: 30%; }
 }
 /* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
    document overflow (chrome = 232.6px vs the 232px estimate), and classic-

@@ -9,12 +9,12 @@
   <div class="cat-toolbar">
     <div class="cat-tabs" role="tablist">
       {{range .Classes}}
-      <a class="cat-tab{{if eq . $.Class}} active{{end}}" data-class="{{.}}" role="tab" @click.prevent="switchClass('{{.}}')">{{classLabel .}}</a>
+      <a class="cat-tab{{if eq . $.Class}} active{{end}}" data-class="{{.}}" role="tab" @click.prevent="switchClass('{{.}}')"><span>{{classLabel .}}</span></a>
       {{end}}
     </div>
     <div class="cat-toolbar-actions">
       <button type="button" class="btn" x-show="sortDirty()" x-cloak @click="saveSort()">Save Sort</button>
-      <a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)">＋ Add Category</a>
+      <a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)"><span>＋ Add Category</span></a>
     </div>
   </div>
 
