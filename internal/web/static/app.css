@@ -1213,6 +1213,17 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    is actually shown. */
 .cat-count:hover .cat-count-tip { margin-top: 9px; padding: 4px 8px; font-size: 0.69rem; line-height: 1.25; opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.15s ease, transform 0.15s ease; }
 .cat-count-tip::before { content: ""; position: absolute; bottom: 100%; right: 18px; border: 4px solid transparent; border-bottom-color: var(--tip); }
+/* D63d (2026-12-07, fb Y:23115 A/B/C): the tooltip is anchored BELOW the
+   count cell (top: 100%), so for a row near the pane's bottom scroll edge
+   the box runs past the pane and is clipped by its overflow - the last row
+   in desktop (A: fully clipped, C: top sliver only) and mobile (B: top
+   sliver) views. The catsPage mouseover handler (layout.html) measures the
+   rendered box while :hover is active and adds .tip-flip when the space
+   below the cell is insufficient; these rules - same specificity as the
+   :hover rule but later in the sheet - re-anchor the SAME box above the
+   cell and turn the caret to point down. */
+.cat-count.tip-flip .cat-count-tip { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 9px; }
+.cat-count.tip-flip .cat-count-tip::before { bottom: auto; top: 100%; border-bottom-color: transparent; border-top-color: var(--tip); }
 /* D53b (2026-12-02, fb screenshot at X:3674): the top card's right edge
    lands on the vertical divider like the D38 row highlight. liftDrag widens
    the card box by the 1.2rem gutter; this matching right padding keeps the

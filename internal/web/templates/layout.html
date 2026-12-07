@@ -437,6 +437,32 @@ document.addEventListener('alpine:init', () => {
       if (sel) this.selected = sel.dataset.id;
       this.topClean = this.leftIDs();
       this.subClean = this.subIDs();
+      // D63d (2026-12-07, fb Y:23115 A/B/C): the count tooltip opens BELOW the
+      // count cell; near the pane's bottom scroll edge the box runs past the
+      // pane's clip and gets cut off. On mouseover the rendered box is
+      // measured WHILE :hover is active (its layout metrics apply before the
+      // 150ms opacity ramp starts) and .tip-flip is added when the space
+      // below the cell is insufficient - the .cat-count.tip-flip CSS rules
+      // re-anchor the same box above the cell (caret down). Delegated on
+      // #cat-pane so rows swapped in by class-tab fetches get the behaviour
+      // without re-binding; the class is dropped on mouseout so it can never
+      // go stale.
+      const pane = document.getElementById('cat-pane');
+      pane.addEventListener('mouseover', (e) => {
+        const c = e.target.closest('.cat-count');
+        if (!c) return;
+        const tip = c.querySelector('.cat-count-tip');
+        if (!tip) return;
+        const cs = getComputedStyle(tip);
+        const needed = parseFloat(cs.marginTop) + tip.offsetHeight;
+        const below = pane.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom;
+        c.classList.toggle('tip-flip', below < needed);
+      });
+      pane.addEventListener('mouseout', (e) => {
+        const c = e.target.closest('.cat-count');
+        if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+        c.classList.remove('tip-flip');
+      });
     },
     pane() { return document.getElementById('cat-pane'); },
     detail() { return document.getElementById('cat-detail'); },
