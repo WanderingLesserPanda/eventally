@@ -113,18 +113,21 @@ func TestD38Shape(t *testing.T) {
 	if !strings.Contains(layout, "matchMedia('(max-width: 760px)')") {
 		t.Errorf("D53b: layout.html missing the stacked-layout check for the card extension")
 	}
-	// D35a: the sub-table slot outline wraps the WHOLE row - per-cell inset
-	// shadows (top + bottom on every cell, left on first, right on last).
-	// The D35 first-cell-only outline left a line at the name/budget
-	// boundary and must not come back.
-	if !hasRule(css, ".cat-subtable tr.drag-slot td", "box-shadow: inset 0 1.5px 0 0 var(--line), inset 0 -1.5px 0 0 var(--line)") {
-		t.Errorf("D35a: slot td missing the full-row top + bottom edges")
+	// D35a: the sub-table slot must read as the WHOLE row lifted - not just a
+	// line at the name/budget boundary (the D35 first-cell-only outline must
+	// not come back). D63e: the per-cell inset shadows are REMOVED - each
+	// stacked on the border line already at that edge (1.5px + 1px read
+	// "much thicker" than the normal separators). The slot keeps only its
+	// identification: transparent background + dimmed name cell; the
+	// rectangle is already enclosed by the existing 1px lines.
+	if hasRule(css, ".cat-subtable tr.drag-slot td", "box-shadow") {
+		t.Errorf("D63e: the slot td must carry no box-shadow (the inset lines stacked on the existing 1px borders and read thicker than the rows)")
 	}
-	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "inset 1.5px 0 0 0 var(--line)") {
-		t.Errorf("D35a: slot first td missing the left edge")
+	if !hasRule(css, ".cat-subtable tr.drag-slot td", "background: transparent") {
+		t.Errorf("D35a: the slot td lost its transparent background")
 	}
-	if !hasRule(css, ".cat-subtable tr.drag-slot td:last-child", "inset -1.5px 0 0 0 var(--line)") {
-		t.Errorf("D35a: slot last td missing the right edge")
+	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "opacity: 0.5") {
+		t.Errorf("D35a: the slot first td lost the name dimming")
 	}
 	if hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "inset 0 0 0 1.5px var(--line)") {
 		t.Errorf("D35a: the first-cell-only outline must stay removed")

@@ -508,10 +508,36 @@ func (a *App) handleCategoryCreate(w http.ResponseWriter, r *http.Request) {
 	if f.HasBudget {
 		budget = f.Budget
 	}
+	// D63e (2026-12-08): new categories append at the END of their level's
+	// list. The display orders by (sort_order, name) and the create used to
+	// leave sort_order at the column default 0, so a fresh row slotted into
+	// its alphabetical position among the other zero-order rows (user:
+	// adding "Test 2" landed between "Test 1" and "Test 3", not on the last
+	// row). max+1 at the level - class-scoped for top-level (reorders
+	// renumber per class, so the max must be too), parent-scoped for subs -
+	// is greater than every existing order and lands the row last.
+	var sortOrder int
+	{
+		var q string
+		var args []any
+		if f.ParentID > 0 {
+			q = `SELECT COALESCE(MAX(sort_order), -1) + 1 FROM category
+				WHERE household_id = $1 AND parent_id = $2`
+			args = []any{hh, f.ParentID}
+		} else {
+			q = `SELECT COALESCE(MAX(sort_order), -1) + 1 FROM category
+				WHERE household_id = $1 AND transaction_class = $2 AND parent_id IS NULL`
+			args = []any{hh, f.Class}
+		}
+		if err := a.Pool.QueryRow(r.Context(), q, args...).Scan(&sortOrder); err != nil {
+			http.Error(w, "create category: "+err.Error(), 500)
+			return
+		}
+	}
 	_, err := a.Pool.Exec(r.Context(),
-		`INSERT INTO category (household_id, name, parent_id, transaction_class, budget_per_month, is_budgetable, icon, budget_mode, colour)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		hh, f.Name, parentID, f.Class, budget, f.Budgetable, iconOrNil(f.Icon), f.BudgetMode, f.Colour)
+		`INSERT INTO category (household_id, name, parent_id, transaction_class, budget_per_month, is_budgetable, icon, budget_mode, colour, sort_order)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		hh, f.Name, parentID, f.Class, budget, f.Budgetable, iconOrNil(f.Icon), f.BudgetMode, f.Colour, sortOrder)
 	if err != nil {
 		if isUniqueViolation(err) {
 			f.Err = "A category with this name already exists."
