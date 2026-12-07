@@ -90,3 +90,18 @@ func TestD63cLabelInkCentred(t *testing.T) {
 		t.Errorf("D63c: the Add Category label must be wrapped in a span (ink nudge target)")
 	}
 }
+
+func TestD63cScrollFadeCoversGutter(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	// Round-3 re-report: the wrap's gutter (restored by D63c) pushes the
+	// VISIBLE clip edge 1.2rem past the frame's edge, so the fade - which is
+	// pinned to the frame - no longer covered the cut. On browsers without a
+	// classic scrollbar a crisp fragment ("Ar" of "Archive") sat in the dead
+	// strip. The fade now reaches across the strip (right: -gutter, gutter
+	// wider); with a classic scrollbar the strip is covered by the bar and
+	// the extended part is invisible.
+	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "right: calc(-1 * var(--scroll-gutter)); width: calc(2.5rem + var(--scroll-gutter))") {
+		t.Errorf("D63c: the sub-table scroll fade must extend across the wrap's gutter strip (a crisp text fragment shows in the dead strip otherwise)")
+	}
+}
