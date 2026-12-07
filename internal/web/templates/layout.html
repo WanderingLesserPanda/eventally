@@ -1015,7 +1015,6 @@ document.addEventListener('alpine:init', () => {
   </header>
   <div class="m-scrim" x-cloak x-show="navOpen" @click="navOpen = false"></div>
   <aside class="sidepane" :class="{ 'm-open': navOpen }">
-    <button type="button" class="m-close" @click="navOpen = false" aria-label="Close menu"><i class="la la-times" aria-hidden="true"></i></button>
     {{if eq .Layout "settings"}}
     <a class="brand" href="/">Eventally</a>
     {{else}}

@@ -187,13 +187,16 @@ func TestD63ClassicScrollbars(t *testing.T) {
 	}
 }
 
+// TestD63NarrowStack pins the narrow-mode block. D63 made the page
+// content-driven (no viewport stretch, body/table caps off); D63a
+// (2026-12-07, user-approved) supersedes the uncapped lists: the parent list
+// and the sub-table get row-count caps (5 / 6) and scroll internally, so the
+// page only grows when the content genuinely exceeds the viewport.
 func TestD63NarrowStack(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
 	// The narrow-mode block restores the pre-D60 stacked layout: the
-	// viewport-fill chain stops stretching, the body loses its height cap and
-	// the table loses its vertical cap - every pane is content-driven and the
-	// page scrolls (the parent list can never collapse to nothing).
+	// viewport-fill chain stops stretching and the body loses its height cap.
 	for _, sel := range []string{"main.container-bleed", ".container-bleed .cats", ".container-bleed .cat-body"} {
 		if !hasRule(css, sel, "flex: 0 1 auto") {
 			t.Errorf("D63: %s missing flex: 0 1 auto in the narrow block (stop stretching to the viewport)", sel)
@@ -202,8 +205,10 @@ func TestD63NarrowStack(t *testing.T) {
 	if !hasRule(css, ".container-bleed .cat-body", "max-height: none") {
 		t.Errorf("D63: .container-bleed .cat-body missing max-height: none in the narrow block")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "max-height: none") {
-		t.Errorf("D63: .cat-subtable-wrap missing max-height: none in the narrow block")
+	// D63a item 5: the D63 uncapped table is superseded - the sub-table now
+	// caps at ~6 rows (17.9rem) and scrolls internally.
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: 17.9rem") {
+		t.Errorf("D63a: .cat-subtable-wrap missing the 17.9rem narrow cap (D63 max-height:none superseded)")
 	}
 }
 

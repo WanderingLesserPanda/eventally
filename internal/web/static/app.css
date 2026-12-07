@@ -107,13 +107,9 @@ a { color: var(--accent); text-decoration: none; }
   display: none; position: fixed; top: 44px; left: 0; right: 0; bottom: 0;
   background: rgba(17, 24, 39, 0.15); z-index: 36;
 }
-.m-close {
-  display: none; position: absolute; top: 0.55rem; right: 0.55rem;
-  width: 30px; height: 30px; align-items: center; justify-content: center;
-  background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--muted);
-}
-.m-close:hover { background: var(--bg); color: var(--accent); }
-.m-close .la { font-size: 1.1rem; }
+/* D63a: the drawer's round "X" close button is removed - closing is the book
+   toggle in the app bar plus tapping the scrim (the user found the X ugly and
+   redundant; no other close path is lost). */
 @media (max-width: 760px) {
   /* D58c/D58a: EVERY layout (daily + settings) gets the 44px app bar and the
      205px nav drawer at narrow widths (D58a: the user's hamburger-drawer
@@ -129,7 +125,6 @@ a { color: var(--accent); text-decoration: none; }
   .shell .sidepane.m-open { transform: translateX(0); }
   .shell .sidepane .brand { display: none; } /* the wordmark lives in the bar */
   .shell .side-foot { margin-top: auto; }
-  .shell .m-close { display: flex; }
   .shell .m-scrim { display: block; }
   .shell .pane-tools .hh-switcher { display: none; } /* the pill is in the bar */
   /* the accounts hero strip wraps 2-up and the New-account button spans */
@@ -852,6 +847,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    two-line wrap/overlap at ~480px). margin-left:auto keeps the group
    right-pinned on whichever row it lands on. */
 .cat-toolbar-actions { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; margin-left: auto; }
+/* D63a item 4: the "+ Add Category" button matches the class-tab box height
+   exactly (0.9rem font, 0.35rem vertical padding - the tab's own metrics,
+   measured 32.8px) so it sits flush with the Expenses/Income/Transfers row
+   on both desktop and mobile. The old 0.55rem/1.1rem @ 1rem size (~40px) made
+   it 8px taller and misaligned, worst on the mobile wrapped toolbar. Only
+   the horizontal padding is reduced (0.85rem) so the label stays compact.
+   Scoped to the Categories toolbar only: the global .btn-primary (Accounts
+   hero, forms) keeps its size. */
+.cat-toolbar-actions .btn-primary { padding: 0.35rem 0.85rem; font-size: 0.9rem; }
 .cat-toolbar-actions > * { flex: 0 0 auto; white-space: nowrap; }
 .cat-tab { padding: 0.35rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
 .cat-tab:hover { color: var(--accent); }
@@ -1433,7 +1437,18 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
   main.container-bleed { flex: 0 1 auto; }
   .container-bleed .cats { flex: 0 1 auto; }
   .container-bleed .cat-body { flex: 0 1 auto; max-height: none; }
-  .cat-subtable-wrap { max-height: none; }
+  /* D63a items 3+5: the lists scroll internally instead of growing the page.
+     The parent list caps at ~5 rows (rows measure ~38.4px + 2.4px gaps ->
+     5*38.4 + 4*2.4 = 201.6px = 12.6rem; 12.75rem gives the fifth row its full
+     border). The sub-table caps at ~6 rows (sticky header ~40px +
+     6*40.44px rows = ~282px = 17.7rem; 17.9rem). The pane's overflow machinery
+     (D62: rtl left-strip scrollbar) does the rest. */
+  .cat-pane { max-height: 12.75rem; }
+  .cat-subtable-wrap { max-height: 17.9rem; }
+  /* D63a item 6: no right bleed on mobile - the table's right edge (incl. its
+     scroll fade) stops at the detail pane's content edge, aligned with the
+     "Edit Category" link, instead of running to the window edge. */
+  .cat-subtable-wrap { margin-right: 0; padding-right: 0; scrollbar-gutter: auto; }
 }
 /* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
    document overflow (chrome = 232.6px vs the 232px estimate), and classic-

@@ -647,12 +647,15 @@ func TestD58cMobileBar(t *testing.T) {
 		`la-book`,
 		`la-book-open`,
 		`class="m-scrim"`,
-		`class="m-close"`,
-		`<i class="la la-times"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("daily /accounts missing mobile bar markup %q", want)
 		}
+	}
+	// D63a: the drawer's "X" close button is gone - closing is the book
+	// toggle + scrim tap, so the X markup must not render at all.
+	if strings.Contains(body, `class="m-close"`) || strings.Contains(body, "la-times") {
+		t.Errorf("D63a: the drawer m-close X button is back in the daily layout")
 	}
 	if strings.Contains(body, "shell-daily") {
 		t.Errorf("D58a dropped the shell-daily class: the bar is app-wide")
@@ -666,11 +669,13 @@ func TestD58cMobileBar(t *testing.T) {
 		`class="m-bar"`,
 		`class="m-book"`,
 		`class="m-scrim"`,
-		`class="m-close"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("settings page missing mobile bar markup %q", want)
 		}
+	}
+	if strings.Contains(body, `class="m-close"`) {
+		t.Errorf("D63a: the drawer m-close X button is back in the settings layout")
 	}
 }
 
