@@ -848,16 +848,17 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    right-pinned on whichever row it lands on. */
 .cat-toolbar-actions { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; margin-left: auto; }
 /* D63a item 4: the "+ Add Category" button matches the class-tab box height
-   exactly (0.9rem font, 0.35rem vertical padding - the tab's own metrics,
-   measured 32.8px) so it sits flush with the Expenses/Income/Transfers row
-   on both desktop and mobile. The old 0.55rem/1.1rem @ 1rem size (~40px) made
-   it 8px taller and misaligned, worst on the mobile wrapped toolbar. Only
-   the horizontal padding is reduced (0.85rem) so the label stays compact.
-   Scoped to the Categories toolbar only: the global .btn-primary (Accounts
-   hero, forms) keeps its size. */
-.cat-toolbar-actions .btn-primary { padding: 0.35rem 0.85rem; font-size: 0.9rem; }
+   exactly (0.9rem font, the tab's own metrics) so it sits flush with the
+   Expenses/Income/Transfers row on both desktop and mobile. The old
+   0.55rem/1.1rem @ 1rem size (~40px) made it 8px taller and misaligned, worst
+   on the mobile wrapped toolbar. Only the horizontal padding is reduced
+   (0.85rem) so the label stays compact. Scoped to the Categories toolbar only:
+   the global .btn-primary (Accounts hero, forms) keeps its size.
+   D63b (2026-12-07, fb): 0.35rem padding read a touch short next to the tabs -
+   the button AND the tabs grew together to 0.45rem (36.0px, both equal). */
+.cat-toolbar-actions .btn-primary { padding: 0.45rem 0.85rem; font-size: 0.9rem; }
 .cat-toolbar-actions > * { flex: 0 0 auto; white-space: nowrap; }
-.cat-tab { padding: 0.35rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+.cat-tab { padding: 0.45rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
 .cat-tab:hover { color: var(--accent); }
 .cat-tab.active { background: var(--band); color: var(--accent); }
 .cat-body { display: flex; align-items: stretch; }
@@ -1191,8 +1192,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    constant width (the icon never moves) and the number hugs the icon, its
    leading digit aligned row to row, the right edge free (Option B). */
 .cat-count-n { min-width: 2ch; text-align: left; }
-.cat-count-tip { position: absolute; top: 100%; right: 0; margin-top: 9px; padding: 4px 8px; background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s; z-index: 1; }
-.cat-count:hover .cat-count-tip { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.15s ease, transform 0.15s ease; }
+.cat-count-tip { position: absolute; top: 100%; right: 0; margin-top: 0; padding: 0; background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0; font-weight: 400; line-height: 0; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s; z-index: 1; }
+/* D63b (2026-12-07, fb screenshot X:2735): the hidden tooltip still extended
+   the pane's scrollable overflow ~26px below the LAST row (visibility:hidden
+   keeps layout + scroll region), so a one-row parent list was technically
+   scrollable and classic-scrollbar browsers drew a scrollbar with nothing to
+   scroll. The hidden tip is now zero-sized (no scroll contribution); hover
+   restores the full box, which then extends the scroll region only while it
+   is actually shown. */
+.cat-count:hover .cat-count-tip { margin-top: 9px; padding: 4px 8px; font-size: 0.69rem; line-height: 1.25; opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.15s ease, transform 0.15s ease; }
 .cat-count-tip::before { content: ""; position: absolute; bottom: 100%; right: 18px; border: 4px solid transparent; border-bottom-color: var(--tip); }
 /* D53b (2026-12-02, fb screenshot at X:3674): the top card's right edge
    lands on the vertical divider like the D38 row highlight. liftDrag widens
@@ -1443,7 +1451,16 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      border). The sub-table caps at ~6 rows (sticky header ~40px +
      6*40.44px rows = ~282px = 17.7rem; 17.9rem). The pane's overflow machinery
      (D62: rtl left-strip scrollbar) does the rest. */
-  .cat-pane { max-height: 12.75rem; }
+  .cat-pane { max-height: 12.75rem; padding-right: 0; }
+  /* D63b item (fb screenshot X:1987): the parent row's right edge must reach
+     the end of the sub-table's divider lines - aligned with the "Edit
+     Category" link and the sub-table right edge (both at the card's content
+     edge). The D62 right gutter (padding-right: 1.2rem) exists to stop the
+     selected-row tint bridge at the vertical divider, which is HIDDEN in the
+     narrow layout, so the gutter's only effect here is leaving the row 19.2px
+     short of the table's right edge. Zero it: rows now run to the pane's
+     right edge == the card's content edge. The LEFT gutter (scrollbar strip)
+     is untouched. */
   .cat-subtable-wrap { max-height: 17.9rem; }
   /* D63a item 6: no right bleed on mobile - the table's right edge (incl. its
      scroll fade) stops at the detail pane's content edge, aligned with the

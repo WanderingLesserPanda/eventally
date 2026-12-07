@@ -43,8 +43,10 @@ func TestD63aToolbarButton(t *testing.T) {
 
 	// Item 4: the Add Category button matches the class-tab height. Scoped to
 	// the Categories toolbar only - the global .btn-primary keeps its size.
-	if !hasRule(css, ".cat-toolbar-actions .btn-primary", "padding: 0.35rem 0.85rem; font-size: 0.9rem") {
-		t.Errorf("D63a: .cat-toolbar-actions .btn-primary missing the tab-height sizing")
+	// D63b: 0.35rem read short next to the tabs; button AND tabs grew together
+	// to 0.45rem (36.0px, both equal).
+	if !hasRule(css, ".cat-toolbar-actions .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
+		t.Errorf("D63a/D63b: .cat-toolbar-actions .btn-primary missing the tab-height sizing")
 	}
 	// The global .btn-primary keeps its original size (the rule body is the
 	// 0.55rem/1.1rem line - hasRule is single-line, so pin the body directly).
