@@ -141,17 +141,33 @@ func payStatus(typ string, hasPayDue bool, dueDay int64, now time.Time) (string,
 	if !hasPayDue || dueDay < 1 || dueDay > 31 {
 		return "", false
 	}
-	days := 0
-	for i := 0; i <= 366; i++ {
-		if now.AddDate(0, 0, i).Day() == int(dueDay) {
-			days = i
-			break
-		}
-	}
+	days := nextDueOffset(int(dueDay), now)
 	if typ == "credit_card" && days <= 7 {
 		return "Payment due " + now.AddDate(0, 0, days).Format("2 Jan"), true
 	}
 	return "Payment day " + strconv.FormatInt(dueDay, 10), false
+}
+
+// nextDueOffset is the day offset from now (0 = today) to the next
+// occurrence of the given day-of-month. The scan spans 366 days so a
+// 29th/30th/31st due day lands on the first month that has that day.
+func nextDueOffset(dueDay int, now time.Time) int {
+	for i := 0; i <= 366; i++ {
+		if now.AddDate(0, 0, i).Day() == dueDay {
+			return i
+		}
+	}
+	return 0
+}
+
+// nextDueDate renders the drawer's "Due N Mon" fact (D58a): the next
+// occurrence of the account's payment day, formatted like "28 Dec".
+// Returns "" when the account has no usable due day.
+func nextDueDate(hasPayDue bool, dueDay int, now time.Time) string {
+	if !hasPayDue || dueDay < 1 || dueDay > 31 {
+		return ""
+	}
+	return now.AddDate(0, 0, nextDueOffset(dueDay, now)).Format("2 Jan")
 }
 
 const accountSelect = `a.id, a.name, a.institution, a.account_type, a.balance_type,
@@ -309,15 +325,30 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 
 	// Summary strip over active top-level accounts only.
 	var sum accountSummary
+	// D58a: the per-group totals beside the section headers (scoped like
+	// the strip) and the inactive section's count + first name for the
+	// collapsed row's peek ("Inactive accounts (N) ... Old card").
+	var assetTotal, liabTotal money.Money
+	inactiveCount := 0
+	inactivePeek := ""
 	for _, r := range list {
-		if !r.Active || childOf[r.ID] {
+		if !r.Active {
+			inactiveCount++
+			if inactivePeek == "" {
+				inactivePeek = r.Name
+			}
+			continue
+		}
+		if childOf[r.ID] {
 			continue
 		}
 		sum.ActiveCount++
 		if r.IsCredit {
 			sum.Liabilities = sum.Liabilities.Add(r.Live)
+			liabTotal = liabTotal.Add(r.Live)
 		} else {
 			sum.Assets = sum.Assets.Add(r.Live)
+			assetTotal = assetTotal.Add(r.Live)
 		}
 	}
 	sum.NetWorth = sum.Assets.Sub(sum.Liabilities)
@@ -356,14 +387,18 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a.render(w, r, 200, "reference_accounts.html", map[string]any{
-		"Title":      "Accounts",
-		"Flash":      flashFrom(r),
-		"Section":    "accounts",
-		"List":       view,
-		"ChildOf":    childOf,
-		"Summary":    sum,
-		"SelType":    selShown,
-		"TypeCounts": typeCounts,
+		"Title":        "Accounts",
+		"Flash":        flashFrom(r),
+		"Section":      "accounts",
+		"List":         view,
+		"ChildOf":      childOf,
+		"Summary":      sum,
+		"SelType":      selShown,
+		"TypeCounts":   typeCounts,
+		"AssetsTotal":  assetTotal,
+		"LiabTotal":    liabTotal,
+		"InactiveCount": inactiveCount,
+		"InactivePeek":  inactivePeek,
 	})
 }
 
@@ -394,20 +429,23 @@ type acctAccessRow struct {
 
 // acctDrawer is the data the acct_drawer fragment renders.
 type acctDrawer struct {
-	Account     Account
-	CSRF        string
-	IsCredit    bool
-	Live        money.Money // outstanding: family roll-up for card families, else own balance
-	HasLimit    bool
-	CreditLim   money.Money
-	Available   money.Money
-	Utilized    float64
-	StatusText  string
-	StatusDue   bool
-	HasFamily   bool
-	Family      []acctFamilyRow
+	Account    Account
+	CSRF       string
+	IsCredit   bool
+	Live       money.Money // outstanding: family roll-up for card families, else own balance
+	HasLimit   bool
+	CreditLim  money.Money
+	Available  money.Money
+	Utilized   float64
+	StatusText string
+	StatusDue  bool
+	// D58a: the next due date ("28 Dec", "") when the account has a payment
+	// day - the "Due N Mon" line in the Payment section and the header pill.
+	DueShort string
+	HasFamily bool
+	Family    []acctFamilyRow
 	FamilyTotal money.Money
-	Access      []acctAccessRow
+	Access    []acctAccessRow
 }
 
 // handleAccountDrawer serves the drawer fragment. 404 for unknown/bad id,
@@ -525,6 +563,7 @@ func (a *App) buildAcctDrawer(ctx context.Context, p *perms, hh int64, cur *Acco
 	}
 
 	d.StatusText, d.StatusDue = payStatus(cur.Type, cur.HasPayDue, int64(cur.PaymentDue), time.Now())
+	d.DueShort = nextDueDate(cur.HasPayDue, cur.PaymentDue, time.Now())
 
 	// Access: every household member with their grant on this account (the
 	// owner always reads; a member with no grant row reads nothing).

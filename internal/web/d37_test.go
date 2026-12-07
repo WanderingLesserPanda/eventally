@@ -154,7 +154,7 @@ func TestD37DailyLayout(t *testing.T) {
 		{"/reconcile", `<a href="/reconcile" class="active">Reconcile</a>`},
 		{"/recurring", `<a href="/recurring" class="active">Recurring</a>`},
 		{"/review", `<a href="/review" class="active">Review</a>`},
-		{"/accounts", `<a href="/accounts" class="active">Accounts</a>`},
+		{"/accounts", `<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret"`},
 		{"/merchants", `<a href="/merchants" class="active">Merchants</a>`},
 		{"/parties", `<a href="/parties" class="active">Parties</a>`},
 		// Auxiliary pages: daily layout, no active pane item (the board has
@@ -164,10 +164,13 @@ func TestD37DailyLayout(t *testing.T) {
 	}
 	for _, c := range cases {
 		body := d37Page(t, a, owner, c.path)
-		// D58c: the daily shell carries the mobile-bar state (mNav) and the
-		// shell-daily class; the sidepane gains the drawer class binding.
-		d37AssertIn(t, c.path, body, `<div class="shell shell-daily" x-data="mNav()">`)
+		// D58c/D58a: the shell carries the mobile-bar state (mNav) and the
+		// app-wide mobile bar (D58a dropped the shell-daily class - every
+		// layout gets the bar + drawer at <=760px); the sidepane carries the
+		// drawer class binding.
+		d37AssertIn(t, c.path, body, `<div class="shell" x-data="mNav()">`)
 		d37AssertIn(t, c.path, body, `<aside class="sidepane" :class="{ 'm-open': navOpen }">`)
+		d37AssertIn(t, c.path, body, `<header class="m-bar">`)
 		// The flat pane carries the whole destination set (owner has one
 		// household, so "From other households" is absent).
 		d37AssertIn(t, c.path, body, `>Dashboard</a>`)
@@ -258,10 +261,12 @@ func TestD37SettingsLayout(t *testing.T) {
 	}
 	for _, c := range cases {
 		body := d37Page(t, a, owner, c.path)
-		// D58c: the settings shell keeps the plain class (no mobile bar) but
-		// still hosts the mNav state so the class binding is uniform.
+		// D58a: the settings shell carries the plain class and now hosts the
+		// app-wide mobile bar too (pre-D58a it kept the pre-bar stacked nav).
 		d37AssertIn(t, c.path, body, `<div class="shell" x-data="mNav()">`)
 		d37AssertIn(t, c.path, body, `<aside class="sidepane" :class="{ 'm-open': navOpen }">`)
+		d37AssertIn(t, c.path, body, `<header class="m-bar">`)
+		d37AssertIn(t, c.path, body, `<div class="m-scrim"`)
 		// Way-back (variant 1+3c): labeled pill with the home glyph + logo link.
 		d37AssertIn(t, c.path, body, `<a class="back-home" href="/"><i class="la la-home"`)
 		d37AssertIn(t, c.path, body, `>Back to Home</a>`)

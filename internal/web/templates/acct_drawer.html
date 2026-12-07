@@ -1,22 +1,41 @@
 {{define "acct_drawer"}}
 <!-- D58: the in-page account detail drawer (the ADR-0011 fragment served by
-     GET /accounts/{id}/drawer and injected by the accounts page). -->
+     GET /accounts/{id}/drawer and injected by the accounts page).
+     D58a: the "Drawer open" mockup layout - the fragment supplies the header
+     row (icon, name, sublabel, "Due N Mon" pill, round close), the balance
+     with its label above, the labelled Credit limit | Available row, the
+     "Due N Mon - statement day D" payment line, and the access role pills
+     with plain-language captions. -->
 <div class="drawer-body">
-  <div class="drawer-head">
+  <div class="drawer-bar">
     <span class="acct-ic">{{acctIcon .Account.Icon .Account.Type .Account.Colour}}</span>
     <div class="drawer-id">
-      <span class="acct-name">{{.Account.Name}}{{if .Account.Institution}}<span class="acct-inst">{{.Account.Institution}}</span>{{end}}</span>
-      <span class="acct-sub">{{humanType .Account.Type}}{{if .Account.CardType}} · {{.Account.CardType}}{{end}}</span>
+      <span class="acct-name">{{.Account.Name}}</span>
+      <span class="acct-sub">{{humanType .Account.Type}}{{if .Account.Institution}} · {{.Account.Institution}}{{end}}</span>
     </div>
+    {{if and .IsCredit .DueShort}}
+    <span class="due-pill">Due {{.DueShort}}</span>
+    {{end}}
+    <button type="button" class="drawer-x" @click="closeDrawer()" aria-label="Close">&times;</button>
   </div>
 
   <div class="drawer-section">
+    <div class="drawer-balance-label">{{if .IsCredit}}Outstanding balance{{else}}Balance{{end}}</div>
     <div class="drawer-balance {{if .IsCredit}}neg{{end}}">{{money .Live}}</div>
-    <div class="drawer-balance-label">{{if .IsCredit}}Outstanding{{else}}Balance{{end}}</div>
     {{if and .HasLimit (gt .CreditLim 0)}}
     <div class="acct-usage">
       <div class="acct-usage-bar"><span class="{{utilBand .Utilized}}" style="width: {{utilPct .Utilized}}%"></span></div>
-      <span class="acct-usage-label">{{utilPct .Utilized}}% of {{money .CreditLim}} used · {{money .Available}} available</span>
+      <span class="acct-usage-label">{{utilPct .Utilized}}% of {{money .CreditLim}} used</span>
+    </div>
+    <div class="drawer-stats">
+      <div class="drawer-stat">
+        <span class="drawer-stat-label">Credit limit</span>
+        <span class="drawer-stat-val">{{money .CreditLim}}</span>
+      </div>
+      <div class="drawer-stat">
+        <span class="drawer-stat-label">Available</span>
+        <span class="drawer-stat-val">{{money .Available}}</span>
+      </div>
     </div>
     {{end}}
   </div>
@@ -24,11 +43,15 @@
   {{if or .Account.HasStmtDay .StatusText}}
   <div class="drawer-section">
     <div class="drawer-sub-head">Payment</div>
+    {{if and .IsCredit .DueShort}}
+    <div class="drawer-due"><b>Due {{.DueShort}}</b>{{if .Account.HasStmtDay}}<span class="due-stmt"> · statement day {{.Account.StatementDay}}</span>{{end}}</div>
+    {{else}}
     {{if .Account.HasStmtDay}}
     <div class="drawer-kv"><span>Statement day</span><span>{{.Account.StatementDay}}</span></div>
     {{end}}
     {{if .StatusText}}
-    <div class="drawer-kv"><span class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</span><span></span></div>
+    <div class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</div>
+    {{end}}
     {{end}}
   </div>
   {{end}}
@@ -59,7 +82,18 @@
     <div class="drawer-sub-head">Access</div>
     <ul class="drawer-access">
       {{range .Access}}
-      <li>{{.UserName}}{{if .IsOwner}} <span class="muted">(owner)</span>{{else if .HasGrant}} <span class="muted">· {{.ViewMode}}</span>{{else}} <span class="muted">· no access</span>{{end}}</li>
+      <li>
+        <div class="access-row">
+          <span class="access-name">{{.UserName}}</span>
+          {{if .IsOwner}}<span class="access-pill">All</span>
+          {{else if .HasGrant}}<span class="access-pill">{{.ViewMode}}</span>
+          {{else}}<span class="access-none">no access</span>
+          {{end}}
+        </div>
+        {{if and .HasGrant (not .IsOwner)}}
+        <div class="access-cap">{{.UserName}} can {{if eq .ViewMode "All"}}see all records for this account{{else}}see the records that involve them for this account{{end}}</div>
+        {{end}}
+      </li>
       {{end}}
     </ul>
   </div>

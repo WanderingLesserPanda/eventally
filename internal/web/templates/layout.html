@@ -956,13 +956,15 @@ document.addEventListener('alpine:init', () => {
      pane (admin-only entries hidden for non-admins), the logo linking
      home, and the labeled "Back to Home" pill in the cogwheel's spot.
      The household switcher sits top-right of the content pane in both. -->
-<div class="shell{{if ne .Layout "settings"}} shell-daily{{end}}" x-data="mNav()">
-  {{if ne .Layout "settings"}}
-  <!-- D58c: the mobile app bar (daily layout, shown at <=760px): the reserved
-       44px mascot slot, the wordmark, the la-book / la-book-open toggle for
-       the 205px nav drawer, and the household pill (the pane-head copy is
-       hidden at <=760px so the pill is not drawn twice). Selection stays in
-       the URL: drawer links are plain <a> tags (full navigation on tap). -->
+<div class="shell" x-data="mNav()">
+  <!-- D58c: the mobile app bar (shown at <=760px): the reserved 44px mascot
+       slot, the wordmark, the la-book / la-book-open toggle for the 205px
+       nav drawer, and the household pill (the pane-head copy is hidden at
+       <=760px so the pill is not drawn twice). Selection stays in the URL:
+       drawer links are plain <a> tags (full navigation on tap).
+       D58a: app-wide - the settings layout gets the bar + drawer too (the
+       user's hamburger-drawer feedback, 2026-12-07), so the shell class no
+       longer distinguishes the layouts. -->
   <header class="m-bar">
     <span class="m-mascot" aria-hidden="true"></span>
     <span class="m-wordmark">Eventally</span>
@@ -1012,7 +1014,6 @@ document.addEventListener('alpine:init', () => {
     {{end}}
   </header>
   <div class="m-scrim" x-cloak x-show="navOpen" @click="navOpen = false"></div>
-  {{end}}
   <aside class="sidepane" :class="{ 'm-open': navOpen }">
     <button type="button" class="m-close" @click="navOpen = false" aria-label="Close menu"><i class="la la-times" aria-hidden="true"></i></button>
     {{if eq .Layout "settings"}}
@@ -1040,11 +1041,22 @@ document.addEventListener('alpine:init', () => {
       {{if .SyncNav}}
       <a href="/sync" class="{{if hasPrefix .Path "/sync"}}active{{end}}">From other households</a>
       {{end}}
-      {{if .SelType}}
-      <a href="/accounts" class="acct-nav-head{{if hasPrefix .Path "/accounts"}} active{{end}}">Accounts<span class="caret">&#9662;</span></a>
-      {{range .TypeCounts}}
-      <a class="acct-type-row{{if eq $.SelType .Type}} active{{end}}" href="/accounts?type={{.Type}}"><span class="acct-type-name">{{.Label}}</span><span class="acct-type-badge">{{.Count}}</span></a>
-      {{end}}
+      {{if .TypeCounts}}
+      <!-- D58a: the nested account-type list is an accordion (the user's
+           round-3 decision, 2026-12-07): the Accounts row always carries a
+           caret - right-pointing when collapsed, down when expanded - and
+           clicking it toggles the nested type rows. While a type filter is
+           active the tree renders expanded (server) with the active row
+           highlighted; the Accounts row link clears the filter. Same
+           markup serves the mobile drawer. -->
+      <div class="acct-tree" x-data="{ open: {{if .SelType}}true{{else}}false{{end}} }">
+        <a href="/accounts" class="acct-nav-head{{if hasPrefix .Path "/accounts"}} active{{end}}">Accounts<span class="caret acct-caret{{if .SelType}} open{{end}}" :class="{ open: open }" @click.stop="open = !open" aria-hidden="true">&#9656;</span></a>
+        <div class="acct-type-list{{if .SelType}} open{{end}}" :class="{ open: open }">
+          {{range .TypeCounts}}
+          <a class="acct-type-row{{if eq $.SelType .Type}} active{{end}}" href="/accounts?type={{.Type}}"><span class="acct-type-name">{{.Label}}</span><span class="acct-type-badge">{{.Count}}</span></a>
+          {{end}}
+        </div>
+      </div>
       {{else}}
       <a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>
       {{end}}

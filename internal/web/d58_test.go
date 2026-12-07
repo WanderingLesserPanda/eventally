@@ -403,28 +403,37 @@ func TestD58TypeFilter(t *testing.T) {
 		return w.Body.String()
 	}
 
-	// Unfiltered: no nav type tree, the All chip is active, the nav entry
-	// is the plain pinned D37 link.
+	// D58a: unfiltered: the accordion head is present with the collapsed
+	// caret (no open class anywhere), the type list renders in the DOM
+	// (hidden until the caret is clicked or a filter is active), and the All
+	// chip is active.
 	allBody := get(o, "")
-	if strings.Contains(allBody, "acct-type-row") {
-		t.Errorf("unfiltered page must not render the nav type tree")
-	}
 	for _, want := range []string{
+		`<div class="acct-tree" x-data="{ open: false }">`,
+		`<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret"`,
 		`<a class="acct-chip active" href="/accounts">All (3)</a>`,
 		`<a class="acct-chip" href="/accounts?type=savings">Savings (2)</a>`,
 		`<a class="acct-chip" href="/accounts?type=credit_card">Credit card (1)</a>`,
-		`<a href="/accounts" class="active">Accounts</a>`,
 	} {
 		if !strings.Contains(allBody, want) {
 			t.Errorf("unfiltered page missing %q", want)
 		}
 	}
+	if strings.Contains(allBody, `caret acct-caret open`) || strings.Contains(allBody, `acct-type-list open`) {
+		t.Errorf("unfiltered page: the accordion must start collapsed")
+	}
+	if n := strings.Count(allBody, "acct-type-badge"); n != 7 {
+		t.Errorf("unfiltered accordion must list all 7 types (badge each), got %d badges", n)
+	}
 
-	// Filtered: the tree (7 type rows with badges), the active chip, and a
+	// Filtered: the accordion renders expanded (caret + list carry the open
+	// class) with the active row highlighted, plus the active chip and a
 	// grid narrowed to the selected type.
 	body := get(o, "?type=credit_card")
 	for _, want := range []string{
-		`<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret">&#9662;</span></a>`,
+		`<div class="acct-tree" x-data="{ open: true }">`,
+		`<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret open"`,
+		`<div class="acct-type-list open"`,
 		`class="acct-type-row active" href="/accounts?type=credit_card"`,
 		`<a class="acct-chip active" href="/accounts?type=credit_card">Credit card (1)</a>`,
 		`<a class="acct-chip" href="/accounts">All (3)</a>`,
@@ -440,10 +449,11 @@ func TestD58TypeFilter(t *testing.T) {
 		t.Errorf("filtered grid must not show savings accounts")
 	}
 
-	// Unknown type value: identical to the unfiltered page.
+	// Unknown type value: identical to the unfiltered page (collapsed
+	// accordion, All chip active).
 	unknown := get(o, "?type=bogus")
-	if strings.Contains(unknown, "acct-type-row") {
-		t.Errorf("unknown type must not render the nav type tree")
+	if strings.Contains(unknown, `caret acct-caret open`) || strings.Contains(unknown, `acct-type-list open`) {
+		t.Errorf("unknown type must not expand the accordion")
 	}
 	if !strings.Contains(unknown, `<a class="acct-chip active" href="/accounts">All (3)</a>`) {
 		t.Errorf("unknown type must behave like no filter (All chip active)")
@@ -601,7 +611,7 @@ func TestD58aStatusRowAndBands(t *testing.T) {
 		t.Errorf("each active card must carry the hover-action overlay, got %d", n)
 	}
 	for _, want := range []string{
-		`<a class="row-act" href="/capture">＋ Record</a>`,
+		`<a class="row-act" href="/capture">Add txn</a>`,
 		`action="/accounts/` + strconv.FormatInt(one, 10) + `/archive"`,
 		`<a class="row-act" href="/accounts/` + strconv.FormatInt(loan, 10) + `">Edit</a>`,
 		`name="csrf"`,
@@ -615,9 +625,11 @@ func TestD58aStatusRowAndBands(t *testing.T) {
 // --- Stage 3: in-page detail drawer ------------------------------------------
 
 // TestD58cMobileBar pins the D58c mobile app bar markup: the bar (mascot
-// slot, wordmark, la-book / la-book-open toggle), the scrim, the pane's
-// close-x, and the shell-daily class are present in the daily layout. The
-// CSS hides them at >=761px; Playwright checks the <=760px behaviour.
+// slot, wordmark, la-book / la-book-open toggle), the scrim, and the pane's
+// close-x are present in the daily layout. D58a: the bar is app-wide, so a
+// settings layout page carries the same bar + scrim (the hamburger drawer
+// works on settings pages too). The CSS hides the bar at >=761px;
+// Playwright checks the <=760px behaviour.
 func TestD58cMobileBar(t *testing.T) {
 	a, pool := d58App(t)
 	ctx := context.Background()
@@ -637,10 +649,27 @@ func TestD58cMobileBar(t *testing.T) {
 		`class="m-scrim"`,
 		`class="m-close"`,
 		`<i class="la la-times"`,
-		`shell-daily`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("daily /accounts missing mobile bar markup %q", want)
+		}
+	}
+	if strings.Contains(body, "shell-daily") {
+		t.Errorf("D58a dropped the shell-daily class: the bar is app-wide")
+	}
+
+	// D58a: the settings layout carries the same bar + scrim. Go through
+	// the full router with a real cookie session (the settings routes
+	// enforce their gates in middleware, not the handler).
+	body = d37Page(t, a, d37Session(t, a, hh, o), "/settings/household")
+	for _, want := range []string{
+		`class="m-bar"`,
+		`class="m-book"`,
+		`class="m-scrim"`,
+		`class="m-close"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("settings page missing mobile bar markup %q", want)
 		}
 	}
 }
@@ -719,12 +748,20 @@ func TestD58bDrawer(t *testing.T) {
 		`RM 350.00`,
 		`<span class="u-mid" style="width: 70%">`,
 		`70% of RM 500.00 used`,
-		`RM 150.00 available`,
+		// D58a: the labelled two-column stats row (the available value left
+		// the bar caption and got its own labelled row).
+		`<span class="drawer-stat-label">Credit limit</span>`,
+		`<span class="drawer-stat-val">RM 500.00</span>`,
+		`<span class="drawer-stat-label">Available</span>`,
+		`<span class="drawer-stat-val">RM 150.00</span>`,
 		`Record settlement`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("limit card drawer missing %q", want)
 		}
+	}
+	if strings.Contains(body, "available</span>") {
+		t.Errorf("limit card drawer: the available value must live in the stats row, not the bar caption")
 	}
 	if strings.Contains(body, "Card family") {
 		t.Errorf("standalone card must not show a family table")

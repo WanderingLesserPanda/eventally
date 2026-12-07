@@ -1,9 +1,5 @@
 {{define "page/reference_accounts"}}
 <div class="acct-page" x-data="acctPage()">
-<div class="page-head acct-head">
-  <a class="btn-primary" href="/accounts/new">＋ New account</a>
-</div>
-
 {{if .List}}
 {{$root := .}}
 {{$anyInactive := false}}
@@ -25,6 +21,7 @@
     <span class="stat-value {{if .Summary.Liabilities.IsNegative}}pos{{else}}neg{{end}}">{{money .Summary.Liabilities}}</span>
     <span class="stat-sub">cards &amp; loans</span>
   </div>
+  <a class="btn-primary acct-new" href="/accounts/new">＋ New account</a>
 </div>
 
 <div class="acct-chips">
@@ -37,7 +34,10 @@
 </div>
 
 <div class="acct-groups">
-  <div class="acct-group-label">Assets</div>
+  <div class="acct-group-head">
+    <span class="acct-group-label">Assets</span>
+    <span class="acct-group-total">{{money .AssetsTotal}}</span>
+  </div>
   <div class="acct-grid">
     {{range .List}}
       {{if and .Active (not .IsChild) (not .IsCredit)}}
@@ -46,17 +46,20 @@
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
-            <span class="acct-name">{{.Name}}{{if .Institution}}<span class="acct-inst">{{.Institution}}</span>{{end}}</span>
-            <span class="acct-sub">{{humanType .Type}}</span>
+            <span class="acct-name">{{.Name}}</span>
+            <span class="acct-sub">{{.Institution}}</span>
           </div>
         </div>
-        <div class="acct-bal">{{money .Live}}</div>
+        <div class="acct-foot">
+          <span class="acct-type-tag">{{humanType .Type}}</span>
+          <span class="acct-bal">{{money .Live}}</span>
+        </div>
         {{if .StatusText}}
         <div class="acct-status{{if .StatusDue}} due{{end}}"><span class="dot"></span>{{.StatusText}}</div>
         {{end}}
       </a>
       <div class="acct-actions">
-        <a class="row-act" href="/capture">＋ Record</a>
+        <a class="row-act" href="/capture">Add txn</a>
         <a class="row-act" href="/accounts/{{.ID}}">Edit</a>
         <form method="post" action="/accounts/{{.ID}}/archive">{{template "csrf" $root}}<button type="submit" class="row-act">Archive</button></form>
       </div>
@@ -65,7 +68,10 @@
     {{end}}
   </div>
 
-  <div class="acct-group-label">Liabilities</div>
+  <div class="acct-group-head">
+    <span class="acct-group-label">Liabilities</span>
+    <span class="acct-group-total">{{money .LiabTotal}}</span>
+  </div>
   <div class="acct-grid">
     {{range .List}}
       {{if and .Active (not .IsChild) .IsCredit}}
@@ -74,11 +80,11 @@
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
-            <span class="acct-name">{{.Name}}{{if .Institution}}<span class="acct-inst">{{.Institution}}</span>{{end}}</span>
-            <span class="acct-sub">{{humanType .Type}}{{if .CardType}} · {{.CardType}}{{if .ParentName}} · of {{.ParentName}}{{end}}{{end}}{{if .Children}} · {{.Children}} card{{if ne .Children 1}}s{{end}} in this family{{end}}</span>
+            <span class="acct-name">{{.Name}}</span>
+            <span class="acct-sub">{{humanType .Type}}{{if .Institution}} · {{.Institution}}{{end}}{{if .CardType}} · {{.CardType}}{{end}}{{if .ParentName}} · of {{.ParentName}}{{end}}{{if .Children}} · {{.Children}} card{{if ne .Children 1}}s{{end}} in this family{{end}}</span>
           </div>
+          <span class="acct-bal owed">{{money .Live}}</span>
         </div>
-        <div class="acct-bal owed">−{{money .Live}}</div>
         {{if and .HasCreditLim (gt .CreditLimit 0)}}
         <div class="acct-usage">
           <div class="acct-usage-bar"><span class="{{utilBand .Utilized}}" style="width: {{utilPct .Utilized}}%"></span></div>
@@ -90,7 +96,7 @@
         {{end}}
       </a>
       <div class="acct-actions">
-        <a class="row-act" href="/capture">＋ Record</a>
+        <a class="row-act" href="/capture">Add txn</a>
         <a class="row-act" href="/accounts/{{.ID}}">Edit</a>
         <form method="post" action="/accounts/{{.ID}}/archive">{{template "csrf" $root}}<button type="submit" class="row-act">Archive</button></form>
       </div>
@@ -102,7 +108,10 @@
 
 {{if $anyInactive}}
 <details class="acct-inactive">
-  <summary>Inactive accounts — history keeps their references</summary>
+  <summary>
+    <span class="acct-inactive-label">Inactive accounts ({{.InactiveCount}})</span>
+    <span class="acct-inactive-peek">{{.InactivePeek}}</span>
+  </summary>
   <div class="acct-grid">
     {{range .List}}
       {{if not .Active}}
@@ -110,11 +119,14 @@
         <div class="acct-top">
           <span class="acct-ic">{{acctIcon .Icon .Type .Colour}}</span>
           <div class="acct-id">
-            <span class="acct-name">{{.Name}}{{if .Institution}}<span class="acct-inst">{{.Institution}}</span>{{end}}</span>
-            <span class="acct-sub">{{humanType .Type}} · inactive</span>
+            <span class="acct-name">{{.Name}}</span>
+            <span class="acct-sub">{{.Institution}}</span>
           </div>
         </div>
-        <div class="acct-bal">—</div>
+        <div class="acct-foot">
+          <span class="acct-type-tag">{{humanType .Type}}</span>
+          <span class="acct-bal">—</span>
+        </div>
       </a>
       {{end}}
     {{end}}
@@ -126,20 +138,17 @@
 <div class="card acct-empty">
   <div class="acct-empty-ic">🏦</div>
   <h2>No accounts yet</h2>
-  <p class="muted">Add your first one — a savings account, a credit card, some cash — and its balance will roll up here.</p>
+  <p class="muted">Add your first one - a savings account, a credit card, some cash - and its balance will roll up here.</p>
   <a class="btn-primary" href="/accounts/new">Add your first account</a>
 </div>
 {{end}}
 
 <!-- D58: the in-page detail drawer (ADR-0011 fragment swap: a card click
      fetches /accounts/{id}/drawer into the right-hand panel; the href stays
-     as the no-JS fallback to the edit page). -->
+     as the no-JS fallback to the edit page). D58a: the fragment supplies the
+     whole panel (header row + body); the shell only carries the scroll. -->
 <div class="acct-scrim" x-cloak x-show="open" @click="closeDrawer()"></div>
 <aside class="acct-drawer" x-cloak :class="{ open }" :aria-hidden="!open">
-  <div class="drawer-bar">
-    <span class="drawer-bar-title">Account</span>
-    <button type="button" class="drawer-x" @click="closeDrawer()" aria-label="Close">&times;</button>
-  </div>
   <div class="drawer-scroll" x-html="html"></div>
 </aside>
 <script>
