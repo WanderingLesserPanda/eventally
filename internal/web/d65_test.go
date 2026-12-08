@@ -103,7 +103,7 @@ func TestD65Shape(t *testing.T) {
 	if !strings.Contains(render, `"vcs.revision"`) {
 		t.Errorf("A: render.go missing the vcs.revision buildinfo lookup")
 	}
-	if !strings.Contains(render, `data["Version"] = version + "-" + buildSHA`) {
+	if !strings.Contains(render, `data["Version"] = version + "_" + buildSHA`) {
 		t.Errorf("A: render.go missing the version + build SHA footer suffix")
 	}
 }
@@ -136,10 +136,11 @@ func TestD65RenderedPage(t *testing.T) {
 	if !strings.Contains(body, "Eventally - v0.1") {
 		t.Errorf("footer missing the Eventally - v0.1 caption")
 	}
-	// The version is "0.1" or "0.1-<7-hex>" (the latter when the binary
+	// The version is "0.1" or "0.1_<7-hex>" (the latter when the binary
 	// carries a VCS stamp - every worktree build and the GHCR image do).
-	foot := regexp.MustCompile(`Eventally - v0\.1(-[0-9a-f]{7})?</footer>`)
+	// D66: the join is "_" (the user's call), not "-".
+	foot := regexp.MustCompile(`Eventally - v0\.1(_[0-9a-f]{7})?</footer>`)
 	if !foot.MatchString(body) {
-		t.Errorf("footer version form wrong (want 0.1 or 0.1-<7-hex>): %q", foot.String())
+		t.Errorf("footer version form wrong (want 0.1 or 0.1_<7-hex>): %q", foot.String())
 	}
 }

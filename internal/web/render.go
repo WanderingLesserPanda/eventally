@@ -129,10 +129,12 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 	data["Year"] = time.Now().Year()
 	// D38: the layout footer shows "Eventally - v<version>" on every page.
 	// D65: when the binary carries a VCS stamp, the running build's commit
-	// rides along (e.g. "0.1-f0169ee") so a screenshot identifies the
-	// deployed image.
+	// rides along (e.g. "0.1_3232879") so a screenshot identifies the
+	// deployed image. D66 (2026-12-08): the version/commit join is "_" -
+	// the user's call; the caption keeps its " - " separator, the version
+	// token joins with an underscore.
 	if buildSHA != "" {
-		data["Version"] = version + "-" + buildSHA
+		data["Version"] = version + "_" + buildSHA
 	} else {
 		data["Version"] = version
 	}

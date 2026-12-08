@@ -1141,7 +1141,21 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    "Edit Category") and never bleeds into the card's padding. */
  .cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; }
 .cat-subtable-wrap:focus-visible { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
-.cat-subtable { min-width: 30rem; }
+/* D66 (2026-12-08, fb A): the 30rem floor (D50) is wider than the narrow
+   port at the user's real window (480 > ~449px), so the table overflowed
+   horizontally at exactly the widths it was meant to serve: contained
+   h-scroll plus the is-scroll-more edge treatment (fade + card-colour
+   band) showed up on every narrow view - the white line the user kept
+   reporting. The floor is now the table's real content minimum at the
+   narrow column split (34/30/36): the op row (113px + 19px cell padding)
+   in the 36% column needs T >= 368px, and the "Budget Allocation" header
+   (116px) in the 30% column needs T >= 388px; 25rem (400px) carries both
+   with slack, and at the floor the op column is exactly D63c's 144px
+   (grip clearance preserved at phone widths). Wider ports simply take
+   100% (table-layout: fixed); below ~470px windows the floor re-engages
+   the contained scroll, exactly as D50 intended - just never at the
+   widths the table was meant to fit. */
+.cat-subtable { min-width: 25rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
    hide at rest, so the clipped right edge just looks cut off. A 2.5rem
    decorative strip fades the table into the card colour, signalling that
@@ -1607,8 +1621,15 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      scrollbar strip was restored, ~1px from the scrollbar). Rebalance so
      the op column carries its row (content 124.8px); the name ellipsizes,
      the budget column is untouched. */
-  .cat-subtable .col-name { width: 40%; }
-  .cat-subtable .col-op { width: 30%; }
+  /* D66 (2026-12-08, fb A) rebalance - see the min-width note at
+     .cat-subtable: the op column now carries 36% (144px at the 25rem floor
+     == D63c's 144px, grip clearance kept), the budget column keeps its
+     D63c 30%, and the name column (the ellipsizing one) yields to 34%.
+     At wider narrow ports (the user's ~448-463px) the op column grows to
+     ~161px and the table simply takes 100% - no horizontal overflow, no
+     is-scroll-more treatment. */
+  .cat-subtable .col-name { width: 34%; }
+  .cat-subtable .col-op { width: 36%; }
   /* D65 (2026-12-08, fb B, Chrome): in narrow mode the page scrolls by design
      (D63), and a classic document scrollbar (Windows Chrome) consumes that
      width from the viewport - so the white window, and with it every
@@ -1622,6 +1643,22 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      top/bottom margins are untouched; wide mode is excluded (D60c clips the
      document there, so no document scrollbar can ever be drawn). */
   .container-bleed { margin-right: calc(1.4rem - var(--sbw-doc, 0px)); }
+  /* D66 (2026-12-08, fb B): D65 reclaimed the drawn document scrollbar
+     from the card's bleed margin, but not from the header chrome above
+     the card - so on classic-scrollbar browsers the "Back to Home" button
+     and the household switcher came up one scrollbar width LEFT of the
+     reclaimed card edge (the user's displaced-header report). Reclaim
+     --sbw-doc from the header's right inset the same way: .pane-head
+     (1.4rem inset) then keeps its no-scrollbar physical edge (W - 1.4rem)
+     - the card's edge - in every scrollbar model. The m-bar's switcher
+     (0.55rem inset) needs to travel from W - 0.55rem to the card edge
+     (W - 1.4rem) while a scrollbar is drawn; the max() clamp keeps it at
+     0.55rem whenever nothing is drawn, so overlay browsers and fitting
+     pages see no change. Bleed pages only (the :has() scope mirrors
+     D65's class): non-bleed narrow pages shift uniformly with the layout
+     and show no relative offset, so their chrome stays as-is. */
+  body:has(main.container-bleed) .pane-head { padding-right: calc(1.4rem - var(--sbw-doc, 0px)); }
+  body:has(main.container-bleed) .m-bar { padding-right: calc(0.55rem - max(0px, calc(var(--sbw-doc, 0px) - (1.4rem - 0.55rem)))); }
 }
 /* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
    document overflow (chrome = 232.6px vs the 232px estimate), and classic-
