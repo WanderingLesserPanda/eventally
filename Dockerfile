@@ -4,6 +4,11 @@
 FROM golang:1.24-alpine AS build
 WORKDIR /src
 
+# golang:1.24-alpine ships no git; without it Go silently skips VCS
+# stamping, so the binary (and thus the footer build SHA) would be
+# unversioned. Build stage only - not part of the final image.
+RUN apk add --no-cache git
+
 # Cache deps first (go.mod/go.sum rarely change).
 COPY go.mod go.sum ./
 RUN go mod download
