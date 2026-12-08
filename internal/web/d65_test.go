@@ -16,11 +16,9 @@
 //      (Firefox/Camoufox). Fix: publish the ACTUAL drawn document scrollbar
 //      width (innerWidth - documentElement.clientWidth; 0 whenever nothing
 //      is drawn or the engine overlays) as --sbw-doc (layout.html) and
-//      reclaim it from the bleed margin in narrow mode (app.css).
-//      D66a (option A, user-approved 2026-12-08) supersedes D65's 1.4rem
-//      gaps with 5px edge gaps (both margins), keeping the --sbw-doc
-//      reclaim on the right margin: the window width then equals
-//      viewport - 5px - 5px - 2px border in every scrollbar model.
+//      reclaim it from the right bleed margin in narrow mode (app.css). The
+//      window width then equals viewport - 2x1.4rem - 2px border in every
+//      scrollbar model.
 // The shape half asserts the shipped CSS/templates/source (no DB); the
 // router half verifies the rendered page (never-cacheable headers, footer
 // version form). The router half is skipped unless EVENTALLY_TEST_DSN is
@@ -54,7 +52,7 @@ func TestD65Shape(t *testing.T) {
 	// media block, with the D60c wide block as the next @media marker after
 	// it (the rule is the block's last rule). Wide mode must never reclaim:
 	// D60c clips the document there, so a document scrollbar can not exist.
-	const reclaim = ".container-bleed { margin-left: 5px; margin-right: calc(5px - var(--sbw-doc, 0px)); }"
+	const reclaim = ".container-bleed { margin-right: calc(1.4rem - var(--sbw-doc, 0px)); }"
 	if !strings.Contains(css, reclaim) {
 		t.Errorf("B: app.css missing the narrow-mode %s", reclaim)
 	}
