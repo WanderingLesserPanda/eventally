@@ -103,8 +103,11 @@ func TestD62EdgeGutters(t *testing.T) {
 	if !hasRule(css, ".cat-pane", "margin-left: calc(-1 * var(--scroll-gutter))") {
 		t.Errorf("D62: .cat-pane missing the negative left margin (extend into the card's left padding)")
 	}
-	if !hasRule(css, ".cat-pane", "padding-left: calc(var(--scroll-gutter) - var(--sbw))") {
-		t.Errorf("D63: .cat-pane missing the classic-scrollbar-compensated left padding")
+	// D63f: the compensation reads the per-element measured gutter
+	// (--sbw-el, published by the Categories JS), with the probe's --sbw as
+	// the first-paint fallback.
+	if !hasRule(css, ".cat-pane", "padding-left: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)))") {
+		t.Errorf("D63/D63f: .cat-pane missing the classic-scrollbar-compensated left padding (per-element gutter, --sbw fallback)")
 	}
 	if !hasRule(css, ".cat-pane", "padding-right: var(--scroll-gutter)") {
 		t.Errorf("D62: .cat-pane missing the right edge padding (right edge reaches the divider)")
@@ -126,7 +129,7 @@ func TestD62EdgeGutters(t *testing.T) {
 	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter))") {
 		t.Errorf("D62: .cat-subtable-wrap missing the negative right margin (extend into the card's right padding)")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "padding-right: calc(var(--scroll-gutter) - var(--sbw))") {
+	if !hasRule(css, ".cat-subtable-wrap", "padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)))") {
 		t.Errorf("D63: .cat-subtable-wrap missing the classic-scrollbar-compensated right padding (table keeps its right edge)")
 	}
 

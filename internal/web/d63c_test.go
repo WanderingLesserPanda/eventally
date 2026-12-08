@@ -27,8 +27,9 @@ func TestD63cSubtableGutterRestored(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
 	// The D62 gutter rule is the one now governing narrow: right bleed +
-	// reserved strip + stable gutter.
-	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable") {
+	// reserved strip + stable gutter. D63f: the padding reads the
+	// per-element measured gutter (--sbw-el), --sbw fallback.
+	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable") {
 		t.Errorf("D63c: .cat-subtable-wrap missing the D62 gutter rule (the scrollbar needs its own strip)")
 	}
 	// The D63a zero-bleed override must stay gone.
@@ -116,8 +117,8 @@ func TestD63cScrollFadeAndStrip(t *testing.T) {
 	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::before", "right: 0; width: 2.5rem; background: linear-gradient(to right, transparent, var(--card))") {
 		t.Errorf("D63c: the scroll fade must be a ::before at the content edge (2.5rem, transparent to card colour) so the sticky header stays solid over it (D63b look)")
 	}
-	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "right: calc(var(--sbw) - var(--scroll-gutter)); width: calc(var(--scroll-gutter) - var(--sbw)); background: var(--card)") {
-		t.Errorf("D63c: the solid gutter strip must span exactly the gutter minus the scrollbar width and be solid card colour (it hides the band bleed; a crisp text fragment shows otherwise)")
+	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "right: calc(var(--sbw-el, var(--sbw)) - var(--scroll-gutter)); width: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); background: var(--card)") {
+		t.Errorf("D63c/D63f: the solid gutter strip must span exactly the gutter minus the reserved scrollbar width and be solid card colour (it hides the band bleed; a crisp text fragment shows otherwise)")
 	}
 	if !hasRule(css, ".cat-subtable-frame.is-scroll-more::after", "z-index: 3") {
 		t.Errorf("D63c: the gutter strip needs z-index 3 (above the sticky header's z 2) - at z auto the header band paints over it and the spacing disappears")

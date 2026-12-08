@@ -38,7 +38,9 @@ func TestD63aSubtableRightEdge(t *testing.T) {
 	// strip in the card's right padding and no longer overlaps the reorder
 	// grip. The table's edge itself never moves - it stays at the content
 	// edge in both shapes - so the alignment the item asked for holds.
-	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable") {
+	// D63f: the padding reads the per-element measured gutter (--sbw-el),
+	// --sbw fallback - see d63f_test.go.
+	if !hasRule(css, ".cat-subtable-wrap", "margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable") {
 		t.Errorf("D63a/D63c: .cat-subtable-wrap missing the D62 gutter rule (right bleed + reserved scrollbar strip, now applying at all widths)")
 	}
 	if strings.Contains(css, "margin-right: 0; padding-right: 0; scrollbar-gutter: auto") {

@@ -905,7 +905,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    gutter + padding always equal the 1.2rem edge strip. overflow-x: hidden
    (rows never overflow horizontally - the name ellipsizes) stops stable
    reserving an extra bottom gutter. */
-.cat-pane { overflow: hidden auto; direction: rtl; padding: 0; padding-left: calc(var(--scroll-gutter) - var(--sbw)); padding-right: var(--scroll-gutter); margin-left: calc(-1 * var(--scroll-gutter)); scrollbar-gutter: stable; }
+.cat-pane { overflow: hidden auto; direction: rtl; padding: 0; padding-left: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); padding-right: var(--scroll-gutter); margin-left: calc(-1 * var(--scroll-gutter)); scrollbar-gutter: stable; }
 .cat-pane .cat-list { direction: ltr; }
 /* D38 feedback r2: flex: 0 0 1.5px pins the divider so it can never be
    squeezed to 0 by flex overflow (a shrinkable item collapsed to 0
@@ -1048,8 +1048,21 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    is reduced by --sbw, so reserved gutter + padding = the 1.2rem edge strip
    and the table keeps its right edge (aligned with Edit Category). The
    bottom (horizontal-scrollbar) behaviour is unchanged from D62: it takes
-   space only when the table overflows horizontally. */
-.cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable; }
+   space only when the table overflows horizontally.
+   D63f (2026-12-08, fb Y:24475 A, Chrome): scrollbar-gutter: stable is
+   SPEC'd to always reserve the gutter, but some Chrome builds only reserve
+   it while a scrollbar is actually drawn (auto behaviour). The static --sbw
+   compensation then over-subtracted: with no vertical scrollbar the 15px
+   was absent, the scroll port ran 15px past the card's content edge, and the
+   table band + horizontal scrollbar reached the card border (the user's
+   "white line cutting across" the subtable). The padding now subtracts
+   --sbw-el - the gutter the engine ACTUALLY reserved on THIS element,
+   published by catStripInit (layout.html) from offsetWidth - clientWidth,
+   with --sbw (the body probe) as the first-paint fallback. Reserved gutter +
+   padding always equal the 1.2rem edge strip in every engine, every overflow
+   state, so the port's right edge sits at the content edge (aligned with
+   "Edit Category") and never bleeds into the card's padding. */
+ .cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; }
 .cat-subtable-wrap:focus-visible { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 .cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
@@ -1080,7 +1093,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    (role/aria/tabindex). */
 .cat-subtable-frame { position: relative; }
 .cat-subtable-frame.is-scroll-more::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 2.5rem; background: linear-gradient(to right, transparent, var(--card)); pointer-events: none; }
-.cat-subtable-frame.is-scroll-more::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(var(--sbw) - var(--scroll-gutter)); width: calc(var(--scroll-gutter) - var(--sbw)); background: var(--card); pointer-events: none; z-index: 3; }
+.cat-subtable-frame.is-scroll-more::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(var(--sbw-el, var(--sbw)) - var(--scroll-gutter)); width: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); background: var(--card); pointer-events: none; z-index: 3; }
 .cat-subtable .col-name { width: 45%; }
 .cat-subtable .col-budget { width: 30%; }
 .cat-subtable .col-op { width: 25%; }
@@ -1509,7 +1522,7 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      scroll fade, which sits on the frame, not the wrap) stays at the
      detail content edge, still aligned with "Edit Category" - D63a item 6
      is preserved; the bleed is on the wrap's box, not the table. */
-  .cat-subtable-wrap { margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw)); scrollbar-gutter: stable; }
+  .cat-subtable-wrap { margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; }
   /* D63c (2026-12-07, fb): the op row (Edit + Archive + grip, nowrap,
      ~110px) did not fit the 25% op column (100.3px of content at the
      480px min table width) - it overflowed and pinned flush to the cell's

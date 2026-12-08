@@ -403,13 +403,29 @@ document.addEventListener('alpine:init', () => {
   window.catStripInit = (frame) => {
     const w = frame.querySelector('.cat-subtable-wrap');
     if (!w) return;
+    // D63f (2026-12-08, fb Y:24475 A, Chrome): some Chrome builds reserve
+    // scrollbar-gutter: stable only while a scrollbar is actually drawn, so
+    // the static --sbw compensation in app.css can over-subtract by a full
+    // scrollbar width (table band + h-scrollbar run to the card border).
+    // Publish the gutter the engine ACTUALLY reserved on this wrap:
+    // offsetWidth - clientWidth (both boxes borderless here; clientWidth
+    // excludes the reserved gutter). The wrap's padding-right and the frame's
+    // fade strip read --sbw-el (this value) with --sbw (the body probe) as
+    // the first-paint fallback. Re-published whenever the wrap's box or the
+    // table's size changes (the overflow state - and thus the reservation -
+    // can flip with row swaps at the same box size).
+    const gut = () => Math.max(0, w.offsetWidth - w.clientWidth);
+    const pub = () => frame.style.setProperty('--sbw-el', gut() + 'px');
     const up = () => {
       const more = w.scrollWidth - w.clientWidth > 0.5;
       const atEnd = w.scrollLeft >= w.scrollWidth - w.clientWidth - 1;
       frame.classList.toggle('is-scroll-more', more && !atEnd);
+      pub();
     };
     w.addEventListener('scroll', up, { passive: true });
     new ResizeObserver(up).observe(w);
+    const t = w.querySelector('.cat-subtable');
+    if (t) new ResizeObserver(up).observe(t);
     up();
   };
   Alpine.data('catsPage', () => ({
@@ -463,6 +479,19 @@ document.addEventListener('alpine:init', () => {
         if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
         c.classList.remove('tip-flip');
       });
+      // D63f (2026-12-08, fb Y:24475 A, Chrome): the parent pane has the same
+      // compensation on its LEFT strip (rtl scrollbar side) - publish the
+      // gutter its engine actually reserved so the rows keep their width in
+      // both reservation states (and don't jump when the pane's scrollbar
+      // appears/disappears with the category count). The pane element is
+      // persistent, so a childList observer covers the row fetch-swaps (whose
+      // box doesn't change but whose overflow state - and thus the
+      // reservation - can), in addition to the box ResizeObserver.
+      const gutPane = () => Math.max(0, pane.offsetWidth - pane.clientWidth);
+      const pubPane = () => pane.style.setProperty('--sbw-el', gutPane() + 'px');
+      pubPane();
+      new ResizeObserver(pubPane).observe(pane);
+      new MutationObserver(pubPane).observe(pane, { childList: true });
     },
     pane() { return document.getElementById('cat-pane'); },
     detail() { return document.getElementById('cat-detail'); },
@@ -961,6 +990,14 @@ document.addEventListener('alpine:init', () => {
 // edge gutters subtract it (calc() paddings in app.css) so the rows / table
 // keep their width under BOTH scrollbar models. Runs synchronously at body
 // open, before first paint.
+// D63f (2026-12-08, fb Y:24475 A): some Chrome builds reserve the stable
+// gutter only while a scrollbar is actually drawn, so the static estimate can
+// be wrong for a specific scroll element in a given state (the subtable's
+// port ran 15px past the card's content edge until the table was tall enough
+// for its vertical scrollbar). The Categories JS (catStripInit / catsPage
+// init) now measures each element's ACTUAL reserved gutter and publishes it
+// as --sbw-el; --sbw remains the first-paint fallback
+// (var(--sbw-el, var(--sbw)) in app.css).
 (function () {
   var p = document.createElement('div');
   p.style.cssText = 'position:absolute;top:-9999px;left:-9999px;visibility:hidden;overflow:scroll;width:100px;height:100px;scrollbar-gutter:stable;';
