@@ -31,6 +31,21 @@
      15px reserved strip + 4.2px padding = the original 1.2rem edge. 0 by
      default: a moment before the script runs sees the D62 geometry. */
    --sbw: 0px;
+  /* D65 (2026-12-08, fb B, Chrome): the width the document ACTUALLY draws
+     for its vertical scrollbar (innerWidth - documentElement.clientWidth,
+     published by the <body> script in layout.html). 0 whenever nothing is
+     drawn - the page fits the viewport, or the engine uses overlay
+     scrollbars (Firefox / macOS / headless) - and the classic width
+     (~8-15px on Windows Chrome) when the page overflows. The narrow
+     Categories mode (<=760px) page-scrolls by design (D63), so on classic-
+     scrollbar browsers that width is consumed from the viewport and the
+     white window comes up shorter than on overlay browsers; the narrow-mode
+     .container-bleed rule reclaims it from the right bleed margin so the
+     window keeps the same width in every scrollbar model. Wide mode can
+     never draw a document scrollbar (D60c clips the document), so this only
+     ever has an effect on the narrow page. 0 by default: a moment before
+     the script runs sees no compensation. */
+   --sbw-doc: 0px;
 }
 * { box-sizing: border-box; }
 body {
@@ -1594,6 +1609,19 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      the budget column is untouched. */
   .cat-subtable .col-name { width: 40%; }
   .cat-subtable .col-op { width: 30%; }
+  /* D65 (2026-12-08, fb B, Chrome): in narrow mode the page scrolls by design
+     (D63), and a classic document scrollbar (Windows Chrome) consumes that
+     width from the viewport - so the white window, and with it every
+     right-anchored element (the + Add Category button, the table's right
+     edge), comes up shorter than on overlay-scrollbar browsers (Firefox /
+     Camoufox, where the scrollbar draws over the content and consumes
+     nothing). Reclaim the ACTUALLY-drawn document scrollbar width
+     (--sbw-doc, published by the <body> probe in layout.html; 0 whenever
+     nothing is drawn or the engine overlays) from the right bleed margin so
+     the window keeps the same width in every scrollbar model. The left and
+     top/bottom margins are untouched; wide mode is excluded (D60c clips the
+     document there, so no document scrollbar can ever be drawn). */
+  .container-bleed { margin-right: calc(1.4rem - var(--sbw-doc, 0px)); }
 }
 /* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
    document overflow (chrome = 232.6px vs the 232px estimate), and classic-

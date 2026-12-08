@@ -1006,6 +1006,45 @@ document.addEventListener('alpine:init', () => {
   p.remove();
   document.documentElement.style.setProperty('--sbw', w + 'px');
 })();
+// D65 (2026-12-08, fb B, Chrome): the width the document's vertical
+// scrollbar consumes from the layout while it is drawn. The narrow
+// Categories page (<=760px) scrolls the document by design (D63); on
+// classic-scrollbar browsers (Windows Chrome) that scrollbar eats ~8-15px of
+// viewport width, so the white window - and with it every right-anchored
+// element (the + Add Category button, the table's right edge) - comes up
+// shorter than on overlay-scrollbar browsers (Firefox / Camoufox / headless,
+// where the scrollbar draws over the content and nothing is consumed).
+//
+// Measurement: the classic scrollbar width from the D63 probe above (--sbw:
+// the nested overflow:scroll box - the document scrollbar is the SAME system
+// scrollbar, so it is exactly that width), published only WHILE the document
+// scrollbar is actually drawn (content overflows the viewport). 0 otherwise:
+// the page fits, or the engine overlays. (The innerWidth -
+// documentElement.clientWidth difference does NOT work for the DOCUMENT
+// scrollbar: the viewport and the document element's client box treat the
+// scrollbar consistently - and the document element's client box ignores its
+// own CSS width - so it reads 0 even while a classic scrollbar is consumed.)
+//
+// The narrow-mode CSS (app.css) reclaims this width from the right bleed
+// margin: the window keeps the same width in every scrollbar model. Re-
+// published on resize (viewport height changes), on load (content settles),
+// and on the root / body box changing (content height crosses the viewport
+// with no resize - the detail pane's row swaps).
+(function () {
+  var de = document.documentElement;
+  function pub() {
+    var overflowing = de.scrollHeight > de.clientHeight + 0.5;
+    var sbw = parseFloat(getComputedStyle(de).getPropertyValue('--sbw')) || 0;
+    de.style.setProperty('--sbw-doc', (overflowing ? sbw : 0) + 'px');
+  }
+  pub();
+  window.addEventListener('resize', pub);
+  window.addEventListener('load', pub);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(pub).observe(de);
+    new ResizeObserver(pub).observe(document.body);
+  }
+})();
 </script>
 {{if and .Session (ne .Path "/login")}}
 <!-- D62 (2026-12-06, fb item 1): the login page is always rendered bare (the

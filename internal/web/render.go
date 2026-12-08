@@ -3,11 +3,13 @@ package web
 import (
 	"bytes"
 	"context"
+	"debug/buildinfo"
 	"embed"
 	"fmt"
 	"html/template"
 	"io/fs"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -85,6 +87,38 @@ func (a *App) checkCSRF(r *http.Request) error {
 // v0.1") — bump it in one place.
 const version = "0.1"
 
+// buildSHA is the git commit this binary was built from, read from the Go
+// toolchain's buildinfo (vcs.revision is stamped whenever a build runs
+// inside a git checkout — including the GHCR image build, whose Dockerfile
+// copies the checkout's .git into the build stage). D65 (2026-12-08): the
+// footer appends it so a screenshot identifies the RUNNING build; the
+// user's Chrome feedback screenshots kept coming from a stale container
+// image, and "which commit is actually running?" was otherwise
+// undiagnosable from the UI. Empty for builds outside a VCS checkout
+// (the footer then shows the plain version, and tests pinning
+// "Eventally - v0.1" keep passing).
+var buildSHA = func() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	f, err := os.Open(exe)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	bi, err := buildinfo.Read(f)
+	if err != nil {
+		return ""
+	}
+	for _, s := range bi.Settings {
+		if s.Key == "vcs.revision" && len(s.Value) >= 7 {
+			return s.Value[:7]
+		}
+	}
+	return ""
+}()
+
 // render executes a template in the base layout and writes the response.
 func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
@@ -94,7 +128,14 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 	data["Path"] = r.URL.Path
 	data["Year"] = time.Now().Year()
 	// D38: the layout footer shows "Eventally - v<version>" on every page.
-	data["Version"] = version
+	// D65: when the binary carries a VCS stamp, the running build's commit
+	// rides along (e.g. "0.1-f0169ee") so a screenshot identifies the
+	// deployed image.
+	if buildSHA != "" {
+		data["Version"] = version + "-" + buildSHA
+	} else {
+		data["Version"] = version
+	}
 	// D37: two layouts — /settings/* gets the settings left pane, everything
 	// else the daily pane. .PageTitle drives the content-pane header row
 	// (the <title> string minus the "Settings · " prefix: "Settings ·
