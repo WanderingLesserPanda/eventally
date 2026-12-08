@@ -1141,21 +1141,16 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    "Edit Category") and never bleeds into the card's padding. */
  .cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; }
 .cat-subtable-wrap:focus-visible { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
-/* D66 (2026-12-08, fb A): the 30rem floor (D50) is wider than the narrow
-   port at the user's real window (480 > ~449px), so the table overflowed
-   horizontally at exactly the widths it was meant to serve: contained
-   h-scroll plus the is-scroll-more edge treatment (fade + card-colour
-   band) showed up on every narrow view - the white line the user kept
-   reporting. The floor is now the table's real content minimum at the
-   narrow column split (34/30/36): the op row (113px + 19px cell padding)
-   in the 36% column needs T >= 368px, and the "Budget Allocation" header
-   (116px) in the 30% column needs T >= 388px; 25rem (400px) carries both
-   with slack, and at the floor the op column is exactly D63c's 144px
-   (grip clearance preserved at phone widths). Wider ports simply take
-   100% (table-layout: fixed); below ~470px windows the floor re-engages
-   the contained scroll, exactly as D50 intended - just never at the
-   widths the table was meant to fit. */
-.cat-subtable { min-width: 25rem; }
+/* D66a (2026-12-08, user feedback on D66): D66 shrank this floor to 25rem
+   so the table would fit the user's narrow port (~449-464px at their
+   530px window) - the user rejected the changed column proportions and
+   asked for the previous widths back. Restored to the D50 30rem floor.
+   Consequence (measured): at the user's window the 480px table again
+   overflows the port, so the D50 contained-scroll treatment re-engages
+   there (is-scroll-more fade/band + the engine's horizontal scrollbar).
+   The Chrome-side treatment of that overflow is an open decision
+   (wider card vs overlay-style wrap scrollbars); see the decision doc. */
+.cat-subtable { min-width: 30rem; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
    hide at rest, so the clipped right edge just looks cut off. A 2.5rem
    decorative strip fades the table into the card colour, signalling that
@@ -1621,15 +1616,12 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      scrollbar strip was restored, ~1px from the scrollbar). Rebalance so
      the op column carries its row (content 124.8px); the name ellipsizes,
      the budget column is untouched. */
-  /* D66 (2026-12-08, fb A) rebalance - see the min-width note at
-     .cat-subtable: the op column now carries 36% (144px at the 25rem floor
-     == D63c's 144px, grip clearance kept), the budget column keeps its
-     D63c 30%, and the name column (the ellipsizing one) yields to 34%.
-     At wider narrow ports (the user's ~448-463px) the op column grows to
-     ~161px and the table simply takes 100% - no horizontal overflow, no
-     is-scroll-more treatment. */
-  .cat-subtable .col-name { width: 34%; }
-  .cat-subtable .col-op { width: 36%; }
+  /* D66a (2026-12-08, user feedback on D66): D66's 34/30/36 rebalance
+     (paired with the 25rem floor) changed the column proportions the
+     user had approved; the user asked for the previous widths back.
+     Restored to D63c's 40/30/30 (supersedes D66 item A). */
+  .cat-subtable .col-name { width: 40%; }
+  .cat-subtable .col-op { width: 30%; }
   /* D65 (2026-12-08, fb B, Chrome): in narrow mode the page scrolls by design
      (D63), and a classic document scrollbar (Windows Chrome) consumes that
      width from the viewport - so the white window, and with it every

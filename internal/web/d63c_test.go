@@ -48,18 +48,16 @@ func TestD63cSubtableGutterRestored(t *testing.T) {
 func TestD63cOpColumnRebalanced(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// D63c bug 2 (superseded by D66): the grip sat ~1px from the table's
-	// right edge on mobile because the nowrap op row overflowed its column.
-	// D63c rebalanced to op 30% / name 40%. D66 (2026-12-08, fb A) re-split to
-	// op 36% / name 34% so the op column keeps D63c's 144px at the new 25rem
-	// min-width floor (grip clearance preserved) while the table fits the
-	// user's ~448-463px narrow ports without horizontal overflow (the
-	// white-line fix). The wide (base) widths are unchanged.
-	if !hasRule(css, ".cat-subtable .col-op", "width: 36%") {
-		t.Errorf("D63c/D66: narrow .col-op must be 36 percent (D66: 144px at the 25rem floor, grip clearance kept)")
+	// D63c bug 2: the grip sat ~1px from the table's right edge on mobile
+	// because the nowrap op row overflowed its column. D63c rebalanced to
+	// op 30% / name 40%. (D66 re-split to 36/34 to shrink the table to the
+	// user's port; the user rejected that and D66a restores D63c's split.)
+	// The wide (base) widths are unchanged.
+	if !hasRule(css, ".cat-subtable .col-op", "width: 30%") {
+		t.Errorf("D63c: narrow .col-op must widen to 30 percent (the op row overflows the 25 percent column)")
 	}
-	if !hasRule(css, ".cat-subtable .col-name", "width: 34%") {
-		t.Errorf("D63c/D66: narrow .col-name must take the slack (34 percent, the ellipsizing column)")
+	if !hasRule(css, ".cat-subtable .col-name", "width: 40%") {
+		t.Errorf("D63c: narrow .col-name must take the slack (40 percent)")
 	}
 	// The wide (base) widths are unchanged.
 	if !hasRule(css, ".cat-subtable .col-op", "width: 25%") {
