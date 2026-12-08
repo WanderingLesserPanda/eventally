@@ -1631,26 +1631,38 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
      nothing). Reclaim the ACTUALLY-drawn document scrollbar width
      (--sbw-doc, published by the <body> probe in layout.html; 0 whenever
      nothing is drawn or the engine overlays) from the right bleed margin so
-     the window keeps the same width in every scrollbar model. The left and
-     top/bottom margins are untouched; wide mode is excluded (D60c clips the
-     document there, so no document scrollbar can ever be drawn). */
-  .container-bleed { margin-right: calc(1.4rem - var(--sbw-doc, 0px)); }
-  /* D66 (2026-12-08, fb B): D65 reclaimed the drawn document scrollbar
-     from the card's bleed margin, but not from the header chrome above
-     the card - so on classic-scrollbar browsers the "Back to Home" button
-     and the household switcher came up one scrollbar width LEFT of the
-     reclaimed card edge (the user's displaced-header report). Reclaim
-     --sbw-doc from the header's right inset the same way: .pane-head
-     (1.4rem inset) then keeps its no-scrollbar physical edge (W - 1.4rem)
-     - the card's edge - in every scrollbar model. The m-bar's switcher
-     (0.55rem inset) needs to travel from W - 0.55rem to the card edge
-     (W - 1.4rem) while a scrollbar is drawn; the max() clamp keeps it at
-     0.55rem whenever nothing is drawn, so overlay browsers and fitting
-     pages see no change. Bleed pages only (the :has() scope mirrors
-     D65's class): non-bleed narrow pages shift uniformly with the layout
-     and show no relative offset, so their chrome stays as-is. */
-  body:has(main.container-bleed) .pane-head { padding-right: calc(1.4rem - var(--sbw-doc, 0px)); }
-  body:has(main.container-bleed) .m-bar { padding-right: calc(0.55rem - max(0px, calc(var(--sbw-doc, 0px) - (1.4rem - 0.55rem)))); }
+     the window keeps the same width in every scrollbar model. D66a
+     supersedes the 1.4rem base for this rule (5px edge gaps, left margin
+     included - see the D66a note below); wide mode is excluded (D60c
+     clips the document there, so no document scrollbar can ever be
+     drawn). */
+  /* D66a (2026-12-08, option A, user-approved): the 30rem table (480px)
+     overflows the 449px narrow port at the user's 530px window in EVERY
+     engine (measured - the D65/D63f compensation works; the port is
+     identical in both scrollbar models). D66's answer (shrink the table
+     to 25rem) was rejected by the user - the previous widths were wanted
+     back. So the CARD gets wider in narrow mode instead: both bleed
+     margins go from 1.4rem to 5px, and the right margin keeps D65's
+     document-scrollbar reclaim (5px - --sbw-doc) so the card keeps the
+     same width in every scrollbar model: W - 5px - 5px - 2px border.
+     At the user's window the port is 484px >= the 480px table (both
+     states). Scope: the two Bleed pages only (Categories, Accounts);
+     wide mode excluded as before. Break-even ~528px viewport - narrower
+     than that re-engages the D50 contained scroll. */
+  .container-bleed { margin-left: 5px; margin-right: calc(5px - var(--sbw-doc, 0px)); }
+  /* D66a (option A): the card edge now sits at W - 5px in BOTH scrollbar
+     states - when a document scrollbar IS drawn, the reclaimed card even
+     overhangs the document content box by 10px into the scrollbar's own
+     strip. A padding reclaim can no longer reach that edge from inside
+     the content box, so the header chrome extends with the card:
+     margin-right: -sbw-doc (0 when nothing is drawn) + a constant 5px
+     right padding puts the Back-to-Home button and the household switcher
+     right on the card edge (W - 5px) in every scrollbar model. (D66's
+     padding-only reclaim - calc(1.4rem - sbw-doc) and the m-bar max()
+     clamp - is superseded: it aligned the chrome to the old 1.4rem card
+     edge, which no longer exists in narrow mode.) */
+  body:has(main.container-bleed) .pane-head { padding-right: 5px; margin-right: calc(-1 * var(--sbw-doc, 0px)); }
+  body:has(main.container-bleed) .m-bar { padding-right: 5px; margin-right: calc(-1 * var(--sbw-doc, 0px)); }
 }
 /* D60c (2026-12-06, fb): the capped Categories page still produced a 1px
    document overflow (chrome = 232.6px vs the 232px estimate), and classic-
