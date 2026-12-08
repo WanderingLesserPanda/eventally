@@ -29,7 +29,9 @@ func cssBlock(t *testing.T, css, sel string) string {
 func TestD40PaneHeaderControlsShape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	backHome := cssBlock(t, css, ".back-home")
+	// D68: the shared look now also covers the app bar's nav control
+	// (.m-nav-btn), so the rule is the combined selector.
+	backHome := cssBlock(t, css, ".back-home, .m-nav-btn")
 	if !strings.Contains(backHome, "border-radius: 8px") {
 		t.Errorf(".back-home: missing border-radius: 8px (the 999px pill was too round)")
 	}

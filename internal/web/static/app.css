@@ -53,16 +53,24 @@ body {
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 a { color: var(--accent); text-decoration: none; }
-/* D37: two-layout shell — a left pane (daily or settings) + a content pane
+/* D37: two-layout shell - a left pane (daily or settings) + a content pane
    whose header row carries the page title (left) and the controls (right:
-   the cogwheel or the "Back to Home" button, then the household switcher). */
-.shell { display: flex; align-items: stretch; min-height: 100vh; }
+   the cogwheel or the "Back to Home" button, then the household switcher).
+   D68 (2026-12-09): the shell is a grid on desktop - a full-width 56px app
+   bar spans row 1, the left pane and content pane sit in row 2. The <=760px
+   media block below restores the mobile column layout + 44px bar + drawer. */
+.shell { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr; min-height: 100vh; }
 .sidepane {
   width: 220px; flex-shrink: 0; background: var(--card);
   border-right: 1px solid var(--line); padding: 1rem 0.8rem 0.8rem;
-  display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; position: sticky;
+  /* D68: the pane starts under the 56px app bar and sticks to it on scroll. */
+  top: 56px; height: calc(100vh - 56px); grid-row: 2; grid-column: 1;
 }
-.sidepane .brand { display: block; font-weight: 700; font-size: 1.05rem; color: var(--accent); padding: 0 0.6rem 0.9rem; }
+/* D68: the wordmark lives in the app bar at every width, so the left-pane
+   brand is dropped (the settings brand link's home affordance is carried by
+   the bar's "Back to Home" pill). */
+.sidepane .brand { display: none; }
 .sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; }
 /* D39: the side nav shares the Categories-pane highlight treatment (the
    settled D38 look): the active page gets the flat cream tint with the
@@ -74,7 +82,7 @@ a { color: var(--accent); text-decoration: none; }
 .side-foot { padding: 0.6rem 0.6rem 0; border-top: 1px solid var(--line); margin-top: 1rem; }
 .signout-link { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
 .signout-link:hover { color: var(--accent); }
-.mainpane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mainpane { flex: 1; min-width: 0; display: flex; flex-direction: column; grid-row: 2; grid-column: 2; } /* D68: row 2 col 2 under the app bar */
 .pane-head {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 1rem 1.4rem 0.5rem;
@@ -84,7 +92,11 @@ a { color: var(--accent); text-decoration: none; }
    moved it out of the card into the header row). */
 .pane-title-block { display: flex; flex-direction: column; min-width: 0; }
 .pane-subtitle { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
-.pane-tools { display: flex; align-items: center; gap: 0.6rem; }
+/* D68: on desktop the pane-head keeps only the title - the nav control and
+   the switcher live in the app bar (the copies below are hidden). The
+   <=760px media block restores the mobile pane-head (control visible,
+   switcher hidden). */
+.pane-tools { display: none; align-items: center; gap: 0.6rem; }
 .cog-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2.2rem; height: 2.2rem; background: var(--card); border: 1px solid var(--line);
@@ -93,31 +105,46 @@ a { color: var(--accent); text-decoration: none; }
 .cog-btn:hover { color: var(--accent); border-color: var(--accent); }
 /* D40: the header controls share one look: 8px rounded corners (the old
    999px pill was too round) and a white card fill (the switcher used to
-   sit bare on the page background). */
-.back-home {
+   sit bare on the page background). D68: the app bar's nav control
+   (.m-nav-btn) shares the same pill look. */
+.back-home, .m-nav-btn {
   display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px;
   padding: 0.35rem 0.9rem; color: var(--ink);
 }
-.back-home:hover { color: var(--accent); border-color: var(--accent); }
-/* D58c: the mobile app bar + nav-drawer controls. Display rules are
-   hidden by default and switched on at <=760px (media block below), so the
-   desktop markup carries the bar inertly. */
+.back-home:hover, .m-nav-btn:hover { color: var(--accent); border-color: var(--accent); }
+/* D58c: the mobile app bar + nav-drawer controls. D68 (2026-12-09): the
+   bar is the APP bar at every width - desktop-first below (full-width
+   56px strip with the icon slot + wordmark left, the .m-nav control and
+   the household switcher right), and the <=760px media block restores the
+   44px mobile shape (book toggle for the drawer, no .m-nav, empty mascot
+   slot). */
 .m-bar {
-  display: none; align-items: center; gap: 0.5rem;
-  position: sticky; top: 0; z-index: 40; height: 44px;
-  padding: 0 0.55rem; background: var(--card); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 0.75rem;
+  position: sticky; top: 0; z-index: 40; height: 56px;
+  padding: 0 1rem; background: var(--card); border-bottom: 1px solid var(--line);
+  grid-row: 1; grid-column: 1 / -1;
 }
-.m-mascot { width: 44px; height: 44px; flex: none; } /* reserved slot: empty in production */
-.m-wordmark { font-weight: 700; font-size: 1rem; color: var(--accent); white-space: nowrap; }
+/* D68: desktop 48px slot with the placeholder wallet glyph (approved
+   "for now"; a real icon/mascot replaces it - the slot is the stable
+   point). The <=760px block shrinks the slot to 44px and hides the glyph
+   (the mobile slot stays empty, reserved for the future mascot). */
+.m-mascot { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; }
+.m-mascot .m-icon { font-size: 1.75rem; color: var(--accent); }
+.m-wordmark { font-weight: 700; font-size: 1.125rem; color: var(--accent); white-space: nowrap; }
 .m-book {
-  width: 44px; height: 44px; flex: none;
-  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none; display: none; /* D68: desktop hides the drawer toggle; <=760 restores */
+  align-items: center; justify-content: center;
   background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--ink);
 }
 .m-book:hover { background: var(--bg); color: var(--accent); }
 .m-book .la { font-size: 24px; }
-.hh-switcher-m { margin-left: auto; }
+/* D68: the bar nav control ("Settings" on daily, "Back to Home" on
+   settings) groups with the switcher at the right edge on desktop;
+   <=760 hides it (the book toggle is the mobile nav) and the switcher
+   keeps its own right margin. */
+.m-nav { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+.hh-switcher-m { margin-left: 0; }
 .m-scrim {
   display: none; position: fixed; top: 44px; left: 0; right: 0; bottom: 0;
   background: rgba(17, 24, 39, 0.15); z-index: 36;
@@ -128,9 +155,21 @@ a { color: var(--accent); text-decoration: none; }
 @media (max-width: 760px) {
   /* D58c/D58a: EVERY layout (daily + settings) gets the 44px app bar and the
      205px nav drawer at narrow widths (D58a: the user's hamburger-drawer
-     feedback - the drawer must work on settings pages too). */
-  .m-bar { display: flex; }
-  .shell { flex-direction: column; }
+     feedback - the drawer must work on settings pages too).
+     D68: the mobile shape is restored here, one desktop state at a time:
+     the shell back to a flex column, the 44px bar, the book toggle back,
+     .m-nav gone (the book is the mobile nav, the pane-head keeps its
+     control), the mascot slot empty again, and the pane-tools row back
+     (with its switcher copy still hidden - the bar carries the pill). */
+  .m-bar { display: flex; height: 44px; padding: 0 0.55rem; gap: 0.5rem; }
+  .shell { display: flex; flex-direction: column; }
+  .m-mascot { width: 44px; height: 44px; }
+  .m-mascot .m-icon { display: none; } /* mobile slot stays empty (future mascot) */
+  .m-wordmark { font-size: 1rem; }
+  .m-book { display: flex; }
+  .m-nav { display: none; }
+  .hh-switcher-m { margin-left: auto; }
+  .pane-tools { display: flex; }
   .shell .sidepane {
     width: 205px; height: calc(100% - 44px);
     position: fixed; top: 44px; left: 0;
@@ -138,7 +177,8 @@ a { color: var(--accent); text-decoration: none; }
     z-index: 38; transform: translateX(-100%); transition: transform 0.18s ease;
   }
   .shell .sidepane.m-open { transform: translateX(0); }
-  .shell .sidepane .brand { display: none; } /* the wordmark lives in the bar */
+  /* the sidepane brand is dropped at the base now (D68: the wordmark lives
+     in the bar at every width) - no mobile override needed. */
   .shell .side-foot { margin-top: auto; }
   .shell .m-scrim { display: block; }
   .shell .pane-tools .hh-switcher { display: none; } /* the pill is in the bar */
@@ -347,8 +387,10 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
   /* D60-style cap (measured 2026-12-08, rounded up): the window's box may
      never grow the document past the viewport, or the page scrolls instead
      of the window. Chrome above (pane-head + margin) + below (margin +
-     footer) = 114.1px on desktop. */
-  max-height: calc(100vh - 115px);
+     footer) = 114.1px on desktop. D68 (2026-12-09): +56px for the desktop
+     app bar (the mobile block below keeps the 158px figure - its bar stays
+     44px). */
+  max-height: calc(100vh - 171px);
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   padding: 1rem 1.2rem; margin-bottom: 0.25rem; /* D42 B2 item 6: small gap to the version footer */
 }
@@ -1139,7 +1181,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    padding always equal the 1.2rem edge strip in every engine, every overflow
    state, so the port's right edge sits at the content edge (aligned with
    "Edit Category") and never bleeds into the card's padding. */
- .cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 21rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; }
+ .cat-subtable-wrap { overflow: auto; max-height: calc(100vh - 24.5rem); margin-right: calc(-1 * var(--scroll-gutter)); padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw))); scrollbar-gutter: stable; } /* D68: 21rem -> 24.5rem (+56px desktop app bar) */
 .cat-subtable-wrap:focus-visible { outline: 0.1em solid rgba(0,0,0,.15); outline-offset: -1px; }
 /* D66a (2026-12-08, user feedback on D66): D66 shrank this floor to 25rem
    so the table would fit the user's narrow port (~449-464px at their
@@ -1570,8 +1612,9 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
    so the old 232px estimate left the page a sub-pixel too tall and
    classic-scrollbar browsers showed a document scrollbar with nothing to
    scroll. The offset is rounded up to 233px; the page-scoped guard below
-   guarantees no residual excess can grow a scroll range. */
-.container-bleed .cat-body { max-height: calc(100vh - 233px); }
+   guarantees no residual excess can grow a scroll range.
+   D68 (2026-12-09): +56px for the desktop app bar (233 -> 289). */
+.container-bleed .cat-body { max-height: calc(100vh - 289px); }
 .mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
 /* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
    left) + Archive (danger-filled, right) per the board; the body carries the

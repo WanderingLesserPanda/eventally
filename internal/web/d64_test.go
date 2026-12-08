@@ -58,7 +58,7 @@ func TestD64WhiteWindowHeightChain(t *testing.T) {
 	// The D60-style caps: without them the window (flex:1) sizes to its
 	// content and the DOCUMENT scrolls - measured chrome rounded up.
 	for _, frag := range []string{
-		"max-height: calc(100vh - 115px);", // desktop: pane-head + margins + footer
+		"max-height: calc(100vh - 171px);", // desktop: pane-head + margins + footer (+ 56px D68 app bar)
 		"max-height: calc(100vh - 158px);", // mobile: + 44px app bar
 	} {
 		if !strings.Contains(css, frag) {

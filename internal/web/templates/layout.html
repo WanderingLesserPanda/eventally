@@ -1062,17 +1062,32 @@ document.addEventListener('alpine:init', () => {
   <!-- D58c: the mobile app bar (shown at <=760px): the reserved 44px mascot
        slot, the wordmark, the la-book / la-book-open toggle for the 205px
        nav drawer, and the household pill (the pane-head copy is hidden at
-       <=760px so the pill is not drawn twice). Selection stays in the URL:
-       drawer links are plain <a> tags (full navigation on tap).
-       D58a: app-wide - the settings layout gets the bar + drawer too (the
-       user's hamburger-drawer feedback, 2026-12-07), so the shell class no
-       longer distinguishes the layouts. -->
+       <=760px so the pill is not drawn twice).
+       D68 (2026-12-09): the same bar is also the DESKTOP top bar
+       (>760px, 56px tall): icon slot (a placeholder la-wallet glyph on
+       desktop, empty on mobile pending the future mascot), the wordmark,
+       the page nav control (.m-nav: labeled "Settings" pill on daily,
+       "Back to Home" on settings - hidden on mobile, where the book
+       toggle plays that role and the pane-head keeps its control), and
+       the household switcher - the mobile concept on desktop (icon +
+       "Eventally" left, controls right). The pane-head copies of the nav
+       control and switcher are hidden on desktop, and the left-pane brand
+       is dropped at every width (the wordmark lives in the bar).
+       D58a: app-wide (daily + settings). Selection stays in the URL:
+       drawer links are plain <a> tags. -->
   <header class="m-bar">
-    <span class="m-mascot" aria-hidden="true"></span>
+    <span class="m-mascot" aria-hidden="true"><i class="la la-wallet m-icon" aria-hidden="true"></i></span>
     <span class="m-wordmark">Eventally</span>
     <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
       <i class="la" :class="navOpen ? 'la-book-open' : 'la-book'" aria-hidden="true"></i>
     </button>
+    <div class="m-nav">
+      {{if eq .Layout "settings"}}
+      <a class="m-nav-btn" href="/"><i class="la la-home" aria-hidden="true"></i>Back to Home</a>
+      {{else}}
+      <a class="m-nav-btn" href="/settings/household" title="Settings" aria-label="Settings"><i class="la la-cog" aria-hidden="true"></i>Settings</a>
+      {{end}}
+    </div>
     {{if .Switcher}}
     <div class="hh-switcher hh-switcher-m" x-data="{ open: false, confirmNew: false }">
       <button type="button" @click="open = !open" class="hh-current" aria-haspopup="true">

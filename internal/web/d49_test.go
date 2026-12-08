@@ -21,7 +21,9 @@ import (
 func TestD49NavTypographyShape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	backHome := cssBlock(t, css, ".back-home")
+	// D68: the shared look now also covers the app bar's nav control
+	// (.m-nav-btn), so the rule is the combined selector.
+	backHome := cssBlock(t, css, ".back-home, .m-nav-btn")
 	if !strings.Contains(backHome, "font-weight: 600") {
 		t.Errorf(".back-home: must be font-weight 600 (matching the household switcher), got block:\n%s", backHome)
 	}

@@ -35,15 +35,16 @@ func TestD60InternalScroll(t *testing.T) {
 	if !hasRule(css, ".cat-subtable-wrap", "overflow: auto") {
 		t.Errorf("D60: .cat-subtable-wrap missing overflow: auto (both-axis internal scroll)")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 21rem)") {
-		t.Errorf("D60: .cat-subtable-wrap missing the max-height cap")
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.5rem)") {
+		t.Errorf("D60: .cat-subtable-wrap missing the max-height cap (D68: 24.5rem = 21rem + 56px desktop app bar)")
 	}
 
 	// (3) The Categories body is capped at the window height so the panes have
 	// real headroom to scroll inside instead of the page scrolling. D60c: the
 	// offset rounds the measured chrome (232.6px) up to 233px so the page can
-	// never overflow by a sub-pixel (see TestD60c).
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 233px)") {
+	// never overflow by a sub-pixel (see TestD60c). D68: +56px desktop app
+	// bar (233px -> 289px).
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 289px)") {
 		t.Errorf("D60/D60c: .container-bleed .cat-body missing the window-height cap")
 	}
 }
@@ -242,8 +243,8 @@ func TestD61StickyHeader(t *testing.T) {
 func TestD60cNoPageScrollbar(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 233px)") {
-		t.Errorf("D60c: .container-bleed .cat-body missing the 233px round-up cap")
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 289px)") {
+		t.Errorf("D60c: .container-bleed .cat-body missing the 289px cap (233px D60c + 56px D68 app bar)")
 	}
 	if !strings.Contains(css, "@media (min-width: 761px)") {
 		t.Errorf("D60c: missing the wide-only media block")

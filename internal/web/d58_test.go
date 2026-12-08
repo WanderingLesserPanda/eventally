@@ -628,8 +628,9 @@ func TestD58aStatusRowAndBands(t *testing.T) {
 // slot, wordmark, la-book / la-book-open toggle), the scrim, and the pane's
 // close-x are present in the daily layout. D58a: the bar is app-wide, so a
 // settings layout page carries the same bar + scrim (the hamburger drawer
-// works on settings pages too). The CSS hides the bar at >=761px;
-// Playwright checks the <=760px behaviour.
+// works on settings pages too). D68 (2026-12-09): the bar is now the
+// desktop app bar as well, so it shows at >=761px too; the <=760px
+// behaviour is checked by Playwright.
 func TestD58cMobileBar(t *testing.T) {
 	a, pool := d58App(t)
 	ctx := context.Background()

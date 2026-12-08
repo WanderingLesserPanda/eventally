@@ -1,0 +1,132 @@
+// D68 shape pins (2026-12-09): the desktop app bar.
+//
+// The mobile bar (.m-bar) becomes the app bar at every width: desktop
+// (>=761px) is desktop-first in the base rules - full-width 56px strip,
+// icon slot + "Eventally" wordmark left, .m-nav control ("Settings" on
+// daily, "Back to Home" on settings) + household switcher right, a grid
+// shell (bar row 1, sidepane/mainpane row 2), the sidepane brand and the
+// pane-head controls dropped; the <=760px media block restores the 44px
+// mobile shape (book toggle back, .m-nav hidden, empty mascot slot,
+// pane-tools row back). The desktop 100vh caps gain the 56px bar.
+package web
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestD68DesktopBar(t *testing.T) {
+	layout := shapeRead(t, "templates/layout.html")
+	css := shapeRead(t, "static/app.css")
+
+	// --- Template: the bar carries icon + wordmark + nav control + switcher ---
+	for _, want := range []string{
+		`class="la la-wallet m-icon"`,
+		`class="m-nav"`,
+		`class="m-nav-btn" href="/settings/household"`,
+		`>Settings</a>`,
+		`class="m-nav-btn" href="/"`,
+		`>Back to Home</a>`,
+	} {
+		if !strings.Contains(layout, want) {
+			t.Errorf("D68: layout missing %q", want)
+		}
+	}
+	// The nav control sits inside the bar (before the switcher) - the
+	// pane-head copies are the mobile ones.
+	start := strings.Index(layout, `<header class="m-bar">`)
+	bar := layout[start:]
+	bar = bar[:strings.Index(bar, `</header>`)]
+	if i := strings.Index(bar, `class="m-nav"`); i < 0 {
+		t.Errorf("D68: the m-bar is missing the .m-nav control")
+	} else if j := strings.Index(bar, `hh-switcher-m`); j < 0 || i > j {
+		t.Errorf("D68: .m-nav must precede the household switcher in the bar")
+	}
+
+	// --- CSS: desktop-first bar ---
+	if !blockIn(css, ".m-bar {", "height: 56px;") {
+		t.Errorf("D68: the .m-bar base rule must be the 56px desktop app bar")
+	}
+	if !blockIn(css, ".m-bar {", "grid-row: 1; grid-column: 1 / -1;") {
+		t.Errorf("D68: the .m-bar must span row 1 of the shell grid")
+	}
+	if !blockIn(css, ".shell {", "grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr;") {
+		t.Errorf("D68: the .shell must be a grid (bar row + pane row)")
+	}
+	if !blockIn(css, ".sidepane {", "top: 56px; height: calc(100vh - 56px);") {
+		t.Errorf("D68: the sidepane must start under the 56px bar")
+	}
+	if !blockIn(css, ".sidepane {", "grid-row: 2; grid-column: 1;") {
+		t.Errorf("D68: the sidepane must sit at grid row 2 col 1")
+	}
+	if !blockIn(css, ".mainpane {", "grid-row: 2; grid-column: 2;") {
+		t.Errorf("D68: the mainpane must sit at grid row 2 col 2")
+	}
+	if !hasRule(css, ".sidepane .brand", "display: none;") {
+		t.Errorf("D68: the left-pane brand must be dropped (the wordmark lives in the bar)")
+	}
+	if !blockIn(css, ".m-mascot {", "width: 48px; height: 48px;") {
+		t.Errorf("D68: the desktop mascot slot must be 48px")
+	}
+	if !hasRule(css, ".m-mascot .m-icon", "color: var(--accent);") {
+		t.Errorf("D68: the placeholder icon must render in the accent colour")
+	}
+	if !hasRule(css, ".m-wordmark", "font-size: 1.125rem;") {
+		t.Errorf("D68: the bar wordmark must be desktop-sized (1.125rem)")
+	}
+	if !blockIn(css, ".m-book {", "display: none;") {
+		t.Errorf("D68: the drawer toggle must be hidden on desktop")
+	}
+	if !hasRule(css, ".m-nav", "margin-left: auto;") {
+		t.Errorf("D68: the .m-nav control must group at the right edge")
+	}
+	if !hasRule(css, ".hh-switcher-m", "margin-left: 0;") {
+		t.Errorf("D68: the bar switcher must drop its own right margin (.m-nav auto-groups)")
+	}
+	if !hasRule(css, ".pane-tools", "display: none;") {
+		t.Errorf("D68: the pane-head controls must be hidden on desktop (the bar carries them)")
+	}
+
+	// --- CSS: the <=760px media block restores the mobile shape ---
+	if !hasRule(css, ".m-bar", "height: 44px;") {
+		t.Errorf("D68: the mobile media block must restore the 44px bar")
+	}
+	if !hasRule(css, ".shell", "flex-direction: column;") {
+		t.Errorf("D68: the mobile media block must restore the flex-column shell")
+	}
+	if !hasRule(css, ".m-mascot .m-icon", "display: none;") {
+		t.Errorf("D68: the mobile mascot slot must stay empty (no icon)")
+	}
+	if !hasRule(css, ".m-book", "display: flex;") {
+		t.Errorf("D68: the mobile media block must restore the book toggle")
+	}
+	if !hasRule(css, ".m-nav", "display: none;") {
+		t.Errorf("D68: the mobile media block must hide .m-nav (the book is the mobile nav)")
+	}
+	if !hasRule(css, ".hh-switcher-m", "margin-left: auto;") {
+		t.Errorf("D68: the mobile media block must right-align the bar switcher")
+	}
+	if !hasRule(css, ".pane-tools", "display: flex;") {
+		t.Errorf("D68: the mobile media block must restore the pane-head controls")
+	}
+
+	// --- CSS: the desktop 100vh caps gain the 56px bar ---
+	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 171px);") {
+		t.Errorf("D68: the account window cap must gain the 56px bar (115px -> 171px)")
+	}
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.5rem)") {
+		t.Errorf("D68: the subtable cap must gain the 56px bar (21rem -> 24.5rem)")
+	}
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 289px);") {
+		t.Errorf("D68: the Categories body cap must gain the 56px bar (233px -> 289px)")
+	}
+	for _, gone := range []string{
+		"calc(100vh - 115px)",
+		"calc(100vh - 21rem)",
+		"calc(100vh - 233px)",
+	} {
+		if strings.Contains(css, gone) {
+			t.Errorf("D68: the superseded cap %q must be gone from app.css", gone)
+		}
+	}
+}
