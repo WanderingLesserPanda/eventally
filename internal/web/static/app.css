@@ -1148,9 +1148,25 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    Consequence (measured): at the user's window the 480px table again
    overflows the port, so the D50 contained-scroll treatment re-engages
    there (is-scroll-more fade/band + the engine's horizontal scrollbar).
-   The Chrome-side treatment of that overflow is an open decision
-   (wider card vs overlay-style wrap scrollbars); see the decision doc. */
+   (populated state: contained scroll re-engages there - user-accepted;
+   the empty state is handled by the D67 exception below). */
 .cat-subtable { min-width: 30rem; }
+/* D67 (2026-12-09, user feedback on D66c shot A - Chrome, no subcategories:
+   white vertical line + clipped "Ope..." header + arrow h-scrollbar under a
+   2-row table): with ZERO subcategories the table holds one header row and
+   one colspan text row (~220px of content) - the 30rem floor manufactures a
+   31px overflow that only exists to draw the is-scroll-more fade/band and
+   the engine's h-scrollbar. Chrome's own guidance (Modern Web Guidance,
+   Scrollability Affordance Hints) is the governing rule: a scroll affordance
+   must not appear when the content fits. Lift the floor only for the
+   row-less state: the fixed-layout table then takes the port's width and the
+   columns (40/30/30) stay fully legible (Operation ~62px < 134px at the
+   user's 530px window). catStripInit measures no overflow -> is-scroll-more
+   stays OFF -> fade, solid band and h-scrollbar are all absent. Populated
+   states are untouched (no .cat-subempty row -> floor stays 480).
+   :has() is already used in this stylesheet (body:has(main.container-bleed));
+   in an unsupported browser the rule is ignored and D66c behaviour stands. */
+.cat-subtable:has(.cat-subempty) { min-width: 0; }
 /* Q2b (option d): contained scroll is easy to miss - macOS overlay scrollbars
    hide at rest, so the clipped right edge just looks cut off. A 2.5rem
    decorative strip fades the table into the card colour, signalling that
