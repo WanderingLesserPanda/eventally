@@ -390,6 +390,9 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 		"Title":        "Accounts",
 		"Flash":        flashFrom(r),
 		"Section":      "accounts",
+		// D64: the list page takes the Categories bleed (full-bleed white
+		// window, internal scroll) - see .acct-window in app.css.
+		"Bleed":        true,
 		"List":         view,
 		"ChildOf":      childOf,
 		"Summary":      sum,

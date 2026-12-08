@@ -127,9 +127,6 @@ a { color: var(--accent); text-decoration: none; }
   .shell .side-foot { margin-top: auto; }
   .shell .m-scrim { display: block; }
   .shell .pane-tools .hh-switcher { display: none; } /* the pill is in the bar */
-  /* the accounts hero strip wraps 2-up and the New-account button spans */
-  .acct-hero { grid-template-columns: 1fr 1fr; }
-  .acct-new { grid-column: 1 / -1; justify-self: start; }
 }
 /* x-show hides the scrim with the [hidden] attribute; keep that authoritative
    over the media-block display once Alpine has booted. */
@@ -317,10 +314,40 @@ body.setup-page {
   .setup-foot .btn-primary { width: 100%; justify-content: center; }
 }
 
+/* D64 (fb 2026-12-08): the Accounts list page takes the Categories white
+   window - one full-bleed bordered container (1px, 10px radius) that fills
+   the pane height and scrolls INSIDE (long lists cut at the window's bottom
+   edge), with the small gap to the version footer. The height chain is
+   mainpane > main (bleed, flex column) > .acct-page (flex pass-through) >
+   .acct-window (flex:1 + overflow-y:auto); min-height:0 on the two flex
+   ancestors stops the flex items growing past the pane (which would put a
+   document scrollbar back - the same failure D60 guarded against on
+   Categories, but here the WINDOW scrolls instead of an inner body cap, so
+   no magic 100vh offset). The fixed-position drawer/scrim are siblings of
+   the window and stay out of its clip. */
+main.container-bleed:has(.acct-window) { min-height: 0; }
+.container-bleed .acct-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.container-bleed .acct-window {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  /* D60-style cap (measured 2026-12-08, rounded up): the window's box may
+     never grow the document past the viewport, or the page scrolls instead
+     of the window. Chrome above (pane-head + margin) + below (margin +
+     footer) = 114.1px on desktop. */
+  max-height: calc(100vh - 115px);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 1rem 1.2rem; margin-bottom: 0.25rem; /* D42 B2 item 6: small gap to the version footer */
+}
+/* The empty state (no accounts) has no window - keep the card centred on
+   the now-bleed page. */
+.container-bleed .acct-empty { max-width: 560px; margin-left: auto; margin-right: auto; }
+
 /* Accounts page: hero summary + card grid. */
 .acct-head { margin-bottom: 0.5rem; }
+/* D64 (fb 2026-12-08 board B): option B - three SEPARATE bordered stat
+   cards (no shared strip, no dividing line), equal width, 14px gaps, and
+   the + New account button at the row's right edge. */
 .acct-hero {
-  display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 1rem; margin-bottom: 1.4rem;
+  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.875rem; margin-bottom: 1.4rem;
 }
 /* D58a: the "+ New account" action sits in the strip row (mockup), not in a
    page header above it. */
@@ -337,13 +364,9 @@ body.setup-page {
 .acct-stat .stat-value.neg { color: var(--danger); }
 .acct-stat .stat-value.pos { color: var(--ok); }
 .acct-stat .stat-sub { font-size: 0.78rem; color: var(--muted); }
-.acct-stat.hero-stat {
-  background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
-  border: 0; color: #fff;
-}
-.acct-stat.hero-stat .stat-label, .acct-stat.hero-stat .stat-sub { color: rgba(255,255,255,0.65); }
-.acct-stat.hero-stat .stat-value { color: #fff; }
-.acct-stat.hero-stat .stat-value.neg { color: #fca5a5; }
+/* D64: the dark Net worth hero is gone - all three stat cards share the
+   light treatment above (user pick 2026-12-08, board B). A negative net
+   worth still reads in the danger colour via the .neg class on .stat-value. */
 /* D58a: the section header row: the group label (left) and the viewer-scoped
    group total (right) on one line, per the "Status grid" mockup. */
 .acct-group-head {
@@ -563,8 +586,47 @@ form > .row-act:hover { color: var(--accent); }
 .acct-empty .acct-empty-ic { font-size: 2.6rem; }
 .acct-empty h2 { margin: 0.6rem 0 0.3rem; }
 .acct-empty p { max-width: 420px; margin: 0 auto 1.2rem; }
+
+/* D64 (fb 2026-12-08 mobile board): at <=760px the stat row becomes ONE
+   bordered container of three stacked rows - 1px horizontal dividers,
+   label + subline on the left, value right-aligned on the same line. All
+   three rows are light (user pick 2026-12-08 - the dark net-worth row
+   drawn on the board is withdrawn). The + New account button goes full
+   width, BELOW the container. (This block must stay AFTER the base
+   .acct-hero/.acct-stat rules, or the base grid declaration wins.) */
 @media (max-width: 760px) {
-  .acct-hero { grid-template-columns: 1fr; }
+  /* The window cap gains the 44px app bar + the taller mobile chrome:
+     measured 157.6px total (app bar 44 + pane-head 59.2 + margins 7.2 +
+     footer 47.2), rounded up. */
+  .container-bleed .acct-window { max-height: calc(100vh - 158px); }
+  .acct-hero { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
+  .acct-hero .acct-stat {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 0.6rem;
+    grid-template-areas: "label value" "sub value"; align-items: center;
+    /* The container outline is ONE unbroken box: every row keeps the side
+       borders (the board shows continuous left/right edges through the
+       middle row); only the top border belongs to the first row and the
+       bottom border to the last. */
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+    border-top: 0; border-bottom: 0; border-radius: 0; padding: 0.7rem 0.9rem;
+  }
+  .acct-hero .acct-stat .stat-label { grid-area: label; }
+  .acct-hero .acct-stat .stat-value { grid-area: value; justify-self: end; font-size: 1.25rem; }
+  .acct-hero .acct-stat .stat-sub { grid-area: sub; }
+  .acct-hero .acct-stat + .acct-stat { border-top: 1px solid var(--line); }
+  .acct-hero .acct-stat:first-child {
+    border-top: 1px solid var(--line);
+    border-radius: 10px 10px 0 0;
+  }
+  .acct-hero .acct-stat:last-of-type {
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+  }
+  .acct-new {
+    grid-column: 1 / -1; width: 100%; justify-self: stretch;
+    display: inline-flex; justify-content: center; margin-top: 0.8rem;
+  }
+  .acct-chips { margin-top: 1rem; }
 }
 
 /* D28: household switcher, new-household modal, join modal, settings tabs,

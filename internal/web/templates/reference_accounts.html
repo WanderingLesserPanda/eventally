@@ -5,8 +5,14 @@
 {{$anyInactive := false}}
 {{range .List}}{{if not .Active}}{{$anyInactive = true}}{{end}}{{end}}
 
+<!-- D64: the whole list lives in one full-bleed white window (the Categories
+     treatment): 1px border, 10px radius, fills the pane height, and long
+     lists scroll INSIDE it (the last card is cut at the window's bottom
+     edge). The dark Net worth hero is gone - option B, all three stat
+     cards light (user pick 2026-12-08). -->
+<div class="acct-window">
 <div class="acct-hero">
-  <div class="acct-stat hero-stat">
+  <div class="acct-stat">
     <span class="stat-label">Net worth</span>
     <span class="stat-value {{if .Summary.NetWorth.IsNegative}}neg{{end}}">{{money .Summary.NetWorth}}</span>
     <span class="stat-sub">across {{.Summary.ActiveCount}} active account{{if ne .Summary.ActiveCount 1}}s{{end}}</span>
@@ -133,7 +139,7 @@
   </div>
 </details>
 {{end}}
-
+</div>
 {{else}}
 <div class="card acct-empty">
   <div class="acct-empty-ic">🏦</div>
