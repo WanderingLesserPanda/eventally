@@ -1158,16 +1158,19 @@ document.addEventListener('alpine:init', () => {
       <a href="/sync" class="{{if hasPrefix .Path "/sync"}}active{{end}}">From other households</a>
       {{end}}
       {{if .TypeCounts}}
-      <!-- D58a: the nested account-type list is an accordion (the user's
-           round-3 decision, 2026-12-07): the Accounts row always carries a
-           caret - right-pointing when collapsed, down when expanded - and
-           clicking it toggles the nested type rows. While a type filter is
-           active the tree renders expanded (server) with the active row
-           highlighted; the Accounts row link clears the filter. Same
-           markup serves the mobile drawer. -->
-      <div class="acct-tree" x-data="{ open: {{if .SelType}}true{{else}}false{{end}} }">
-        <a href="/accounts" class="acct-nav-head{{if hasPrefix .Path "/accounts"}} active{{end}}">Accounts<span class="caret acct-caret{{if .SelType}} open{{end}}" :class="{ open: open }" @click.stop="open = !open" aria-hidden="true">&#9656;</span></a>
-        <div class="acct-type-list{{if .SelType}} open{{end}}" :class="{ open: open }">
+      <!-- D69 (2026-12-09, user-approved): the Accounts row keeps its link to
+           the board; the caret becomes a dedicated toggle button on the right
+           edge with a full-height hit zone. Button toggles only (never
+           navigates); the link part navigates only. The tree server-renders
+           expanded on every /accounts page (supersedes D58a: collapsed unless
+           a type filter was active) so navigating between the board and a
+           type no longer collapses it. Same markup serves the mobile drawer. -->
+      <div class="acct-tree" x-data="{ open: true }">
+        <div class="acct-nav-row{{if hasPrefix .Path "/accounts"}} active{{end}}">
+          <a href="/accounts" class="acct-nav-link">Accounts</a>
+          <button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true">&#9656;</span></button>
+        </div>
+        <div class="acct-type-list open" :class="{ open: open }">
           {{range .TypeCounts}}
           <a class="acct-type-row{{if eq $.SelType .Type}} active{{end}}" href="/accounts?type={{.Type}}"><span class="acct-type-name">{{.Label}}</span><span class="acct-type-badge">{{.Count}}</span></a>
           {{end}}

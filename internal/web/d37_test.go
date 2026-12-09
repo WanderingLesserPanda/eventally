@@ -154,7 +154,7 @@ func TestD37DailyLayout(t *testing.T) {
 		{"/reconcile", `<a href="/reconcile" class="active">Reconcile</a>`},
 		{"/recurring", `<a href="/recurring" class="active">Recurring</a>`},
 		{"/review", `<a href="/review" class="active">Review</a>`},
-		{"/accounts", `<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret"`},
+		{"/accounts", `<a href="/accounts" class="acct-nav-link">Accounts</a>`},
 		{"/merchants", `<a href="/merchants" class="active">Merchants</a>`},
 		{"/parties", `<a href="/parties" class="active">Parties</a>`},
 		// Auxiliary pages: daily layout, no active pane item (the board has

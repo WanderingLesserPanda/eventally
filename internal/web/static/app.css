@@ -502,16 +502,26 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 }
 .acct-chip:hover { color: var(--ink); border-color: var(--muted); }
 .acct-chip.active { color: var(--accent); border-color: var(--accent); background: var(--sel); font-weight: 600; }
-/* D58a: nav type tree as an accordion. The Accounts row always carries the
-   caret (right-pointing = collapsed, rotated 90deg = expanded); the type
-   list is client-toggled (Alpine, no reload) and server-expanded while a
-   type filter is active. The right-aligned badge carries the active
-   top-level count per type (zero counts included); it is a filled brown
-   disc (the settled D58 type-row badge) with cream text. */
-.acct-nav-head { display: flex; align-items: center; justify-content: space-between; }
-.acct-nav-head .caret { font-size: 0.65em; color: var(--muted); }
-.acct-caret { display: inline-block; transition: transform 0.15s ease; cursor: pointer; }
-.acct-caret.open { transform: rotate(90deg); }
+/* D69 (2026-12-09): the Accounts nav row is a flex row: the board link on
+   the left, a dedicated caret button on the right edge (full-height hit
+   zone, glyph at row-text size). The button toggles the type list and never
+   navigates; the link navigates and never toggles. Supersedes D58a: the
+   caret was a 0.65em span inside the anchor, and its display:flex lost
+   specificity to .sidenav a's display:block, so it rendered mid-row. The
+   tree now server-renders expanded on every /accounts page. The
+   right-aligned badge carries the active top-level count per type (zero
+   counts included); it is a filled brown disc with cream text. */
+.sidenav .acct-nav-row { display: flex; align-items: stretch; border-radius: 8px; border-left: 3px solid transparent; }
+.sidenav .acct-nav-row .acct-nav-link { flex: 1; display: block; padding: 0.42rem 0.6rem; border-left: 0; border-radius: 0; color: var(--muted); font-weight: 500; }
+.sidenav .acct-nav-row .acct-nav-link:hover { color: var(--ink); background: transparent; }
+.sidenav .acct-nav-row:hover { background: var(--bg); border-radius: 0; }
+.sidenav .acct-nav-row.active { background: var(--sel); border-left-color: var(--accent); }
+.sidenav .acct-nav-row.active .acct-nav-link { color: var(--accent); }
+.sidenav .acct-nav-row.active .acct-caret-btn { color: var(--accent); }
+.acct-caret-btn { display: flex; align-items: center; justify-content: center; min-width: 2.1rem; padding: 0 0.55rem; margin: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; }
+.acct-caret-btn:hover { background: var(--band); color: var(--ink); }
+.acct-caret { display: inline-block; font-size: 1em; transition: transform 0.15s ease; }
+.acct-caret-btn.open .acct-caret { transform: rotate(90deg); }
 .acct-type-list { display: none; }
 .acct-type-list.open { display: block; }
 .sidenav .acct-type-row {

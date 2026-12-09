@@ -403,14 +403,17 @@ func TestD58TypeFilter(t *testing.T) {
 		return w.Body.String()
 	}
 
-	// D58a: unfiltered: the accordion head is present with the collapsed
-	// caret (no open class anywhere), the type list renders in the DOM
-	// (hidden until the caret is clicked or a filter is active), and the All
-	// chip is active.
+	// D69: unfiltered: the accordion row keeps its board link, the caret is a
+	// dedicated toggle button, and the type list renders expanded on every
+	// /accounts page (D69 supersedes D58a's collapsed default). The All chip
+	// is active.
 	allBody := get(o, "")
 	for _, want := range []string{
-		`<div class="acct-tree" x-data="{ open: false }">`,
-		`<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret"`,
+		`<div class="acct-tree" x-data="{ open: true }">`,
+		`<div class="acct-nav-row active">`,
+		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
+		`<button type="button" class="acct-caret-btn" :class="{ open: open }"`,
+		`<div class="acct-type-list open" :class="{ open: open }">`,
 		`<a class="acct-chip active" href="/accounts">All (3)</a>`,
 		`<a class="acct-chip" href="/accounts?type=savings">Savings (2)</a>`,
 		`<a class="acct-chip" href="/accounts?type=credit_card">Credit card (1)</a>`,
@@ -419,20 +422,22 @@ func TestD58TypeFilter(t *testing.T) {
 			t.Errorf("unfiltered page missing %q", want)
 		}
 	}
-	if strings.Contains(allBody, `caret acct-caret open`) || strings.Contains(allBody, `acct-type-list open`) {
-		t.Errorf("unfiltered page: the accordion must start collapsed")
+	if strings.Contains(allBody, "acct-nav-head") {
+		t.Errorf("unfiltered page: the old caret-in-anchor row must be gone (D69)")
 	}
 	if n := strings.Count(allBody, "acct-type-badge"); n != 7 {
 		t.Errorf("unfiltered accordion must list all 7 types (badge each), got %d badges", n)
 	}
 
-	// Filtered: the accordion renders expanded (caret + list carry the open
+	// Filtered: the accordion renders expanded (list carries the open
 	// class) with the active row highlighted, plus the active chip and a
 	// grid narrowed to the selected type.
 	body := get(o, "?type=credit_card")
 	for _, want := range []string{
 		`<div class="acct-tree" x-data="{ open: true }">`,
-		`<a href="/accounts" class="acct-nav-head active">Accounts<span class="caret acct-caret open"`,
+		`<div class="acct-nav-row active">`,
+		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
+		`<button type="button" class="acct-caret-btn" :class="{ open: open }"`,
 		`<div class="acct-type-list open"`,
 		`class="acct-type-row active" href="/accounts?type=credit_card"`,
 		`<a class="acct-chip active" href="/accounts?type=credit_card">Credit card (1)</a>`,
@@ -449,11 +454,11 @@ func TestD58TypeFilter(t *testing.T) {
 		t.Errorf("filtered grid must not show savings accounts")
 	}
 
-	// Unknown type value: identical to the unfiltered page (collapsed
-	// accordion, All chip active).
+	// Unknown type value: identical to the unfiltered page (expanded tree,
+	// All chip active).
 	unknown := get(o, "?type=bogus")
-	if strings.Contains(unknown, `caret acct-caret open`) || strings.Contains(unknown, `acct-type-list open`) {
-		t.Errorf("unknown type must not expand the accordion")
+	if !strings.Contains(unknown, `<div class="acct-type-list open" :class="{ open: open }">`) {
+		t.Errorf("unknown type must render the tree expanded like the unfiltered page (D69)")
 	}
 	if !strings.Contains(unknown, `<a class="acct-chip active" href="/accounts">All (3)</a>`) {
 		t.Errorf("unknown type must behave like no filter (All chip active)")
