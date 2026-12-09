@@ -63,13 +63,10 @@ a { color: var(--accent); text-decoration: none; }
    The <=760px media block below restores the mobile column layout +
    drawer. */
 .shell { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 50px 1fr; min-height: 100vh; }
-.sidepane {
-  width: 220px; flex-shrink: 0; background: var(--card);
-  border-right: 1px solid var(--line); padding: 1rem 0.8rem 0.8rem;
-  display: flex; flex-direction: column; position: sticky;
-  /* D68: the pane starts under the 50px app bar and sticks to it on scroll. */
-  top: 50px; height: calc(100vh - 50px); grid-row: 2; grid-column: 1;
-}
+/* D68: the pane starts under the 50px app bar and sticks to it on scroll.
+   D69b (2026-12-09): the pane's right 0.8rem whitespace now belongs to the
+   nav's gutter-compensated strip (see .sidenav) - right padding is 0. */
+.sidepane { width: 220px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--line); padding: 1rem 0 0.8rem 1rem; display: flex; flex-direction: column; position: sticky; top: 50px; height: calc(100vh - 50px); grid-row: 2; grid-column: 1; }
 /* D68: the wordmark lives in the app bar at every width, so the left-pane
    brand is dropped (the settings brand link's home affordance is carried by
    the bar's "Back to Home" pill). */
@@ -78,8 +75,21 @@ a { color: var(--accent); text-decoration: none; }
    outgrows the pane (short viewports) - the pane is sticky, so page scroll
    never reaches the overflow. min-height:0 lets the flex:1 nav shrink below
    its content; the footer stays pinned in the pane. Same fix covers the
-   mobile drawer (shared markup). */
-.sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-height: 0; overflow-y: auto; }
+   mobile drawer (shared markup).
+   D69b (2026-12-09, user feedback): a classic scrollbar appearing in the
+   nav DISPLACED the rows (the track consumed layout width, so every tab -
+   and the caret zone - shrank by the scrollbar width; the user reported the
+   Accounts row becoming shorter). Same principle as the Categories page
+   (D60a/D63): scrollbar-gutter: stable reserves the track width from the
+   start, and the reservation is taken OUT of the pane's existing 0.8rem
+   right whitespace (moved here as the nav's padding-right, compensated by
+   the engine-reserved gutter --sbw-el, --sbw as first-paint fallback) so
+   padding + reserved gutter ALWAYS equal 0.8rem. The track - when present
+   - sits inside that whitespace adjacent to the rows; the row boxes (and
+   their tints / caret zone) keep a constant width in every state. The
+   footer is a sibling of the scroll region, so it carries the same 0.8rem
+   as a margin instead. */
+.sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding-right: calc(0.8rem - var(--sbw-el, var(--sbw, 0px))); }
 /* D39: the side nav shares the Categories-pane highlight treatment (the
    settled D38 look): the active page gets the flat cream tint with the
    full-height 3px accent bar (border-left, same geometry as .cat-row),
@@ -87,7 +97,7 @@ a { color: var(--accent); text-decoration: none; }
 .sidenav a { display: block; padding: 0.42rem 0.6rem; border-radius: 8px; border-left: 3px solid transparent; color: var(--muted); font-weight: 500; }
 .sidenav a:hover { color: var(--ink); background: var(--bg); border-radius: 0; }
 .sidenav a.active { background: var(--sel); border-left-color: var(--accent); color: var(--accent); border-radius: 0; }
-.side-foot { padding: 0.6rem 0.6rem 0; border-top: 1px solid var(--line); margin-top: 1rem; }
+.side-foot { padding: 0.6rem 0.6rem 0; border-top: 1px solid var(--line); margin-top: 1rem; margin-right: 0.8rem; } /* D69b: the 0.8rem right strip is the nav's gutter-compensated padding now, so the footer's box/border-top/text keep their position */
 .signout-link { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
 .signout-link:hover { color: var(--accent); }
 .mainpane { flex: 1; min-width: 0; display: flex; flex-direction: column; grid-row: 2; grid-column: 2; } /* D68: row 2 col 2 under the app bar */

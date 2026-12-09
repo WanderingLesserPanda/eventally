@@ -1260,6 +1260,28 @@ document.addEventListener('alpine:init', () => {
 <footer class="footer">Eventally - v{{.Version}}</footer>
 {{end}}
 {{end}}
+<script>
+// D69b (2026-12-09): publish the gutter the engine ACTUALLY reserved on
+// .sidenav as --sbw-el - the same mechanism as the Categories pane (D63f):
+// some Chrome builds reserve scrollbar-gutter: stable only while a scrollbar
+// is drawn, so the static --sbw fallback (the :root probe above, D63) can be
+// off by a full scrollbar width. offsetWidth - clientWidth (the nav is
+// borderless) is the real reservation (0 when none); the nav's CSS
+// padding-right subtracts it, so padding + reserved gutter always equal the
+// 0.8rem strip and the rows keep a constant width. Re-published on box
+// changes and on class toggles inside the nav (the type tree's open/close
+// flips the overflow state at the same box size).
+(function () {
+  var nav = document.querySelector('.sidenav');
+  if (!nav) return;
+  var pub = function () {
+    nav.style.setProperty('--sbw-el', Math.max(0, nav.offsetWidth - nav.clientWidth) + 'px');
+  };
+  pub();
+  new ResizeObserver(pub).observe(nav);
+  new MutationObserver(pub).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>
 {{end}}

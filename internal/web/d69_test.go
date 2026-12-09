@@ -97,6 +97,41 @@ func TestD69NavShape(t *testing.T) {
 	if strings.Contains(page, `aria-hidden="true">&#9656;</span>`) {
 		t.Error("layout.html still contains the superseded literal-caret markup")
 	}
+
+	// D69b: the nav scrollbar must not displace the rows. Same principle as
+	// the Categories pane (D60a/D63): the track width is reserved from the
+	// start (scrollbar-gutter: stable) out of the pane's existing 0.8rem
+	// right whitespace (moved to the nav's padding-right, compensated by the
+	// engine-reserved gutter --sbw-el / --sbw), so padding + reserved gutter
+	// always equal 0.8rem and the row boxes keep a constant width.
+	if !hasRule(css, ".sidenav", "scrollbar-gutter: stable; padding-right: calc(0.8rem - var(--sbw-el, var(--sbw, 0px)));") {
+		t.Error("css: missing the D69b gutter-compensated nav strip")
+	}
+	if !hasRule(css, ".sidepane", "padding: 1rem 0 0.8rem 1rem;") {
+		t.Error("css: the pane right padding must be 0 (moved to the nav strip, D69b)")
+	}
+	if !hasRule(css, ".side-foot", "margin-right: 0.8rem;") {
+		t.Error("css: missing the footer's 0.8rem right strip (D69b)")
+	}
+	for _, gone := range []string{
+		"padding: 1rem 0.8rem 0.8rem;",
+		".sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-height: 0; overflow-y: auto; }",
+	} {
+		if strings.Contains(css, gone) {
+			t.Errorf("app.css still contains the superseded %q", gone)
+		}
+	}
+	// The nav's real reserved gutter is published as --sbw-el (D63f
+	// mechanism) and re-published on box changes and class toggles (the tree
+	// open/close flips the overflow state at the same box size).
+	for _, want := range []string{
+		`nav.style.setProperty('--sbw-el'`,
+		`attributeFilter: ['class']`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layout.html missing the D69b gutter probe %q", want)
+		}
+	}
 }
 
 // TestD69NavRender pins the rendered behaviour split: the /accounts page
