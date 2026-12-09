@@ -7,12 +7,15 @@ import (
 
 // D69 (2026-12-09, user-approved): the Accounts nav row keeps its link to
 // the board; the caret becomes a dedicated toggle button on the right edge
-// (full-height hit zone, row-text-sized glyph) that toggles the nested type
-// list and never navigates. The type list server-renders expanded on every
-// /accounts page (supersedes D58a's collapsed default). These are static
-// shape checks - the fixed patterns are present and the superseded D58a
+// (full-height hit zone) that toggles the nested type list and never
+// navigates. The type list server-renders expanded on every /accounts page
+// (supersedes D58a's collapsed default). D69a (2026-12-09, user-approved):
+// the caret glyph is an inline SVG filled triangle at 1.25em (Line Awesome
+// is line-style only - no filled caret exists in the font), and the nav
+// scrolls itself when the expanded tree outgrows the sticky pane. These are
+// static shape checks - the fixed patterns are present and the superseded
 // patterns are gone; the headless-browser gate (d69-gate.mjs) complements
-// them with measured geometry and click behaviour.
+// them with measured geometry, click behaviour, and scroll behaviour.
 
 func TestD69NavShape(t *testing.T) {
 	page := shapeRead(t, "templates/layout.html")
@@ -23,7 +26,7 @@ func TestD69NavShape(t *testing.T) {
 		`<div class="acct-tree" x-data="{ open: true }">`,
 		`<div class="acct-nav-row{{if hasPrefix .Path "/accounts"}} active{{end}}">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
-		`<button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true">&#9656;</span></button>`,
+		`<button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 2.5 L11.5 8 L5 13.5 Z" fill="currentColor"/></svg></span></button>`,
 		`<div class="acct-type-list open" :class="{ open: open }">`,
 	} {
 		if !strings.Contains(page, want) {
@@ -70,8 +73,14 @@ func TestD69NavShape(t *testing.T) {
 	if !hasRule(css, ".acct-caret-btn:hover", "background: var(--band);") {
 		t.Error("css: missing the distinct caret-zone hover")
 	}
-	if !hasRule(css, ".acct-caret", "font-size: 1em;") {
-		t.Error("css: missing the row-text-sized caret")
+	if !hasRule(css, ".acct-caret", "font-size: 1.25em;") {
+		t.Error("css: missing the 1.25em caret (Option A size)")
+	}
+	if !hasRule(css, ".acct-caret svg", "display: block; width: 1em; height: 1em;") {
+		t.Error("css: missing the SVG caret sizing")
+	}
+	if !hasRule(css, ".sidenav", "min-height: 0; overflow-y: auto;") {
+		t.Error("css: missing the self-scrolling nav (D69a pane-overflow fix)")
 	}
 	if !hasRule(css, ".acct-caret-btn.open .acct-caret", "transform: rotate(90deg);") {
 		t.Error("css: missing the caret rotation")
@@ -84,6 +93,9 @@ func TestD69NavShape(t *testing.T) {
 		if strings.Contains(css, gone) {
 			t.Errorf("app.css still contains the superseded %q", gone)
 		}
+	}
+	if strings.Contains(page, `aria-hidden="true">&#9656;</span>`) {
+		t.Error("layout.html still contains the superseded literal-caret markup")
 	}
 }
 

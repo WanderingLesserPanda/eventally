@@ -74,7 +74,12 @@ a { color: var(--accent); text-decoration: none; }
    brand is dropped (the settings brand link's home affordance is carried by
    the bar's "Back to Home" pill). */
 .sidepane .brand { display: none; }
-.sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; }
+/* D69a (2026-12-09): the nav scrolls itself when the expanded type tree
+   outgrows the pane (short viewports) - the pane is sticky, so page scroll
+   never reaches the overflow. min-height:0 lets the flex:1 nav shrink below
+   its content; the footer stays pinned in the pane. Same fix covers the
+   mobile drawer (shared markup). */
+.sidenav { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-height: 0; overflow-y: auto; }
 /* D39: the side nav shares the Categories-pane highlight treatment (the
    settled D38 look): the active page gets the flat cream tint with the
    full-height 3px accent bar (border-left, same geometry as .cat-row),
@@ -520,7 +525,13 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 .sidenav .acct-nav-row.active .acct-caret-btn { color: var(--accent); }
 .acct-caret-btn { display: flex; align-items: center; justify-content: center; min-width: 2.1rem; padding: 0 0.55rem; margin: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; }
 .acct-caret-btn:hover { background: var(--band); color: var(--ink); }
-.acct-caret { display: inline-block; font-size: 1em; transition: transform 0.15s ease; }
+.acct-caret { display: inline-block; font-size: 1.25em; transition: transform 0.15s ease; }
+/* D69a (2026-12-09): the caret is an inline SVG filled triangle (the Line
+   Awesome set is line-style only - no filled caret glyph exists; the 400
+   weight subset lacks the caret codepoints too). 1em of the span's 1.25em
+   = Option A's size; currentColor inherits the muted/accent/hover states.
+   The existing rotate(90deg) rule turns it right-to-down when expanded. */
+.acct-caret svg { display: block; width: 1em; height: 1em; }
 .acct-caret-btn.open .acct-caret { transform: rotate(90deg); }
 .acct-type-list { display: none; }
 .acct-type-list.open { display: block; }
