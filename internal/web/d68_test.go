@@ -44,17 +44,17 @@ func TestD68DesktopBar(t *testing.T) {
 	}
 
 	// --- CSS: desktop-first bar ---
-	if !blockIn(css, ".m-bar {", "height: 56px;") {
-		t.Errorf("D68: the .m-bar base rule must be the 56px desktop app bar")
+	if !blockIn(css, ".m-bar {", "height: 50px;") {
+		t.Errorf("D68/D68a: the .m-bar base rule must be the 50px app bar (50px at every width)")
+	}
+	if !blockIn(css, ".shell {", "grid-template-columns: 220px 1fr; grid-template-rows: 50px 1fr;") {
+		t.Errorf("D68: the .shell must be a grid (bar row + pane row)")
+	}
+	if !blockIn(css, ".sidepane {", "top: 50px; height: calc(100vh - 50px);") {
+		t.Errorf("D68: the sidepane must start under the 50px bar")
 	}
 	if !blockIn(css, ".m-bar {", "grid-row: 1; grid-column: 1 / -1;") {
 		t.Errorf("D68: the .m-bar must span row 1 of the shell grid")
-	}
-	if !blockIn(css, ".shell {", "grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr;") {
-		t.Errorf("D68: the .shell must be a grid (bar row + pane row)")
-	}
-	if !blockIn(css, ".sidepane {", "top: 56px; height: calc(100vh - 56px);") {
-		t.Errorf("D68: the sidepane must start under the 56px bar")
 	}
 	if !blockIn(css, ".sidepane {", "grid-row: 2; grid-column: 1;") {
 		t.Errorf("D68: the sidepane must sit at grid row 2 col 1")
@@ -65,8 +65,8 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".sidepane .brand", "display: none;") {
 		t.Errorf("D68: the left-pane brand must be dropped (the wordmark lives in the bar)")
 	}
-	if !blockIn(css, ".m-mascot {", "width: 48px; height: 48px;") {
-		t.Errorf("D68: the desktop mascot slot must be 48px")
+	if !blockIn(css, ".m-mascot {", "width: 42px; height: 42px;") {
+		t.Errorf("D68a: the desktop mascot slot must be 42px (48px in the 56px bar -> 42px in the 50px bar)")
 	}
 	if !hasRule(css, ".m-mascot .m-icon", "color: var(--accent);") {
 		t.Errorf("D68: the placeholder icon must render in the accent colour")
@@ -88,8 +88,8 @@ func TestD68DesktopBar(t *testing.T) {
 	}
 
 	// --- CSS: the <=760px media block restores the mobile shape ---
-	if !hasRule(css, ".m-bar", "height: 44px;") {
-		t.Errorf("D68: the mobile media block must restore the 44px bar")
+	if !hasRule(css, ".m-bar", "height: 50px; padding: 0 0.55rem; gap: 0.5rem;") {
+		t.Errorf("D68a: the mobile media block must be the 50px bar (was 44px)")
 	}
 	if !hasRule(css, ".shell", "flex-direction: column;") {
 		t.Errorf("D68: the mobile media block must restore the flex-column shell")
@@ -111,19 +111,23 @@ func TestD68DesktopBar(t *testing.T) {
 	}
 
 	// --- CSS: the desktop 100vh caps gain the 56px bar ---
-	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 171px);") {
-		t.Errorf("D68: the account window cap must gain the 56px bar (115px -> 171px)")
+	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 165px);") {
+		t.Errorf("D68a: the account window cap must carry the 50px bar (115px -> 165px)")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.5rem)") {
-		t.Errorf("D68: the subtable cap must gain the 56px bar (21rem -> 24.5rem)")
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.125rem)") {
+		t.Errorf("D68a: the subtable cap must carry the 50px bar (21rem -> 24.125rem)")
 	}
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 289px);") {
-		t.Errorf("D68: the Categories body cap must gain the 56px bar (233px -> 289px)")
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 283px);") {
+		t.Errorf("D68a: the Categories body cap must carry the 50px bar (233px -> 283px)")
 	}
 	for _, gone := range []string{
 		"calc(100vh - 115px)",
+		"calc(100vh - 158px)",
 		"calc(100vh - 21rem)",
 		"calc(100vh - 233px)",
+		"calc(100vh - 171px)",
+		"calc(100vh - 24.5rem)",
+		"calc(100vh - 289px)",
 	} {
 		if strings.Contains(css, gone) {
 			t.Errorf("D68: the superseded cap %q must be gone from app.css", gone)
