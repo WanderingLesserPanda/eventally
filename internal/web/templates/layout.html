@@ -1157,14 +1157,16 @@ document.addEventListener('alpine:init', () => {
       {{if .SyncNav}}
       <a href="/sync" class="{{if hasPrefix .Path "/sync"}}active{{end}}">From other households</a>
       {{end}}
-      {{if .TypeCounts}}
       <!-- D69 (2026-12-09, user-approved): the Accounts row keeps its link to
            the board; the caret becomes a dedicated toggle button on the right
            edge with a full-height hit zone. Button toggles only (never
-           navigates); the link part navigates only. The tree server-renders
-           expanded on every /accounts page (supersedes D58a: collapsed unless
-           a type filter was active) so navigating between the board and a
-           type no longer collapses it. Same markup serves the mobile drawer. -->
+           navigates); the link part navigates only. D69d (2026-12-09,
+           user-approved): the tree renders on EVERY daily page - the caret is
+           visible and clickable regardless of which tab is selected (the
+           superseded D58a "collapsed unless filtered" split and the D69
+           /accounts-only gate are both retired; render() now supplies the
+           type counts for the shared chrome). Server-renders expanded; the
+           caret toggles in place. Same markup serves the mobile drawer. -->
       <div class="acct-tree" x-data="{ open: true }">
         <div class="acct-nav-row{{if hasPrefix .Path "/accounts"}} active{{end}}">
           <a href="/accounts" class="acct-nav-link">Accounts</a>
@@ -1176,9 +1178,6 @@ document.addEventListener('alpine:init', () => {
           {{end}}
         </div>
       </div>
-      {{else}}
-      <a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>
-      {{end}}
       <a href="/merchants" class="{{if hasPrefix .Path "/merchants"}}active{{end}}">Merchants</a>
       <a href="/parties" class="{{if hasPrefix .Path "/parties"}}active{{end}}">Parties</a>
       {{end}}

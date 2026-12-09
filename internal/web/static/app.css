@@ -530,7 +530,10 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 .sidenav .acct-nav-row .acct-nav-link { flex: 1; display: block; padding: 0.42rem 0.6rem; border-left: 0; border-radius: 0; color: var(--muted); font-weight: 500; }
 .sidenav .acct-nav-row .acct-nav-link:hover { color: var(--ink); background: transparent; }
 .sidenav .acct-nav-row:hover { background: var(--bg); border-radius: 0; }
-.sidenav .acct-nav-row.active { background: var(--sel); border-left-color: var(--accent); }
+/* D69d (2026-12-09, user-approved): the selected Accounts row stays edged
+   (border-radius 0) like every other selected nav item - the base 8px
+   radius is a resting state only. */
+.sidenav .acct-nav-row.active { background: var(--sel); border-left-color: var(--accent); border-radius: 0; }
 .sidenav .acct-nav-row.active .acct-nav-link { color: var(--accent); }
 .sidenav .acct-nav-row.active .acct-caret-btn { color: var(--accent); }
 .acct-caret-btn { display: flex; align-items: center; justify-content: center; min-width: 2.1rem; padding: 0 0.55rem; margin: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; }
@@ -545,11 +548,19 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 .acct-caret-btn.open .acct-caret { transform: rotate(90deg); }
 .acct-type-list { display: none; }
 .acct-type-list.open { display: block; }
-.sidenav .acct-type-row {
-  display: flex; align-items: center; gap: 0.4rem; padding-left: 1.5rem;
-  font-size: 0.9rem; font-weight: 500;
-}
-.sidenav .acct-type-row.active { background: var(--sel); border-left-color: var(--accent); color: var(--accent); }
+/* D69d (2026-12-09, user-approved): the nested row's highlight is an
+   indented box - it starts where the parent label starts (the base 0.6rem
+   padding + 3px transparent border) and the padding shrinks by exactly
+   the same amount, so the nested text, the row's right edge and the badge
+   all stay put; only the highlight moves in. The accent bar rides the box's
+   new left edge, under the parent label's first letter. */
+.sidenav .acct-type-row { display: flex; align-items: center; gap: 0.4rem; margin-left: calc(0.6rem + 3px); padding-left: calc(1.5rem - 0.6rem - 3px); font-size: 0.9rem; font-weight: 500; }
+/* D69d: the selected nested row uses the darker peach (--band, the existing
+   table-header band token): with the parent row's lighter --sel fill open
+   above it, the eye lands on the child - the page actually being viewed -
+   instead of the merged two-row block same-colour produced. Hover stays
+   the flat --bg tint via .sidenav a:hover. */
+.sidenav .acct-type-row.active { background: var(--band); border-left-color: var(--accent); color: var(--accent); }
 .acct-type-badge {
   margin-left: auto; min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem;
   box-sizing: border-box; border-radius: 50%; background: #8C5E3C; color: #FBF4E8;

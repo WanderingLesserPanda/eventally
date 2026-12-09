@@ -34,11 +34,15 @@ func TestD69NavShape(t *testing.T) {
 		}
 	}
 
-	// The fallback branch (non-accounts daily pages) is unchanged: the plain
-	// link, no tree.
-	if !strings.Contains(page,
-		`<a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>`) {
-		t.Error("layout.html: the plain Accounts link fallback is missing")
+	// D69d: the fallback branch is gone - the tree renders on every daily
+	// page, so the plain-link fallback must not come back.
+	for _, gone := range []string{
+		`<a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>`,
+		`{{if .TypeCounts}}`,
+	} {
+		if strings.Contains(page, gone) {
+			t.Errorf("layout.html still contains the superseded D69d %q", gone)
+		}
 	}
 
 	// The superseded D58a caret-in-anchor markup is gone.
@@ -134,10 +138,50 @@ func TestD69NavShape(t *testing.T) {
 	}
 }
 
-// TestD69NavRender pins the rendered behaviour split: the /accounts page
-// carries the row + toggle button with the tree expanded; non-accounts
-// daily pages keep the plain link with no toggle (TypeCounts only exists
-// on /accounts pages, so the tree cannot render there).
+// TestD69dNavShape pins the D69d (2026-12-09, user-approved) nav fixes:
+// (1) the selected Accounts row stays edged (border-radius 0) - the base
+// 8px radius is a resting state only, matching every other selected nav
+// item; (3) the nested row's highlight is an indented box that starts where
+// the parent label starts (margin-left = the base 0.6rem padding + 3px
+// transparent border) with the padding shrunk by exactly the same amount so
+// the nested text, the right edge and the badge never move; the selected
+// nested row uses the darker --band peach so the eye lands on the child -
+// the page being viewed - instead of a merged same-colour two-row block.
+// The headless gate (d69-gate.mjs W6) measures the rendered geometry.
+func TestD69dNavShape(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	if !hasRule(css, ".sidenav .acct-nav-row.active", "border-radius: 0;") {
+		t.Error("css: the selected Accounts row must stay edged (D69d issue 1)")
+	}
+	if !hasRule(css, ".sidenav .acct-type-row", "margin-left: calc(0.6rem + 3px);") {
+		t.Error("css: missing the nested box indent (starts at the parent label, D69d)")
+	}
+	if !hasRule(css, ".sidenav .acct-type-row", "padding-left: calc(1.5rem - 0.6rem - 3px);") {
+		t.Error("css: missing the compensating nested padding (text must not move, D69d)")
+	}
+	if !hasRule(css, ".sidenav .acct-type-row.active", "background: var(--band);") {
+		t.Error("css: the selected nested row must use the darker --band peach (D69d, option B)")
+	}
+
+	// The superseded D69 shapes are gone: the full-width nested row (no
+	// indent) and the same-colour selected nested row.
+	for _, gone := range []string{
+		"padding-left: 1.5rem;",
+		".sidenav .acct-type-row.active { background: var(--sel); border-left-color: var(--accent); color: var(--accent); }",
+		".sidenav .acct-nav-row.active { background: var(--sel); border-left-color: var(--accent); }",
+	} {
+		if strings.Contains(css, gone) {
+			t.Errorf("app.css still contains the superseded D69d %q", gone)
+		}
+	}
+}
+
+// TestD69NavRender pins the rendered behaviour: the /accounts page carries
+// the row (active) + toggle button with the tree expanded, and D69d: EVERY
+// other daily page carries the same row + toggle + tree (the caret is
+// visible and clickable regardless of the selected tab; render() supplies
+// the type counts). The superseded plain-link fallback is gone.
 func TestD69NavRender(t *testing.T) {
 	pool := testPool(t, testDSN(t))
 	a, err := New(pool, "templates", t.TempDir())
@@ -159,13 +203,21 @@ func TestD69NavRender(t *testing.T) {
 		}
 	}
 
+	// D69d: a non-accounts daily page renders the row (inactive), the caret
+	// button and the type tree with per-type counts.
 	dash := d37Body(t, d37GET(t, a, owner, "/"))
-	if !strings.Contains(dash, `<a href="/accounts" class="">Accounts</a>`) {
-		t.Error("dashboard: the plain Accounts link is missing")
-	}
-	for _, gone := range []string{"acct-caret-btn", "acct-nav-row", "acct-type-list"} {
-		if strings.Contains(dash, gone) {
-			t.Errorf("dashboard: must not render the toggle markup %q (no TypeCounts)", gone)
+	for _, want := range []string{
+		`<div class="acct-nav-row">`,
+		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
+		`<button type="button" class="acct-caret-btn"`,
+		`<div class="acct-type-list open"`,
+		`class="acct-type-row`,
+	} {
+		if !strings.Contains(dash, want) {
+			t.Errorf("dashboard missing %q (D69d: the tree renders on every daily page)", want)
 		}
+	}
+	if strings.Contains(dash, `<a href="/accounts" class="">Accounts</a>`) {
+		t.Error("dashboard: the superseded plain Accounts link fallback is back")
 	}
 }

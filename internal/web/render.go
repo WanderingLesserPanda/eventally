@@ -170,6 +170,22 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 			data["HouseholdName"] = name
 		}
 	}
+	// D69d (2026-12-09, user-approved): the Accounts nav tree (caret + type
+	// rows) now renders on EVERY daily page, so the per-type counts are part
+	// of the shared chrome. The accounts handler still supplies its own
+	// identically-scoped counts for /accounts (data["TypeCounts"] already
+	// set); this covers every other page. Same population as the accounts
+	// page's chips: the household's ACTIVE TOP-LEVEL accounts the viewer
+	// holds a read grant on (the owner sees all). One small group-by.
+	if layout == "daily" && data["TypeCounts"] == nil {
+		if s := sessionFromContext(r.Context()); s != nil && s.HasHousehold() {
+			if p, perr := a.permFor(r); perr == nil && permCanHRead(p) {
+				if tc, terr := a.navTypeCounts(r.Context(), s.Household, s.UserID, p.isOwner()); terr == nil {
+					data["TypeCounts"] = tc
+				}
+			}
+		}
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	// HTML is never cached: the app ships unversioned assets and upgrades by
 	// swapping the container image (docker compose pull). Without this, a
@@ -191,6 +207,43 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 	if err := a.Tmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		http.Error(w, "template error: "+err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// navTypeCounts is the D69d nav-chrome count query: the household's active
+// TOP-LEVEL accounts (a child is an account with a parent - children roll
+// up into their family on the accounts page, so they are never counted)
+// that the viewer holds a read grant on; the owner sees all. Returns one
+// row per account type in the canonical order, zero counts included -
+// exactly the population the accounts handler counts into its chips.
+func (a *App) navTypeCounts(ctx context.Context, hh, user int64, owner bool) ([]acctTypeCount, error) {
+	rows, err := a.Pool.Query(ctx, `
+		SELECT a.account_type, count(*) FROM account a
+		WHERE a.household_id = $1 AND a.is_active AND a.parent_id IS NULL
+		  AND ($3 OR EXISTS (SELECT 1 FROM account_grant ag
+		                   WHERE ag.user_id = $2 AND ag.household_id = $1
+		                     AND ag.can_read AND ag.account_id = a.id))
+		GROUP BY a.account_type`, hh, user, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byType := map[string]int{}
+	for rows.Next() {
+		var ty string
+		var n int
+		if err := rows.Scan(&ty, &n); err != nil {
+			return nil, err
+		}
+		byType[ty] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]acctTypeCount, 0, len(accountTypes))
+	for _, t := range accountTypes {
+		out = append(out, acctTypeCount{Type: t, Label: acctTypeLabel(t), Count: byType[t]})
+	}
+	return out, nil
 }
 
 // renderFragment executes a named template (a define, not a full page) and
