@@ -167,9 +167,8 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 	hh := sessionFromContext(ctx).Household
 	var cur Merchant
 	err := a.Pool.QueryRow(ctx,
-		`SELECT id, name, COALESCE(default_category_id, 0), COALESCE(c.name,''), country, notes, is_active
-		 FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
-		 WHERE m.id = $2 AND m.household_id = $1`, hh, id).
+		fmt.Sprintf(`SELECT %s FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
+		 WHERE m.id = $2 AND m.household_id = $1`, merchantSelect), hh, id).
 		Scan(&cur.ID, &cur.Name, &cur.CategoryID, &cur.Category,
 			&cur.Country, &cur.Notes, &cur.Active)
 	if errors.Is(err, pgx.ErrNoRows) {
