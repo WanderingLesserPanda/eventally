@@ -79,8 +79,14 @@ func TestD69NavShape(t *testing.T) {
 	if !hasRule(css, ".acct-caret-btn", "display: flex; align-items: center; justify-content: center;") {
 		t.Error("css: missing the caret button centered glyph")
 	}
-	if !hasRule(css, ".acct-caret-btn:hover", "background: var(--band);") {
+	if !hasRule(css, ".acct-caret-btn:hover", "background: var(--beige);") {
 		t.Error("css: missing the distinct caret-zone hover")
+	}
+	if !strings.Contains(css, "--beige: #F0E7D8;") {
+		t.Error("css: missing the --beige variable (D69f unselected-row hover tone)")
+	}
+	if !hasRule(css, ".sidenav .acct-nav-row.active .acct-caret-btn:hover", "background: var(--band);") {
+		t.Error("css: missing the active-row caret hover (darker peach --band)")
 	}
 	if !hasRule(css, ".acct-caret", "font-size: 1.25em;") {
 		t.Error("css: missing the 1.25em caret (Option A size)")

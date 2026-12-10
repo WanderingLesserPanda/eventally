@@ -10,6 +10,11 @@
   /* D35: warm selected-row tint (cream) + table-header band (peach). */
   --sel: #FFF4EB;
   --band: #FBE9DA;
+  /* D69f (2026-12-10, user-approved): the caret-zone hover on an UNSELECTED
+     row - a slightly darker cream tone of the row's --bg hover, so the
+     dropdown's control no longer reads as peach. On the selected row the
+     hover stays the darker peach --band (see the active-row rule below). */
+  --beige: #F0E7D8;
   /* D59a (2026-12-05): warm ink for the count tooltip bubble - the mockup's
      #3D342B. The cool --ink read as flat black next to the rest of the
      warm system; the user asked for the warmer brown. */
@@ -537,7 +542,9 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 .sidenav .acct-nav-row.active .acct-nav-link { color: var(--accent); }
 .sidenav .acct-nav-row.active .acct-caret-btn { color: var(--accent); }
 .acct-caret-btn { display: flex; align-items: center; justify-content: center; min-width: 2.1rem; padding: 0 0.55rem; margin: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; }
-.acct-caret-btn:hover { background: var(--band); color: var(--ink); }
+.acct-caret-btn:hover { background: var(--beige); color: var(--ink); }
+/* D69f: the hover takes a slightly darker tone of the row's EXISTING colour - the selected row is the cream --sel, whose darker tone is the peach --band (the original D69d look). */
+.sidenav .acct-nav-row.active .acct-caret-btn:hover { background: var(--band); }
 .acct-caret { display: inline-block; font-size: 1.25em; transition: transform 0.15s ease; }
 /* D69a (2026-12-09): the caret is an inline SVG filled triangle (the Line
    Awesome set is line-style only - no filled caret glyph exists; the 400
