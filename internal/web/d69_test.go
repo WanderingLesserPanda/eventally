@@ -21,13 +21,15 @@ func TestD69NavShape(t *testing.T) {
 	page := shapeRead(t, "templates/layout.html")
 	css := shapeRead(t, "static/app.css")
 
-	// The row: board link + dedicated caret button, tree server-open.
+	// The row: board link + dedicated caret button. D69e: the tree's
+	// server-side default is open only on the accounts pages; the rendered
+	// /accounts output keeps the `open` initial state.
 	for _, want := range []string{
-		`<div class="acct-tree" x-data="{ open: true }">`,
+		`<div class="acct-tree" x-data="{ open: {{if hasPrefix .Path "/accounts"}}true{{else}}false{{end}} }">`,
 		`<div class="acct-nav-row{{if hasPrefix .Path "/accounts"}} active{{end}}">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
 		`<button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 2.5 L11.5 8 L5 13.5 Z" fill="currentColor"/></svg></span></button>`,
-		`<div class="acct-type-list open" :class="{ open: open }">`,
+		`<div class="acct-type-list{{if hasPrefix .Path "/accounts"}} open{{end}}" :class="{ open: open }">`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("layout.html missing %q", want)
@@ -35,13 +37,16 @@ func TestD69NavShape(t *testing.T) {
 	}
 
 	// D69d: the fallback branch is gone - the tree renders on every daily
-	// page, so the plain-link fallback must not come back.
+	// page, so the plain-link fallback must not come back. D69e: the
+	// always-open initial state is gone too.
 	for _, gone := range []string{
 		`<a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>`,
 		`{{if .TypeCounts}}`,
+		`<div class="acct-tree" x-data="{ open: true }">`,
+		`<div class="acct-type-list open" :class="{ open: open }">`,
 	} {
 		if strings.Contains(page, gone) {
-			t.Errorf("layout.html still contains the superseded D69d %q", gone)
+			t.Errorf("layout.html still contains the superseded %q", gone)
 		}
 	}
 
@@ -181,7 +186,10 @@ func TestD69dNavShape(t *testing.T) {
 // the row (active) + toggle button with the tree expanded, and D69d: EVERY
 // other daily page carries the same row + toggle + tree (the caret is
 // visible and clickable regardless of the selected tab; render() supplies
-// the type counts). The superseded plain-link fallback is gone.
+// the type counts) but D69e: with the list COLLAPSED - navigating to a
+// different tab closes it; only the accounts pages (the board and the
+// type-filtered pages) start open. The superseded plain-link fallback is
+// gone.
 func TestD69NavRender(t *testing.T) {
 	pool := testPool(t, testDSN(t))
 	a, err := New(pool, "templates", t.TempDir())
@@ -204,18 +212,22 @@ func TestD69NavRender(t *testing.T) {
 	}
 
 	// D69d: a non-accounts daily page renders the row (inactive), the caret
-	// button and the type tree with per-type counts.
+	// button and the type tree with per-type counts. D69e: the list itself
+	// renders collapsed (no open class) - only the accounts pages start open.
 	dash := d37Body(t, d37GET(t, a, owner, "/"))
 	for _, want := range []string{
 		`<div class="acct-nav-row">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
 		`<button type="button" class="acct-caret-btn"`,
-		`<div class="acct-type-list open"`,
+		`<div class="acct-type-list" :class="{ open: open }">`,
 		`class="acct-type-row`,
 	} {
 		if !strings.Contains(dash, want) {
 			t.Errorf("dashboard missing %q (D69d: the tree renders on every daily page)", want)
 		}
+	}
+	if strings.Contains(dash, `<div class="acct-type-list open"`) {
+		t.Error("dashboard: the list must start collapsed on non-accounts pages (D69e)")
 	}
 	if strings.Contains(dash, `<a href="/accounts" class="">Accounts</a>`) {
 		t.Error("dashboard: the superseded plain Accounts link fallback is back")
