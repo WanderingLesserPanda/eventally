@@ -23,12 +23,16 @@ func TestD69NavShape(t *testing.T) {
 
 	// The row: board link + dedicated caret button. D69e: the tree's
 	// server-side default is open only on the accounts pages; the rendered
-	// /accounts output keeps the `open` initial state.
+	// /accounts output keeps the `open` initial state. D69g: the caret
+	// BUTTON carries the same server-rendered initial state (open class +
+	// aria-expanded), so a fresh accounts-page load paints the caret
+	// already rotated - no right-to-down animation on page change (the
+	// class used to be Alpine-applied after first paint).
 	for _, want := range []string{
 		`<div class="acct-tree" x-data="{ open: {{if hasPrefix .Path "/accounts"}}true{{else}}false{{end}} }">`,
 		`<div class="acct-nav-row{{if hasPrefix .Path "/accounts"}} active{{end}}">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
-		`<button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 2.5 L11.5 8 L5 13.5 Z" fill="currentColor"/></svg></span></button>`,
+		`<button type="button" class="acct-caret-btn{{if hasPrefix .Path "/accounts"}} open{{end}}" :class="{ open: open }" aria-expanded="{{if hasPrefix .Path "/accounts"}}true{{else}}false{{end}}" :aria-expanded="open" aria-label="Toggle account types" @click="open = !open"><span class="caret acct-caret" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 2.5 L11.5 8 L5 13.5 Z" fill="currentColor"/></svg></span></button>`,
 		`<div class="acct-type-list{{if hasPrefix .Path "/accounts"}} open{{end}}" :class="{ open: open }">`,
 	} {
 		if !strings.Contains(page, want) {
@@ -38,12 +42,14 @@ func TestD69NavShape(t *testing.T) {
 
 	// D69d: the fallback branch is gone - the tree renders on every daily
 	// page, so the plain-link fallback must not come back. D69e: the
-	// always-open initial state is gone too.
+	// always-open initial state is gone too. D69g: the always-static caret
+	// button is gone - it now carries the conditional open state.
 	for _, gone := range []string{
 		`<a href="/accounts" class="{{if hasPrefix .Path "/accounts"}}active{{end}}">Accounts</a>`,
 		`{{if .TypeCounts}}`,
 		`<div class="acct-tree" x-data="{ open: true }">`,
 		`<div class="acct-type-list open" :class="{ open: open }">`,
+		`<button type="button" class="acct-caret-btn" :class="{ open: open }" :aria-expanded="open"`,
 	} {
 		if strings.Contains(page, gone) {
 			t.Errorf("layout.html still contains the superseded %q", gone)
@@ -209,7 +215,8 @@ func TestD69NavRender(t *testing.T) {
 	for _, want := range []string{
 		`<div class="acct-nav-row active">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
-		`<button type="button" class="acct-caret-btn"`,
+		`<button type="button" class="acct-caret-btn open"`,
+		`aria-expanded="true" :aria-expanded="open"`,
 		`<div class="acct-type-list open"`,
 	} {
 		if !strings.Contains(accounts, want) {
@@ -225,6 +232,7 @@ func TestD69NavRender(t *testing.T) {
 		`<div class="acct-nav-row">`,
 		`<a href="/accounts" class="acct-nav-link">Accounts</a>`,
 		`<button type="button" class="acct-caret-btn"`,
+		`aria-expanded="false" :aria-expanded="open"`,
 		`<div class="acct-type-list" :class="{ open: open }">`,
 		`class="acct-type-row`,
 	} {
@@ -234,6 +242,9 @@ func TestD69NavRender(t *testing.T) {
 	}
 	if strings.Contains(dash, `<div class="acct-type-list open"`) {
 		t.Error("dashboard: the list must start collapsed on non-accounts pages (D69e)")
+	}
+	if strings.Contains(dash, `class="acct-caret-btn open"`) {
+		t.Error("dashboard: the caret button must rest (no open class) on non-accounts pages (D69g)")
 	}
 	if strings.Contains(dash, `<a href="/accounts" class="">Accounts</a>`) {
 		t.Error("dashboard: the superseded plain Accounts link fallback is back")
