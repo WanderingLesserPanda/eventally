@@ -47,10 +47,11 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 		list = append(list, m)
 	}
 	a.render(w, r, 200, "reference_merchants.html", map[string]any{
-		"Title":   "Merchants",
-		"Flash":   flashFrom(r),
-		"Section": "merchants",
-		"List":    list,
+		"Title":        "Merchants",
+		"Flash":        flashFrom(r),
+		"Section":      "merchants",
+		"PaneSubtitle": "The faces behind the receipts.",
+		"List":         list,
 	})
 }
 

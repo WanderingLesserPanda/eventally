@@ -81,10 +81,11 @@ func (a *App) listParties(w http.ResponseWriter, r *http.Request) {
 		list = append(list, p)
 	}
 	a.render(w, r, 200, "reference_parties.html", map[string]any{
-		"Title":   "Parties",
-		"Flash":   flashFrom(r),
-		"Section": "parties",
-		"List":    list,
+		"Title":        "Parties",
+		"Flash":        flashFrom(r),
+		"Section":      "parties",
+		"PaneSubtitle": "The other end of every transfer.",
+		"List":         list,
 	})
 }
 
