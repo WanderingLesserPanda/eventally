@@ -327,6 +327,8 @@ func acctTypeLabel(t string) string {
 	switch t {
 	case "savings":
 		return "Savings"
+	case "current":
+		return "Current Account"
 	case "ewallet":
 		return "E-wallet"
 	case "credit_card":

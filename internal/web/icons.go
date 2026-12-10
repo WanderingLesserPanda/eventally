@@ -382,6 +382,8 @@ func accountIconDefault(typ string) string {
 	switch typ {
 	case "savings":
 		return "la-piggy-bank"
+	case "current":
+		return "la-landmark"
 	case "ewallet":
 		return "la-mobile-alt"
 	case "credit_card":

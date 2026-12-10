@@ -893,6 +893,22 @@ func (a *App) handleCardPayGet(w http.ResponseWriter, r *http.Request) {
 	f.Users, _ = a.userOptions(ctx, hh)
 	f.Sources, _ = a.assetAccountOptions(ctx, hh)
 
+	// D70: the source account that funded this card's most recent settled
+	// payment. Derived from settlement_funding (never stored), so there is
+	// nothing to set and nothing to keep correct: an all-cash settlement
+	// carries no funded leg and is skipped, and a card with no funded
+	// history gets 0, which pre-fills nothing (today's behaviour).
+	var lastSource int64
+	_ = a.Pool.QueryRow(ctx, `
+		SELECT sf.source_account_id
+		FROM settlement s
+		JOIN settlement_funding sf ON sf.household_id = s.household_id
+		                            AND sf.settlement_id = s.id
+		WHERE s.household_id = $1 AND s.account_id = $2
+		  AND sf.source_account_id IS NOT NULL
+		ORDER BY s.id DESC, sf.id DESC
+		LIMIT 1`, hh, id).Scan(&lastSource)
+
 	var total money.Money
 	for _, l := range all {
 		if !noSel && !sel[l.SplitID] {
@@ -913,6 +929,16 @@ func (a *App) handleCardPayGet(w http.ResponseWriter, r *http.Request) {
 		// uncheck it for an out-of-band payment).
 		f.Legs = []payLegForm{{UserID: sess.UserID, Method: "transfer",
 			Amount: total.String(), Ledger: true}}
+		// D70: pre-select the remembered source when it is still a valid
+		// option (an active asset account); a stale one (archived, or no
+		// longer an asset) keeps the select empty instead of pre-selecting
+		// an option that is not on the list.
+		for _, s := range f.Sources {
+			if s.ID == lastSource {
+				f.Legs[0].SourceID = lastSource
+				break
+			}
+		}
 	}
 	if inst != "" {
 		f.CardName += " · " + inst

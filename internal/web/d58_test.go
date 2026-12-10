@@ -425,8 +425,8 @@ func TestD58TypeFilter(t *testing.T) {
 	if strings.Contains(allBody, "acct-nav-head") {
 		t.Errorf("unfiltered page: the old caret-in-anchor row must be gone (D69)")
 	}
-	if n := strings.Count(allBody, "acct-type-badge"); n != 7 {
-		t.Errorf("unfiltered accordion must list all 7 types (badge each), got %d badges", n)
+	if n := strings.Count(allBody, "acct-type-badge"); n != 8 {
+		t.Errorf("unfiltered accordion must list all 8 types (badge each), got %d badges", n)
 	}
 
 	// Filtered: the accordion renders expanded (list carries the open
@@ -447,8 +447,8 @@ func TestD58TypeFilter(t *testing.T) {
 			t.Errorf("filtered page missing %q", want)
 		}
 	}
-	if n := strings.Count(body, "acct-type-badge"); n != 7 {
-		t.Errorf("nav type tree must render all 7 types (badge each), got %d badges", n)
+	if n := strings.Count(body, "acct-type-badge"); n != 8 {
+		t.Errorf("nav type tree must render all 8 types (badge each), got %d badges", n)
 	}
 	if strings.Contains(body, "Savings A") || strings.Contains(body, "Savings B") {
 		t.Errorf("filtered grid must not show savings accounts")

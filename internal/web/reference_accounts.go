@@ -180,7 +180,7 @@ const accountSelect = `a.id, a.name, a.institution, a.account_type, a.balance_ty
 const accountFrom = `FROM account a
 	LEFT JOIN account pn ON pn.id = a.parent_id`
 
-var accountTypes = []string{"savings", "ewallet", "credit_card", "loan", "investment", "cash", "credits"}
+var accountTypes = []string{"savings", "current", "ewallet", "credit_card", "loan", "investment", "cash", "credits"}
 
 // accountLiveBalance is the ledger position of the account(s) visible to
 // the viewer (D58): opening + non-void movement, where movement counts only
@@ -648,7 +648,7 @@ func (a *App) parseAccountForm(r *http.Request) AccountForm {
 		return f
 	}
 	switch f.Type {
-	case "savings", "ewallet", "credit_card", "loan", "investment", "cash", "credits":
+	case "savings", "current", "ewallet", "credit_card", "loan", "investment", "cash", "credits":
 	default:
 		f.Err = "Choose a valid account type."
 		return f

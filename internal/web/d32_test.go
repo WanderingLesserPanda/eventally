@@ -121,6 +121,7 @@ func TestD32Defaults(t *testing.T) {
 	}
 	want := map[string]string{
 		"savings":     "la-piggy-bank",
+		"current":     "la-landmark",
 		"ewallet":     "la-mobile-alt",
 		"credit_card": "la-credit-card",
 		"loan":        "la-file-invoice",
