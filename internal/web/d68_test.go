@@ -110,6 +110,15 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".pane-tools", "display: flex;") {
 		t.Errorf("D68: the mobile media block must restore the pane-head controls")
 	}
+	// D73a: the household switcher is icon-only on mobile - the name + caret are
+	// hidden so the identity dot stands in (a long household name can never clip
+	// the 50px bar; the D73 single-line ellipsis is retired).
+	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-current .hh-name", "display: none;") {
+		t.Errorf("D73a: the mobile switcher must hide the name (icon-only on mobile)")
+	}
+	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-current .caret", "display: none;") {
+		t.Errorf("D73a: the mobile switcher must hide the caret (icon-only on mobile)")
+	}
 
 	// --- CSS: the desktop 100vh caps gain the 56px bar ---
 	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 165px);") {

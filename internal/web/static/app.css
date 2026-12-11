@@ -290,12 +290,14 @@ a { color: var(--accent); text-decoration: none; }
   .m-cluster .m-nav-btn { display: none; }
   .m-cluster .hh-switcher-m { order: 2; }
   .m-cluster .cluster-item.bell { order: 3; }
-  /* The switcher chip absorbs the cluster squeeze: single-line ellipsis (a
-     wrapped 2-line name overflows the 50px bar). Name shrinks; caret holds. */
+  /* D73a (2026-12-11): the household switcher is icon-only on mobile - the
+     identity dot stands in for the name + caret, so a long household name can
+     never clip the 50px bar (the D73 single-line ellipsis is retired). */
   .m-cluster .hh-switcher-m { min-width: 0; }
   .m-cluster .hh-switcher-m .hh-current { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
-  .m-cluster .hh-switcher-m .hh-current .hh-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .m-cluster .hh-switcher-m .hh-current .caret { flex-shrink: 0; }
+  .m-cluster .hh-switcher-m .hh-current .hh-id { margin-right: 0; }
+  .m-cluster .hh-switcher-m .hh-current .hh-name { display: none; }
+  .m-cluster .hh-switcher-m .hh-current .caret { display: none; }
   .pane-tools { display: flex; }
   .shell .sidepane {
     width: 205px; height: calc(100% - 50px);

@@ -650,8 +650,8 @@ func TestD58cMobileBar(t *testing.T) {
 		`class="m-mascot"`,
 		`class="m-wordmark">Eventally`,
 		`class="m-book"`,
-		`'/static/lucide/lucide.svg#book'`,
-		`'/static/lucide/lucide.svg#book-open'`,
+		`'/static/lucide/lucide.svg#book-bookmark'`,
+		`'/static/lucide/lucide.svg#book-open-text'`,
 		`class="m-scrim"`,
 	} {
 		if !strings.Contains(body, want) {

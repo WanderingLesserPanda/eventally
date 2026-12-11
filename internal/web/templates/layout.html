@@ -1068,7 +1068,8 @@ document.addEventListener('alpine:init', () => {
      The household switcher sits top-right of the content pane in both. -->
 <div class="shell" x-data="mNav()">
   <!-- D58c: the mobile app bar (shown at <=760px): the reserved 44px mascot
-       slot, the wordmark, the la-book / la-book-open toggle for the 205px
+       slot, the wordmark, the book toggle (D73a: book-bookmark closed /
+       book-open-text open) for the 205px
        nav drawer, and the household pill (the pane-head copy is hidden at
        <=760px so the pill is not drawn twice).
        D68 (2026-12-09): the same bar is also the DESKTOP top bar
@@ -1087,7 +1088,7 @@ document.addEventListener('alpine:init', () => {
     <span class="m-mascot" aria-hidden="true">{{.HouseholdMobileCircle}}<svg class="ic m-icon" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#wallet"/></svg></span>
     <span class="m-wordmark">Eventally</span>
     <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
-      <svg class="ic" width="24" height="24" aria-hidden="true"><use :href="navOpen ? '/static/lucide/lucide.svg#book-open' : '/static/lucide/lucide.svg#book'"/></svg>
+      <svg class="ic" width="24" height="24" aria-hidden="true"><use :href="navOpen ? '/static/lucide/lucide.svg#book-open-text' : '/static/lucide/lucide.svg#book-bookmark'"/></svg>
     </button>
     <!-- D73 (2026-12-11): the top-right nav cluster. Replaces the old
          "Settings" pill (.m-nav) with the Setup gear (one-level dropdown) and

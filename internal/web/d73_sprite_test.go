@@ -37,7 +37,7 @@ func TestD73Sprite(t *testing.T) {
 	// braille was removed from Lucide 1.90.0; the D75 reorder grip uses
 	// grip-vertical instead (flagged on the D75 re-curation board).
 	for _, id := range []string{
-		"settings", "bell", "house", "book", "book-open", "chevron-down",
+		"settings", "bell", "house", "book-bookmark", "book-open-text", "chevron-down",
 		"check", "plus", "leaf", "credit-card", "wallet", "bookmark",
 		"tag", "list", "grip-vertical",
 	} {
