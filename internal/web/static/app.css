@@ -1269,11 +1269,9 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .cat-detail-title .cat-detail-name { font-weight: 700; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* D57 (2026-12-03): the top-level category's icon (detail-pane header)
-   grows at the sub-row's ratio - 1.25rem -> 1.5rem - against the unchanged
-   1.25rem title. Vertical centering comes from the flex align-items:
-   center on .cat-detail-title. */
-.cat-detail-title .la { font-size: 1.5rem; line-height: 1; }
+/* D76a (2026-12-11): the `.la` icon-sizing rules are removed - content icons
+   render through the Lucide/SI sprite as <svg class="ic" width="24"
+   height="24">, so there is no `.la` element to size. */
 .cat-detail-head .btn-link { flex-shrink: 0; }
 .cat-total { margin: 0 0 0.7rem; }
 .cat-total .muted { color: #4b5563; }
@@ -1419,7 +1417,6 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    flex gap (exact, no whitespace text node). The name ellipsizes inside
    .cn-name; the td keeps the table-cell display (a flex <td> breaks row
    borders - B5 item 1). */
-.cat-subtable .cat-cell-name .la { font-size: 1.4rem; line-height: 1; flex: none; }
 .cat-cell-name .cn, .drag-card-sub .dc-name .cn { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; }
 .cn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cn .tag { flex: none; }
@@ -1487,22 +1484,20 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    ink colour, exactly as in the static table). The previous rule coloured
    every .la in the card, so default-colour icons read terracotta in the
    card while the rows showed ink. The re-order grips keep their accent via
-   .cat-grip; only the font-size override remains here. */
-.drag-card .la { font-size: 1rem; }
-/* D63e (2026-12-08, fb screenshot at X:2825): the generic override above also
-   shrank the reorder grips (the sub-card's NAME icon is rescued below at
-   1.4rem; the grips had no rescue) - the card's grip rendered ~20 percent
-   smaller than the row's, and with the op cluster right-anchored the narrower
-   group left Edit/Archive shifted right of the row beneath. Grips keep the
-   row's 1.25rem in BOTH card types (the top card clones the row's grip too);
-   restoring the size also restores the cluster width and the alignment. */
+   .cat-grip (the `.la` font-size override that lived here was removed in D76a). */
+/* D63e (2026-12-08, fb screenshot at X:2825): the card's grip once rendered
+   ~20 percent smaller than the row's (a generic card icon override had no
+   grip rescue; D76a later removed that override) - and with the op cluster
+   right-anchored the narrower group left Edit/Archive shifted right of the row
+   beneath. Grips keep the row's 1.25rem in BOTH card types (the top card
+   clones the row's grip too); this .cat-grip re-pin restores the size, the
+   cluster width and the alignment. */
 .drag-card .cat-grip { width: 1.25rem; height: 1.25rem; }
 /* D57 (2026-12-03): the sub-card clones .cat-cell-name wholesale, so its
-   icon must keep the row's D57 size - the generic 1rem override above
-   would shrink the lifted row's icon below the row it replaces. D57a:
-   centring + gap come from the shared .cn inline-flex rule (the cloned
-   markup carries the .cn wrapper); this rule only pins the glyph size. */
-.drag-card-sub .dc-name .la { font-size: 1.4rem; line-height: 1; flex: none; }
+   icon keeps the row's size. D57a: centring + gap come from the shared .cn
+   inline-flex rule (the cloned markup carries the .cn wrapper). The `.la`
+   glyph-size rule that lived here was removed in D76a (the icon is a sprite
+   <svg>, sized by its width/height attributes). */
 /* D59 (2026-12-05, A1 + the custom tooltip approved): the count carries a
    leading list icon (the unit label, shown on every row including 0, so a
    fresh household's all-zero column stays explained) and a custom hover
@@ -1514,11 +1509,9 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    is truly centred against the number and can never wrap onto two lines
    when the name eats the row (the inline pair broke at its space); the
    icon grew 12px -> 14px; the bubble is the warm --tip brown instead of
-   the cool --ink. The icon rule sits after .drag-card .la on purpose: the
-   drag card clones the row's innerHTML wholesale, so the clone's icon must
-   keep the row's size against the card's generic 1rem family rule. D59b
-   (2026-12-05, 2nd fix round): the icon grows 14px -> 1.4rem (22.4px), the
-   same glyph size as the sub-row icon (.cat-subtable .cat-cell-name .la),
+   the cool --ink. The drag card clones the row's innerHTML wholesale, so the
+   clone's icon keeps the row's size. D59b (2026-12-05, 2nd fix round): the
+   icon grows 14px -> 1.4rem (22.4px), the same size as the sub-row name icon,
    so the count unit reads at the page's icon scale; and the tooltip now
    opens on hover of the COUNT CELL ONLY (.cat-count:hover), not the whole
    row - the row stays a plain highlight until the pointer reaches the
@@ -1630,7 +1623,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    notched against the band's square corner, and the band carried no shadow).
    The card is a plain rounded card at row width again - the same shape as the
    sub-category card (user-chosen consistency, 2026-12-02). The D53
-   icon-colour fix (.drag-card .la above) is unaffected and stays. */
+   icon-colour fix stands: the card no longer tints its icons. */
 /* While a drag is live, Edit/Archive on every sub-table row are inert (dimmed
    + non-clickable) so a mid-drag tap cannot fire a navigation. The drag card
    mirrors this dimming (see .drag-card-sub above). */

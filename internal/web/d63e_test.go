@@ -35,13 +35,6 @@ func TestD63eDragCardGripKeepsRowSize(t *testing.T) {
 	if !hasRule(css, ".drag-card .cat-grip", "width: 1.25rem") || !hasRule(css, ".drag-card .cat-grip", "height: 1.25rem") {
 		t.Errorf("D63e: missing the grip rescue - the .drag-card .cat-grip sprite re-pin keeps the card's grip at 20px, so the right-anchored cluster does not shift Edit/Archive off the row beneath")
 	}
-	// The generic override and the D57 name-icon rescue are unchanged.
-	if !hasRule(css, ".drag-card .la", "font-size: 1rem") {
-		t.Errorf("D63e: the generic card icon override changed")
-	}
-	if !hasRule(css, ".drag-card-sub .dc-name .la", "font-size: 1.4rem") {
-		t.Errorf("D63e: the sub-card name-icon rescue changed (D57)")
-	}
 }
 
 func TestD63eSlotBorderMatchesRows(t *testing.T) {

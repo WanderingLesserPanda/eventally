@@ -24,14 +24,6 @@ func TestD57Shape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 	cats := shapeRead(t, "templates/reference_categories.html")
 
-	// --- subcategory row icon: larger (D57) ---
-	if !blockIn(css, ".cat-subtable .cat-cell-name .la {", "font-size: 1.4rem;") {
-		t.Error("D57: sub-row icon must be 1.4rem (up from 1.15rem)")
-	}
-	if !blockIn(css, ".cat-subtable .cat-cell-name .la {", "line-height: 1;") {
-		t.Error("D57: sub-row icon must keep line-height 1")
-	}
-
 	// --- D57a: text centred against the icon by construction ---
 	if !blockIn(css, ".cat-cell-name .cn, .drag-card-sub .dc-name .cn {", "display: inline-flex;") {
 		t.Error("D57a: the sub-row name cell must be an inline-flex row (icon + name + tag share one centre line)")
@@ -54,9 +46,6 @@ func TestD57Shape(t *testing.T) {
 	}
 
 	// --- top-level category icon (detail-pane header): same ratio ---
-	if !blockIn(css, ".cat-detail-title .la {", "font-size: 1.5rem;") {
-		t.Error("D57: detail-pane category icon must be 1.5rem (up from 1.25rem, the sub-row's ratio)")
-	}
 	if !blockIn(css, ".cat-detail-title {", "align-items: center;") {
 		t.Error("D57: the detail title row must stay flex-centred so the icon and name share a centre line")
 	}
@@ -64,8 +53,4 @@ func TestD57Shape(t *testing.T) {
 		t.Error("D57: the detail title text size must stay 1.25rem")
 	}
 
-	// --- the floating sub-card keeps the row's icon (it clones the cell) ---
-	if !blockIn(css, ".drag-card-sub .dc-name .la {", "font-size: 1.4rem;") {
-		t.Error("D57: the sub drag-card icon must keep the row's 1.4rem (the generic .drag-card .la 1rem would shrink the lifted row)")
-	}
 }

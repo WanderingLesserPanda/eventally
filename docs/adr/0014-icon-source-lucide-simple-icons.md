@@ -19,8 +19,8 @@ Status (2026-12-11, D76): the Line Awesome removal is complete - the vendored
 webfont assets, the layout's stylesheet `<link>`, and the `la-*` renderer path
 (plus the orphaned `brandGlyphs` / `iconStyle` helpers) are deleted, so the
 Lucide + Simple Icons sprite path is the only path now. The four dead `.la` CSS
-sizing rules in `app.css` remain (they target a class the renderer no longer
-emits).
+sizing rules in `app.css` were removed in D76a (2026-12-11): they targeted a
+class the renderer stopped emitting after D75, so no rendered element used them.
 
 ## Why
 

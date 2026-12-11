@@ -85,15 +85,9 @@ func TestCatUI_B5_shape(t *testing.T) {
 		t.Error("item1: the flex <td> (which breaks table row borders) is still present")
 	}
 
-	// Item 5: detail-head icon sized to the title; Item 7: sub-row icon enlarged.
-	// (D57 2026-12-03 supersedes the original sizes: 1.25rem -> 1.5rem and
-	// 1.15rem -> 1.4rem - see d57_test.go for the pinned D57 values.)
-	if !hasRule(css, ".cat-detail-title .la", "font-size: 1.5rem") {
-		t.Error("item5: detail-title icon not sized to the title (D57: 1.5rem)")
-	}
-	if !hasRule(css, ".cat-subtable .cat-cell-name .la", "font-size: 1.4rem") {
-		t.Error("item7: sub-row icon not enlarged (D57: 1.4rem)")
-	}
+	// Item 5 + Item 7 (icon sizing) were `.la`-based; D76a removed the `.la`
+	// rules (content icons are sprite <svg class="ic"> now, sized by their
+	// width/height attributes), so these checks no longer apply.
 
 	// Item 3: explicit column widths via a <colgroup> + CSS widths.
 	if !strings.Contains(page, "<colgroup>") || !strings.Contains(page, "col-name") ||
