@@ -19,11 +19,12 @@ func TestD68DesktopBar(t *testing.T) {
 	layout := shapeRead(t, "templates/layout.html")
 	css := shapeRead(t, "static/app.css")
 
-	// --- Template: the bar carries icon + wordmark + nav control + switcher ---
+	// --- Template: the bar carries icon + wordmark + cluster (setup/bell/
+	//     switcher/avatar) ---
 	for _, want := range []string{
 		`class="la la-wallet m-icon"`,
-		`class="m-nav"`,
-		`class="m-nav-btn" href="/settings/household"`,
+		`class="m-cluster"`,
+		`lucide.svg#settings`,
 		`>Settings</a>`,
 		`class="m-nav-btn" href="/"`,
 		`>Back to Home</a>`,
@@ -32,15 +33,15 @@ func TestD68DesktopBar(t *testing.T) {
 			t.Errorf("D68: layout missing %q", want)
 		}
 	}
-	// The nav control sits inside the bar (before the switcher) - the
+	// The cluster sits inside the bar (before the switcher) - the
 	// pane-head copies are the mobile ones.
 	start := strings.Index(layout, `<header class="m-bar">`)
 	bar := layout[start:]
 	bar = bar[:strings.Index(bar, `</header>`)]
-	if i := strings.Index(bar, `class="m-nav"`); i < 0 {
-		t.Errorf("D68: the m-bar is missing the .m-nav control")
+	if i := strings.Index(bar, `class="m-cluster"`); i < 0 {
+		t.Errorf("D68: the m-bar is missing the .m-cluster")
 	} else if j := strings.Index(bar, `hh-switcher-m`); j < 0 || i > j {
-		t.Errorf("D68: .m-nav must precede the household switcher in the bar")
+		t.Errorf("D68: .m-cluster must precede the household switcher in the bar")
 	}
 
 	// --- CSS: desktop-first bar ---
@@ -77,11 +78,11 @@ func TestD68DesktopBar(t *testing.T) {
 	if !blockIn(css, ".m-book {", "display: none;") {
 		t.Errorf("D68: the drawer toggle must be hidden on desktop")
 	}
-	if !hasRule(css, ".m-nav", "margin-left: auto;") {
-		t.Errorf("D68: the .m-nav control must group at the right edge")
+	if !hasRule(css, ".m-cluster", "margin-left: auto;") {
+		t.Errorf("D73: the .m-cluster must group at the right edge")
 	}
 	if !hasRule(css, ".hh-switcher-m", "margin-left: 0;") {
-		t.Errorf("D68: the bar switcher must drop its own right margin (.m-nav auto-groups)")
+		t.Errorf("D68: the bar switcher must drop its own right margin (.m-cluster auto-groups)")
 	}
 	if !hasRule(css, ".pane-tools", "display: none;") {
 		t.Errorf("D68: the pane-head controls must be hidden on desktop (the bar carries them)")
@@ -100,11 +101,11 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".m-book", "display: flex;") {
 		t.Errorf("D68: the mobile media block must restore the book toggle")
 	}
-	if !hasRule(css, ".m-nav", "display: none;") {
-		t.Errorf("D68: the mobile media block must hide .m-nav (the book is the mobile nav)")
+	if !hasRule(css, ".m-cluster .m-nav-btn", "display: none;") {
+		t.Errorf("D73: the mobile media block must hide the Back-to-Home pill (the book is the mobile nav; the pill renders in the pane-tools)")
 	}
-	if !hasRule(css, ".hh-switcher-m", "margin-left: auto;") {
-		t.Errorf("D68: the mobile media block must right-align the bar switcher")
+	if !hasRule(css, ".m-cluster .cluster-item.bell", "order: 3;") {
+		t.Errorf("D73: the mobile media block must move the bell right of the switcher (order 3)")
 	}
 	if !hasRule(css, ".pane-tools", "display: flex;") {
 		t.Errorf("D68: the mobile media block must restore the pane-head controls")

@@ -119,6 +119,29 @@ var buildSHA = func() string {
 	return ""
 }()
 
+// renderUserData fetches the session user's display name (falling back to the
+// username) + email for the D73 avatar. Empty strings on any failure - the
+// avatar falls back to its "?" initial, the name/email rows stay blank.
+func (a *App) renderUserData(ctx context.Context, userID int64) (name, email string) {
+	row := a.Pool.QueryRow(ctx,
+		`SELECT COALESCE(NULLIF(display_name, ''), username), COALESCE(email, '')
+		   FROM app_user WHERE id = $1`, userID)
+	if err := row.Scan(&name, &email); err != nil {
+		return "", ""
+	}
+	return strings.TrimSpace(name), strings.TrimSpace(email)
+}
+
+// userInitial is the avatar's initial: the first rune of the display name,
+// upper-cased. An empty name yields "?" so the avatar never renders a blank
+// circle (a CJK or multi-rune name still takes its first rune).
+func userInitial(name string) string {
+	if name == "" {
+		return "?"
+	}
+	return strings.ToUpper(string([]rune(name)[0]))
+}
+
 // render executes a template in the base layout and writes the response.
 func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
@@ -169,6 +192,17 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 		if name, err := householdName(r.Context(), a.Pool, s.Household); err == nil {
 			data["HouseholdName"] = name
 		}
+	}
+	// D73 (2026-12-11): the top-right avatar - the session user's display name
+	// (drives the initials), the email (shown in the profile dropdown), and the
+	// single-letter initial. Not gated on a household: every signed-in user has
+	// an avatar. A failed lookup leaves the fields empty (the template's
+	// fallbacks render).
+	if s := sessionFromContext(r.Context()); s != nil && s.UserID != 0 {
+		uname, uemail := a.renderUserData(r.Context(), s.UserID)
+		data["UserName"] = uname
+		data["UserEmail"] = uemail
+		data["UserInitial"] = userInitial(uname)
 	}
 	// D69d (2026-12-09, user-approved): the Accounts nav tree (caret + type
 	// rows) now renders on EVERY daily page, so the per-type counts are part

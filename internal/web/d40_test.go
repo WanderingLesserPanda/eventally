@@ -1,19 +1,24 @@
 package web
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
 
 // cssBlock returns the full declaration block for `sel` (multi-line rules
-// included; hasRule only matches single-line rules).
+// included; hasRule only matches single-line rules). The selector is matched at
+// the start of a rule (column 0 or media-block indentation) so a compound
+// selector's tail (e.g. ".m-cluster .hh-switcher-m .hh-current") is not mistaken
+// for the base rule (".hh-current").
 func cssBlock(t *testing.T, css, sel string) string {
 	t.Helper()
-	idx := strings.Index(css, sel+" {")
-	if idx < 0 {
+	re := regexp.MustCompile(`(?m)^[ 	]*` + regexp.QuoteMeta(sel) + `[ 	]*\{`)
+	loc := re.FindStringIndex(css)
+	if loc == nil {
 		t.Fatalf("selector %s not found in app.css", sel)
 	}
-	start := strings.Index(css[idx:], "{") + idx
+	start := strings.Index(css[loc[0]:], "{") + loc[0]
 	end := strings.Index(css[start:], "}")
 	if end < 0 {
 		t.Fatalf("unterminated block for %s", sel)

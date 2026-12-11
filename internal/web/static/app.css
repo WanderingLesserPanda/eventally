@@ -163,11 +163,61 @@ a { color: var(--accent); text-decoration: none; }
 }
 .m-book:hover { background: var(--bg); color: var(--accent); }
 .m-book .la { font-size: 24px; }
+/* D73 (2026-12-11): the Lucide / Simple Icons sprite icon. <svg class="ic">
+   rendering <use href=sprite#id>; the glyph tints through `color` (Lucide
+   strokes and Simple Icons fills both use currentColor), so the D36/D46
+   inline style="color:#hex" tints it exactly like the legacy <i>. Base
+   display only - each surface sets its own width/height (cluster CSS in D73,
+   identity sizing in D74, content re-pins in D75). The -0.125em baseline
+   matches the legacy icon's optical sit in text. */
+.ic { display: inline-block; vertical-align: -0.125em; }
 /* D68: the bar nav control ("Settings" on daily, "Back to Home" on
    settings) groups with the switcher at the right edge on desktop;
    <=760 hides it (the book toggle is the mobile nav) and the switcher
    keeps its own right margin. */
-.m-nav { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+/* D73 (2026-12-11): the top-right nav cluster in the app bar. Replaces the
+   old "Settings" pill (.m-nav) with a right-aligned group: the Setup gear
+   (one-level dropdown) on daily, the Back-to-Home pill on settings, the
+   household switcher chip, the inert bell, and the avatar (initials).
+   Icon buttons (.cbtn) + the avatar circle share the header-control look
+   (D40): 8px / round, card fill, line border, accent on hover. Lucide glyphs
+   render via <svg class="ic"><use> (no JS). The bell flips side of the
+   switcher between desktop and mobile via `order` (see the <=760 block). */
+.m-cluster { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.m-cluster .m-nav-btn { order: 0; }
+.m-cluster .cluster-item.setup { order: 1; }
+.m-cluster .cluster-item.bell { order: 2; }
+.m-cluster .hh-switcher-m { order: 3; }
+.m-cluster .cluster-item.avatar { order: 4; }
+.cbtn {
+  width: 2.1rem; height: 2.1rem; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--muted);
+}
+.cbtn:hover { color: var(--accent); border-color: var(--accent); }
+.cbtn .ic { width: 18px; height: 18px; }
+.avatar-btn {
+  width: 2.1rem; height: 2.1rem; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--ink);
+}
+.avatar-btn:hover { color: var(--accent); border-color: var(--accent); }
+.avatar-initial { font-weight: 700; font-size: 0.95rem; line-height: 1; }
+.cluster-item { position: relative; }
+.cluster-dd {
+  position: absolute; top: calc(100% + 0.45rem); right: 0; z-index: 45; min-width: 10rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.14); padding: 0.35rem;
+}
+.cluster-dd.setup-dd { min-width: 9rem; }
+.dd-row {
+  display: block; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: none; border: 0; border-radius: 7px; padding: 0.45rem 0.6rem; cursor: pointer;
+}
+.dd-row:hover { background: var(--bg); color: var(--accent); }
+.dd-head { padding: 0.4rem 0.6rem 0.5rem; }
+.dd-name { font-weight: 600; }
+.dd-email { color: var(--muted); font-size: 0.85rem; }
+.dd-sep { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0.2rem; }
+.bell-note { padding: 0.6rem 0.7rem; color: var(--muted); font-size: 0.9rem; text-align: center; }
 .hh-switcher-m { margin-left: 0; }
 .m-scrim {
   display: none; position: fixed; top: 50px; left: 0; right: 0; bottom: 0;
@@ -193,8 +243,19 @@ a { color: var(--accent); text-decoration: none; }
   .m-mascot .m-icon { display: none; } /* mobile slot stays empty (future mascot) */
   .m-wordmark { font-size: 1rem; }
   .m-book { display: flex; }
-  .m-nav { display: none; }
-  .hh-switcher-m { margin-left: auto; }
+  /* D73: the cluster stays on the mobile bar. The Back-to-Home pill inside it
+     is hidden (it renders in the pane-tools on mobile instead), and the bell
+     flips to the right of the switcher (mobile order [setup][switcher][bell]
+     [avatar], vs desktop [setup][bell][switcher][avatar]). */
+  .m-cluster .m-nav-btn { display: none; }
+  .m-cluster .hh-switcher-m { order: 2; }
+  .m-cluster .cluster-item.bell { order: 3; }
+  /* The switcher chip absorbs the cluster squeeze: single-line ellipsis (a
+     wrapped 2-line name overflows the 50px bar). Name shrinks; caret holds. */
+  .m-cluster .hh-switcher-m { min-width: 0; }
+  .m-cluster .hh-switcher-m .hh-current { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
+  .m-cluster .hh-switcher-m .hh-current .hh-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-cluster .hh-switcher-m .hh-current .caret { flex-shrink: 0; }
   .pane-tools { display: flex; }
   .shell .sidepane {
     width: 205px; height: calc(100% - 50px);

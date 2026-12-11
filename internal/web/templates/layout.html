@@ -1081,17 +1081,23 @@ document.addEventListener('alpine:init', () => {
     <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
       <i class="la" :class="navOpen ? 'la-book-open' : 'la-book'" aria-hidden="true"></i>
     </button>
-    <div class="m-nav">
+    <!-- D73 (2026-12-11): the top-right nav cluster. Replaces the old
+         "Settings" pill (.m-nav) with the Setup gear (one-level dropdown) and
+         adds the inert bell + the avatar (initials, name/email, Sign out).
+         The household switcher moves inside the cluster. Desktop order
+         [setup][bell][switcher][avatar]; mobile [setup][switcher][bell][avatar]
+         (the bell flips side via CSS order). On settings the Setup gear is
+         replaced by the Back-to-Home pill (you are already in settings). -->
+    <div class="m-cluster">
       {{if eq .Layout "settings"}}
       <a class="m-nav-btn" href="/"><i class="la la-home" aria-hidden="true"></i>Back to Home</a>
       {{else}}
-      <a class="m-nav-btn" href="/settings/household" title="Settings" aria-label="Settings"><i class="la la-cog" aria-hidden="true"></i>Settings</a>
+      {{template "setupPanel" .}}
       {{end}}
-    </div>
     {{if .Switcher}}
     <div class="hh-switcher hh-switcher-m" x-data="{ open: false, confirmNew: false }">
       <button type="button" @click="open = !open" class="hh-current" aria-haspopup="true">
-        {{.HouseholdName}} <span class="caret">▾</span>
+        <span class="hh-name">{{.HouseholdName}}</span> <span class="caret">▾</span>
       </button>
       <div x-show="open" @click.outside="open = false" x-cloak class="hh-menu">
         <div class="hh-menu-title">Switch household</div>
@@ -1129,6 +1135,9 @@ document.addEventListener('alpine:init', () => {
       </div>
     </div>
     {{end}}
+    {{template "bellPanel" .}}
+    {{template "avatarPanel" .}}
+    </div>
   </header>
   <div class="m-scrim" x-cloak x-show="navOpen" @click="navOpen = false"></div>
   <aside class="sidepane" :class="{ 'm-open': navOpen }">
@@ -1186,9 +1195,8 @@ document.addEventListener('alpine:init', () => {
       <a href="/parties" class="{{if hasPrefix .Path "/parties"}}active{{end}}">Parties</a>
       {{end}}
     </nav>
-    <div class="side-foot">
-      <form method="post" action="/logout">{{template "csrf" .}}<button type="submit" class="signout-link">Sign out</button></form>
-    </div>
+    <!-- D73 (2026-12-11): Sign out moved from the pane footer to the top-right
+         avatar dropdown (moved, not duplicated), so the footer is gone. -->
   </aside>
   <div class="mainpane">
     <div class="pane-head">
@@ -1199,10 +1207,11 @@ document.addEventListener('alpine:init', () => {
         {{if .PaneSubtitle}}<p class="pane-subtitle">{{.PaneSubtitle}}</p>{{end}}
       </div>
       <div class="pane-tools" x-data="{ open: false, confirmNew: false }">
+        <!-- D73: the settings entry (Setup gear) now lives in the app bar's
+             .m-cluster on every width, so this row no longer carries the
+             cog-btn; on daily it is just the (hidden) switcher copy. -->
         {{if eq .Layout "settings"}}
         <a class="back-home" href="/"><i class="la la-home" aria-hidden="true"></i>Back to Home</a>
-        {{else}}
-        <a class="cog-btn" href="/settings/household" title="Settings" aria-label="Settings"><i class="la la-cog" aria-hidden="true"></i></a>
         {{end}}
         {{if .Switcher}}
         <div class="hh-switcher">
@@ -1287,6 +1296,54 @@ document.addEventListener('alpine:init', () => {
 </script>
 </body>
 </html>
+{{end}}
+
+{{define "setupPanel"}}
+<!-- D73 (2026-12-11): the Setup gear - the settings entry as a one-level
+     dropdown (one item today: "Settings" -> /settings/household; room to
+     grow). Replaces the old "Settings" pill / cog-btn direct link. Lucide
+     glyph via <svg><use> (no JS, so Alpine/HTMX keep working). -->
+<div class="cluster-item setup" x-data="{ open: false }">
+  <button type="button" class="cbtn" @click="open = !open" @click.outside="open = false" :aria-expanded="open" aria-haspopup="true" title="Setup" aria-label="Setup">
+    <svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#settings"/></svg>
+  </button>
+  <div x-show="open" x-cloak @click.outside="open = false" class="cluster-dd setup-dd">
+    <a href="/settings/household" class="dd-row">Settings</a>
+  </div>
+</div>
+{{end}}
+
+{{define "bellPanel"}}
+<!-- D73 (2026-12-11): the notifications bell - an inert placeholder (no
+     backend in this batch; the dropdown is the "coming soon" note). Lucide
+     glyph via <svg><use>. -->
+<div class="cluster-item bell" x-data="{ open: false }">
+  <button type="button" class="cbtn" @click="open = !open" @click.outside="open = false" :aria-expanded="open" aria-haspopup="true" title="Notifications" aria-label="Notifications">
+    <svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#bell"/></svg>
+  </button>
+  <div x-show="open" x-cloak @click.outside="open = false" class="cluster-dd bell-dd">
+    <div class="bell-note">Notifications are coming soon.</div>
+  </div>
+</div>
+{{end}}
+
+{{define "avatarPanel"}}
+<!-- D73 (2026-12-11): the profile avatar - the session user's initial in a
+     circle; the dropdown carries the display name + email and Sign out
+     (moved from the left-pane footer, not duplicated). -->
+<div class="cluster-item avatar" x-data="{ open: false }">
+  <button type="button" class="avatar-btn" @click="open = !open" @click.outside="open = false" :aria-expanded="open" aria-haspopup="true" aria-label="Profile">
+    <span class="avatar-initial">{{if .UserInitial}}{{.UserInitial}}{{else}}?{{end}}</span>
+  </button>
+  <div x-show="open" x-cloak @click.outside="open = false" class="cluster-dd avatar-dd">
+    <div class="dd-head">
+      <div class="dd-name">{{.UserName}}</div>
+      <div class="dd-email">{{.UserEmail}}</div>
+    </div>
+    <hr class="dd-sep">
+    <form method="post" action="/logout">{{template "csrf" .}}<button type="submit" class="dd-row">Sign out</button></form>
+  </div>
+</div>
 {{end}}
 
 {{define "csrf"}}

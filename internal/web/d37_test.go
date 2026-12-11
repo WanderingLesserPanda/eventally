@@ -9,6 +9,7 @@
 //   - Invites/Grants are hidden entirely (and 403) for non-admins;
 //   - the pre-nesting URLs 302 into the nested routes (query preserved);
 //   - the D35 two-pane Categories page + fragments live at the new URLs.
+//
 // Skipped unless EVENTALLY_TEST_DSN is set (harness: recurring_gate2_test.go).
 package web
 
@@ -175,14 +176,17 @@ func TestD37DailyLayout(t *testing.T) {
 		// household, so "From other households" is absent).
 		d37AssertIn(t, c.path, body, `>Dashboard</a>`)
 		d37AssertIn(t, c.path, body, `>Parties</a>`)
-		// Settings entry = cogwheel to /settings/household; no back-home pill.
-		d37AssertIn(t, c.path, body, `<a class="cog-btn" href="/settings/household"`)
+		// D73: the settings entry is the Setup gear (Lucide) in the app-bar
+		// cluster; no back-home pill on daily.
+		d37AssertIn(t, c.path, body, `lucide.svg#settings`)
 		d37AssertNotIn(t, c.path, body, `back-home`)
 		// Daily brand is an inert span (the settings variant is the link).
 		d37AssertIn(t, c.path, body, `<span class="brand">Eventally</span>`)
 		d37AssertNotIn(t, c.path, body, `<a class="brand" href="/">`)
-		// Sign out lives in the pane footer.
-		d37AssertIn(t, c.path, body, `<div class="side-foot">`)
+		// D73: Sign out lives in the top-right avatar dropdown (moved from the
+		// pane footer); the footer is gone.
+		d37AssertIn(t, c.path, body, `class="dd-row">Sign out</button>`)
+		d37AssertNotIn(t, c.path, body, `<div class="side-foot">`)
 		if c.active != "" {
 			d37AssertIn(t, c.path, body, c.active)
 		} else {
@@ -230,7 +234,7 @@ func TestD37DailySyncPage(t *testing.T) {
 
 	body := d37Page(t, a, dual, "/sync")
 	d37AssertIn(t, "/sync", body, `<a href="/sync" class="active">From other households</a>`)
-	d37AssertIn(t, "/sync", body, `<a class="cog-btn" href="/settings/household"`)
+	d37AssertIn(t, "/sync", body, `lucide.svg#settings`)
 	d37AssertNotIn(t, "/sync", body, `back-home`)
 	// The settings Sync section is a separate entry in the settings layout
 	// (the cogwheel target chain), not on this page's pane.
@@ -283,7 +287,8 @@ func TestD37SettingsLayout(t *testing.T) {
 		} {
 			d37AssertIn(t, c.path, body, frag)
 		}
-		d37AssertIn(t, c.path, body, `<div class="side-foot">`)
+		// D73: Sign out is in the avatar dropdown (the pane footer is gone).
+		d37AssertIn(t, c.path, body, `class="dd-row">Sign out</button>`)
 		d37AssertIn(t, c.path, body, c.active)
 	}
 }

@@ -548,22 +548,55 @@ func colourOrNil(c string) any {
 	return c
 }
 
-// iconTag renders a resolved glyph key as an <i> element. Keys reach here
-// only through resolve* (registry membership checked), so the key is a
-// registry token, never free user input. colour (optional) tints the glyph
-// inline as style="color:#<hex>"; an empty or invalid value leaves the style
-// off so the glyph inherits the surrounding text colour.
+// iconColourStyle is the shared inline tint for iconTag (the legacy <i> path)
+// and svgIcon (the sprite path): an empty or invalid colour leaves the style
+// off (the glyph inherits the surrounding text colour); a valid 6-hex becomes
+// style="color:#<hex>".
+func iconColourStyle(colour ...string) string {
+	if len(colour) > 0 {
+		if c := normaliseColour(colour[0]); c != "" && colourValid(c) {
+			return ` style="color:#` + c + `"`
+		}
+	}
+	return ""
+}
+
+// iconTag renders a resolved glyph key, dispatching on the key's namespace:
+// the legacy Line Awesome keys (la-*) take the <i class> path (byte-identical
+// to the pre-D73 output until D76 deletes it); the D73 namespaced keys
+// (lucide:<name>, si:<slug>) take the sprite path. Keys reach here only
+// through resolve* (registry membership checked) or from chrome markup, so
+// the key is a registry/chrome token, never free user input. colour (optional)
+// tints the glyph inline as style="color:#<hex>"; an empty or invalid value
+// leaves the style off so the glyph inherits the surrounding text colour.
 func iconTag(key string, colour ...string) template.HTML {
 	if key == "" {
 		return ""
 	}
-	style := ""
-	if len(colour) > 0 {
-		if c := normaliseColour(colour[0]); c != "" && colourValid(c) {
-			style = ` style="color:#` + c + `"`
-		}
+	if strings.HasPrefix(key, "lucide:") || strings.HasPrefix(key, "si:") {
+		return svgIcon(key, colour...)
 	}
-	return template.HTML(`<i class="` + iconStyle(key) + ` ` + html.EscapeString(key) + `"` + style + `></i>`)
+	return template.HTML(`<i class="` + iconStyle(key) + ` ` + html.EscapeString(key) + `"` + iconColourStyle(colour...) + `></i>`)
+}
+
+// svgIcon renders a namespaced key (lucide:<name> or si:<slug>) as an inline
+// <svg><use> that pulls the glyph from the pinned sprite. The glyph tints via
+// the element's color: Lucide paths carry stroke="currentColor", Simple Icons
+// paths fill="currentColor", so the same inline style iconColourStyle writes
+// tints both. The sprite is a static file - no JS - so HTMX re-renders and
+// Alpine dropdowns re-render the icon correctly. An unknown prefix renders
+// nothing (the dispatcher never sends la-* here).
+func svgIcon(key string, colour ...string) template.HTML {
+	var lib, name string
+	switch {
+	case strings.HasPrefix(key, "lucide:"):
+		lib, name = "/static/lucide/lucide.svg", strings.TrimPrefix(key, "lucide:")
+	case strings.HasPrefix(key, "si:"):
+		lib, name = "/static/simpleicons/si.svg", strings.TrimPrefix(key, "si:")
+	default:
+		return ""
+	}
+	return template.HTML(`<svg class="ic" width="24" height="24" aria-hidden="true"` + iconColourStyle(colour...) + `><use href="` + lib + `#` + name + `"/></svg>`)
 }
 
 // iconOrNil maps the form value to its DB value: "" (unpicked) → NULL.

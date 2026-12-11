@@ -1,0 +1,13 @@
+Simple Icons brand marks
+========================
+
+Source: simple-icons npm package, version 16.40.0
+Licence: CC0-1.0 (public domain, no attribution required)
+Upstream disclaimer: https://simpleicons.org/disclaimer
+
+This sprite (si.svg) contains the 10 brand slugs Eventally uses:
+visa, mastercard, americanexpress, discover, paypal, stripe,
+applepay, bitcoin, ethereum, bluetooth.
+Rendered via <svg class="ic"><use href="/static/simpleicons/si.svg#slug"/></svg>.
+Each mark is kept exactly as the brand publishes it; each brand's own
+usage guidelines technically apply (fine for a personal 2-person app).
