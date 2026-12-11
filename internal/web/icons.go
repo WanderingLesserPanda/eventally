@@ -13,7 +13,6 @@ package web
 
 import (
 	"fmt"
-	"html"
 	"html/template"
 	"strings"
 )
@@ -394,34 +393,6 @@ func resolveAccountIcon(stored, typ string) string {
 	return accountIconDefault(typ)
 }
 
-// brandGlyphs lists the registry keys whose glyph lives in the Line Awesome
-// Brands font rather than the Free solid font. Derived 2026-11-20 by reading
-// the vendored woff2 cmaps (10 of the 296 keys). The style class selects the
-// font family (vendor CSS: .la = Free 900, .lar = Free 400, .lab = Brands
-// 400); rendering a brand key with the plain "la" class loads the solid
-// font, which lacks the glyph, so the icon renders as a blank box.
-var brandGlyphs = map[string]bool{
-	"la-bitcoin":       true,
-	"la-bluetooth":     true,
-	"la-cc-amex":       true,
-	"la-cc-apple-pay":  true,
-	"la-cc-discover":   true,
-	"la-cc-mastercard": true,
-	"la-cc-paypal":     true,
-	"la-cc-stripe":     true,
-	"la-cc-visa":       true,
-	"la-ethereum":      true,
-}
-
-// iconStyle returns the LA style class for a key: the font family that
-// actually contains the key's glyph.
-func iconStyle(key string) string {
-	if brandGlyphs[key] {
-		return "lab"
-	}
-	return "la"
-}
-
 // iconLabel returns the picker's display label for a stored icon key ("" for
 // the default/none or an unknown key). D41: the composite Icon field shows
 // the chosen icon's label as its value word, so the label must be available
@@ -529,10 +500,9 @@ func colourOrNil(c string) any {
 	return c
 }
 
-// iconColourStyle is the shared inline tint for iconTag (the legacy <i> path)
-// and svgIcon (the sprite path): an empty or invalid colour leaves the style
-// off (the glyph inherits the surrounding text colour); a valid 6-hex becomes
-// style="color:#<hex>".
+// iconColourStyle is the inline tint for the sprite icon (svgIcon): an empty
+// or invalid colour leaves the style off (the glyph inherits the surrounding
+// text colour); a valid 6-hex becomes style="color:#<hex>".
 func iconColourStyle(colour ...string) string {
 	if len(colour) > 0 {
 		if c := normaliseColour(colour[0]); c != "" && colourValid(c) {
@@ -542,22 +512,18 @@ func iconColourStyle(colour ...string) string {
 	return ""
 }
 
-// iconTag renders a resolved glyph key, dispatching on the key's namespace:
-// the legacy Line Awesome keys (la-*) take the <i class> path (byte-identical
-// to the pre-D73 output until D76 deletes it); the D73 namespaced keys
-// (lucide:<name>, si:<slug>) take the sprite path. Keys reach here only
-// through resolve* (registry membership checked) or from chrome markup, so
-// the key is a registry/chrome token, never free user input. colour (optional)
-// tints the glyph inline as style="color:#<hex>"; an empty or invalid value
-// leaves the style off so the glyph inherits the surrounding text colour.
+// iconTag renders a resolved glyph key as an inline <svg><use> from the
+// pinned sprite. D76 removed the Line Awesome <i> fallback: every key that
+// reaches here is a namespaced lucide:<name> / si:<slug> token (via resolve*
+// or the chrome), so this is the sprite path and nothing else - a key with no
+// recognised prefix renders nothing. colour (optional) tints the glyph inline
+// as style="color:#<hex>"; an empty or invalid value leaves the style off so
+// the glyph inherits the surrounding text colour.
 func iconTag(key string, colour ...string) template.HTML {
 	if key == "" {
 		return ""
 	}
-	if strings.HasPrefix(key, "lucide:") || strings.HasPrefix(key, "si:") {
-		return svgIcon(key, colour...)
-	}
-	return template.HTML(`<i class="` + iconStyle(key) + ` ` + html.EscapeString(key) + `"` + iconColourStyle(colour...) + `></i>`)
+	return svgIcon(key, colour...)
 }
 
 // svgIcon renders a namespaced key (lucide:<name> or si:<slug>) as an inline

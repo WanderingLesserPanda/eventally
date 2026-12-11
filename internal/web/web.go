@@ -39,7 +39,6 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 		"icon":       icon,
 		"classLabel": classLabel,
 		"countTip":   countTip,
-		"iconStyle":  iconStyle,
 		"iconLabel":  iconLabel,
 		"colourName": colourName,
 		// D74: the household identity dot for a switcher row (icon + colour).

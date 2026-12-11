@@ -135,10 +135,10 @@ func TestD36_IconTagTint(t *testing.T) {
 		wantTinted  bool
 		wantHex     string
 	}{
-		{"valid 6-hex", "ri-coffee-cup", "b84810", true, "b84810"},
-		{"valid with hash + upper", "ri-coffee-cup", "#B84810", true, "b84810"},
-		{"no colour", "ri-coffee-cup", "", false, ""},
-		{"invalid hex", "ri-coffee-cup", "#GG0000", false, ""},
+		{"valid 6-hex", "lucide:coffee", "b84810", true, "b84810"},
+		{"valid with hash + upper", "lucide:coffee", "#B84810", true, "b84810"},
+		{"no colour", "lucide:coffee", "", false, ""},
+		{"invalid hex", "lucide:coffee", "#GG0000", false, ""},
 		{"empty key", "", "b84810", false, ""},
 	}
 	for _, c := range cases {
@@ -169,10 +169,10 @@ func TestD36_IconTagTint(t *testing.T) {
 	if strings.Contains(string(acctIcon("", "Savings")), "style=") {
 		t.Errorf("acctIcon without colour should not be tinted: %q", string(acctIcon("", "Savings")))
 	}
-	// XSS-safe: returns a template.HTML carrying an <i> glyph element.
-	var _ template.HTML = iconTag("ri-coffee-cup", "b84810")
-	if !strings.Contains(string(iconTag("ri-coffee-cup", "b84810")), "<i class=") {
-		t.Errorf("iconTag output missing glyph element: %q", string(iconTag("ri-coffee-cup", "b84810")))
+	// XSS-safe: returns a template.HTML carrying the sprite <svg> glyph.
+	var _ template.HTML = iconTag("lucide:coffee", "b84810")
+	if !strings.Contains(string(iconTag("lucide:coffee", "b84810")), `<svg class="ic"`) {
+		t.Errorf("iconTag output missing glyph element: %q", string(iconTag("lucide:coffee", "b84810")))
 	}
 }
 

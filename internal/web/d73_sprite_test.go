@@ -1,8 +1,8 @@
 // D73 sprite shape test (ADR 0014, the Lucide + Simple Icons migration):
 // the vendored sprites are well-formed XML, the Lucide sprite carries the app's
 // chrome / cluster / identity icons, the Simple Icons sprite carries the 10
-// brand slugs, and the layout still links the Line Awesome CSS (LA ships until
-// D76 - the dual renderer serves both this batch). File-based, no DB.
+// brand slugs, and D76 removed Line Awesome (the vendor dir + the layout's
+// CSS link + the la-* renderer path are all gone). File-based, no DB.
 package web
 
 import (
@@ -16,8 +16,9 @@ import (
 )
 
 // TestD73Sprite pins the two pinned sprites (lucide-static 1.90.0 full set,
-// simple-icons 16.40.0 ten slugs) and the transition-seam invariant (LA CSS
-// still linked). See docs/adr/0014-* for the source decision.
+// simple-icons 16.40.0 ten slugs) and the D76 invariant (Line Awesome is gone:
+// the layout no longer links its CSS and the vendor dir is deleted). See
+// docs/adr/0014-* for the source decision.
 func TestD73Sprite(t *testing.T) {
 	lucide, err := os.ReadFile(filepath.Join("static", "lucide", "lucide.svg"))
 	if err != nil {
@@ -53,21 +54,23 @@ func TestD73Sprite(t *testing.T) {
 			t.Fatalf("si.svg missing id=%q", id)
 		}
 	}
-	// Transition seam: the layout still links the Line Awesome CSS this batch
-	// (the dual renderer serves la-* keys until D75 rewrites them; D76 deletes
-	// the vendor dir + the link).
+	// D76: Line Awesome is removed - the layout no longer links its CSS and
+	// the vendor dir is gone.
 	layout, err := os.ReadFile(filepath.Join("templates", "layout.html"))
 	if err != nil {
 		t.Fatalf("read layout: %v", err)
 	}
-	if !strings.Contains(string(layout), "/static/lineawesome/css/line-awesome.min.css") {
-		t.Fatal("layout must still link the Line Awesome CSS (deleted in D76)")
+	if strings.Contains(string(layout), "/static/lineawesome/css/line-awesome.min.css") {
+		t.Fatal("layout must not link the Line Awesome CSS (removed in D76)")
+	}
+	if _, err := os.Stat(filepath.Join("static", "lineawesome")); err == nil {
+		t.Fatal("static/lineawesome must be deleted (removed in D76)")
 	}
 }
 
-// TestD73RendererDispatch pins the dual renderer (ADR 0014): namespaced keys
-// render the sprite <use>, the legacy la-* path stays byte-identical, and the
-// colour tints both paths with the same inline style.
+// TestD73RendererDispatch pins the sprite renderer (ADR 0014): namespaced keys
+// render the sprite <use> and a colour tints it inline. D76 removed the
+// legacy la-* <i> path, so a stray la-* key now renders nothing.
 func TestD73RendererDispatch(t *testing.T) {
 	if got := string(iconTag("lucide:coffee")); !strings.Contains(got, `<use href="/static/lucide/lucide.svg#coffee"`) {
 		t.Fatalf("lucide:coffee = %s, want the lucide sprite use", got)
@@ -75,23 +78,21 @@ func TestD73RendererDispatch(t *testing.T) {
 	if got := string(iconTag("si:visa")); !strings.Contains(got, `<use href="/static/simpleicons/si.svg#visa"`) {
 		t.Fatalf("si:visa = %s, want the si sprite use", got)
 	}
-	// The legacy path is byte-identical (the transition invariant D75 keeps).
-	if got := string(iconTag("la-coffee")); got != `<i class="la la-coffee"></i>` {
-		t.Fatalf("la-coffee = %s, want the byte-identical legacy <i>", got)
+	// D76: the legacy la-* <i> path is removed; a stray la-* key renders
+	// nothing (it is no longer a valid registry key either).
+	if got := string(iconTag("la-coffee")); got != "" {
+		t.Fatalf("la-coffee = %s, want empty (the la-* path was removed in D76)", got)
 	}
-	if got := string(iconTag("la-cc-visa")); got != `<i class="lab la-cc-visa"></i>` {
-		t.Fatalf("la-cc-visa = %s, want the byte-identical lab <i>", got)
+	if got := string(iconTag("la-cc-visa")); got != "" {
+		t.Fatalf("la-cc-visa = %s, want empty (the la-* path was removed in D76)", got)
 	}
 	if got := string(iconTag("")); got != "" {
 		t.Fatalf("empty key = %q, want empty", got)
 	}
-	// The colour tints both paths with the same inline style.
+	// The colour tints the sprite with the inline style.
 	const wantStyle = ` style="color:#e86a4a"`
 	if got := string(iconTag("lucide:coffee", "e86a4a")); !strings.Contains(got, wantStyle) {
 		t.Fatalf("lucide colour: %s, want %s", got, wantStyle)
-	}
-	if got := string(iconTag("la-coffee", "e86a4a")); !strings.Contains(got, wantStyle) {
-		t.Fatalf("legacy colour: %s, want %s", got, wantStyle)
 	}
 }
 
