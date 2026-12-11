@@ -15,8 +15,8 @@ func TestD41CategoryFormShape(t *testing.T) {
 
 	// Root x-data passes the value-word state (server-rendered label + preset
 	// name, so the initial paint before Alpine init is already correct).
-	if !strings.Contains(form, "iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}', '{{iconLabel .F.Icon}}')") {
-		t.Error("root x-data: iconPicker must receive the icon label as 3rd arg (D41 value word)")
+	if !strings.Contains(form, "iconPicker('{{.F.Icon}}', '{{iconLabel .F.Icon}}')") {
+		t.Error("root x-data: iconPicker must receive the icon label as 2nd arg (D41 value word)")
 	}
 	if !strings.Contains(form, "colourPicker('{{.F.Colour}}', '{{colourName .F.Colour}}')") {
 		t.Error("root x-data: colourPicker must receive the preset name as 2nd arg (D41 value word)")
@@ -62,7 +62,7 @@ func TestD41CategoryFormShape(t *testing.T) {
 
 	// The pickers stay wired to the existing D32/D36 UI (content unchanged);
 	// each selection now hands its label/name to the value word.
-	if !strings.Contains(form, `pSel('{{.Key}}', '{{iconStyle .Key}}', '{{.Label}}')`) {
+	if !strings.Contains(form, `pSel('{{.Key}}', '{{.Label}}')`) {
 		t.Error("icon cells must pass their label to pSel (D41 value word)")
 	}
 	// (D42 revision 2026-11-30: the preset swatch click no longer applies -
@@ -157,7 +157,7 @@ func TestD41AlpineState(t *testing.T) {
 	if !strings.Contains(layout, "pLabel: pickedLabel || ''") {
 		t.Error("iconPicker: missing pLabel state")
 	}
-	if !strings.Contains(layout, "pSel(key, style, label)") {
+	if !strings.Contains(layout, "pSel(key, label)") {
 		t.Error("iconPicker: pSel must accept the label")
 	}
 	if !strings.Contains(layout, "pWord() { return this.pLabel || 'Default'; }") {
@@ -192,8 +192,8 @@ func TestD41AlpineState(t *testing.T) {
 // TestD41LabelHelpers pins the new template functions the value words render
 // from (O2: a custom colour shows its hex; presets show their name).
 func TestD41LabelHelpers(t *testing.T) {
-	if got := iconLabel("la-utensils"); got != "Utensils" {
-		t.Errorf("iconLabel(la-utensils) = %q, want Utensils", got)
+	if got := iconLabel("lucide:utensils"); got != "Utensils" {
+		t.Errorf("iconLabel(lucide:utensils) = %q, want Utensils", got)
 	}
 	if got := iconLabel(""); got != "" {
 		t.Errorf("iconLabel(\"\") = %q, want empty (default)", got)

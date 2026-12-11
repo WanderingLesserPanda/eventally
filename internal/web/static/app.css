@@ -154,7 +154,7 @@ a { color: var(--accent); text-decoration: none; }
    now-50px bar. The <=760px block shrinks the slot to 44px and hides the
    glyph (the mobile slot stays empty, reserved for the future mascot). */
 .m-mascot { width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; }
-.m-mascot .m-icon { font-size: 1.75rem; color: var(--accent); }
+.m-mascot .m-icon { width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .m-wordmark { font-weight: 700; font-size: 1.125rem; color: var(--accent); white-space: nowrap; }
 .m-book {
   width: 44px; height: 44px; flex: none; display: none; /* D68: desktop hides the drawer toggle; <=760 restores */
@@ -162,7 +162,7 @@ a { color: var(--accent); text-decoration: none; }
   background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--ink);
 }
 .m-book:hover { background: var(--bg); color: var(--accent); }
-.m-book .la { font-size: 24px; }
+.m-book .ic { width: 24px; height: 24px; }
 /* D73 (2026-12-11): the Lucide / Simple Icons sprite icon. <svg class="ic">
    rendering <use href=sprite#id>; the glyph tints through `color` (Lucide
    strokes and Simple Icons fills both use currentColor), so the D36/D46
@@ -171,6 +171,16 @@ a { color: var(--accent); text-decoration: none; }
    identity sizing in D74, content re-pins in D75). The -0.125em baseline
    matches the legacy icon's optical sit in text. */
 .ic { display: inline-block; vertical-align: -0.125em; }
+/* D75 (2026-12-11): the D32 content + chrome glyphs now re-render through
+   the D73 sprite path (<svg class="ic"><use>); these surfaces pin their
+   width/height to the legacy <i> font-size so a glyph lands exactly where
+   its Line Awesome predecessor did. (Selector-changing re-pins - .m-icon,
+   .m-book, .cat-grip, .cat-count-ic, .colour-bookmark, .icon-cell-none -
+   are updated in place where they already lived.) */
+.back-home .ic, .m-nav-btn .ic { width: 18px; height: 18px; }
+.icon-cell .ic { width: 1.75rem; height: 1.75rem; }
+.icon-chip .ic { width: 1.25rem; height: 1.25rem; }
+.pick-chip .ic { width: 1.5rem; height: 1.5rem; }
 /* D74 (2026-12-11): the household identity circle - a small tinted disc with
    the glyph in full colour (treatment A). The tint rides --hh-idc and the
    diameter --hh-sz; the CSS derives both the light wash (background) and the
@@ -963,7 +973,7 @@ a.hh-item { cursor: pointer; }
    The glyph renders at the picker's full cell size (1.75rem, matching
    .icon-cell); the row's 0.82rem font-size only sizes the label text. */
 .icon-cell-none { width: auto; padding: 0 0.7rem; font-size: 0.82rem; font-weight: 500; }
-.icon-cell-none .la { margin-right: 0.35rem; font-size: 1.75rem; }
+.icon-cell-none .ic { margin-right: 0.35rem; width: 1.75rem; height: 1.75rem; }
 
 /* D36: colour picker (docs/notes/d36-icon-colour-palette.md §D). A compact
    anchored popover next to the D32 icon row — NOT a modal. The form root's
@@ -993,7 +1003,7 @@ a.hh-item { cursor: pointer; }
 .colour-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .colour-tabpane { display: flex; flex-direction: column; gap: 0.5rem; }
 .colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; height: 2.25rem; }
-.colour-preview .la { font-size: 1.75rem; }
+.colour-preview .ic { width: 1.75rem; height: 1.75rem; }
 /* D48 I2: the Preview box is exactly swatch-height (2.25rem, box-sizing is
    border-box globally); the icon and the word are enlarged to fill it. */
 .colour-preview span { font-size: 0.9rem; }
@@ -1041,7 +1051,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   border: 1px solid var(--line); border-radius: 6px;
   background: none; color: var(--muted); cursor: pointer;
 }
-.colour-bookmark i { font-size: 1.3rem; }
+.colour-bookmark .ic { width: 1.3rem; height: 1.3rem; }
 .colour-bookmark:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .colour-bookmark:disabled { opacity: 0.4; cursor: default; }
 /* D46 D4: the bookmark highlights while the pending colour is already in
@@ -1203,7 +1213,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    only in the solid font - the regular 400 file has no braille glyph (it
    renders as an empty 0-wide box) - and that thin dot grid is the unbolded
    look the user asked to keep. */
-.cat-grip { color: var(--accent); opacity: 1; font-size: 1.25rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cat-grip { color: var(--accent); opacity: 1; width: 1.25rem; height: 1.25rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* D60a (2026-12-06, fb item 2): the left-pane grip is flex-centred in the row,
    but the braille dot-grid's optical centre sits a hair ABOVE the text's
    visual centre (the font places the 2x3 grid high in the em-box), so it read
@@ -1486,7 +1496,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    group left Edit/Archive shifted right of the row beneath. Grips keep the
    row's 1.25rem in BOTH card types (the top card clones the row's grip too);
    restoring the size also restores the cluster width and the alignment. */
-.drag-card .cat-grip { font-size: 1.25rem; }
+.drag-card .cat-grip { width: 1.25rem; height: 1.25rem; }
 /* D57 (2026-12-03): the sub-card clones .cat-cell-name wholesale, so its
    icon must keep the row's D57 size - the generic 1rem override above
    would shrink the lifted row's icon below the row it replaces. D57a:
@@ -1513,7 +1523,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    opens on hover of the COUNT CELL ONLY (.cat-count:hover), not the whole
    row - the row stays a plain highlight until the pointer reaches the
    number itself. */
-.cat-count .cat-count-ic { font-size: 1.4rem; line-height: 1; }
+.cat-count .cat-count-ic { width: 1.4rem; height: 1.4rem; }
 /* D59c (2026-12-05, fb screenshot A, Option B chosen): a two-digit count used
    to widen the right-anchored count cell and push the list icon left. The
    number now sits in a fixed 2ch, left-aligned slot: the cell keeps a

@@ -65,12 +65,11 @@
   {{range .Rows}}
   <li class="cat-row{{if not .Active}} archived{{end}}{{if eq .ID $.SelectedID}} selected{{end}}"
       data-id="{{.ID}}" data-name="{{.Name}}" @click="select({{.ID}})">
-    <i class="la la-braille cat-grip" title="Reorder" tabindex="0" role="button"
-       aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"></i>
+    <svg class="ic cat-grip" width="24" height="24" title="Reorder" tabindex="0" role="button"
+       aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"><use href="/static/lucide/lucide.svg#grip-vertical"/></svg>
     <span class="cat-name">{{.Name}}{{if not .Active}} <span class="tag">archived</span>{{end}}</span>
     {{$tip := countTip .Count}}
-    <span class="cat-count" aria-label="{{$tip}}"><i class="la la-list-ul cat-count-ic"
-       aria-hidden="true"></i><span class="cat-count-n">{{.Count}}</span><span class="cat-count-tip" aria-hidden="true">{{$tip}}</span></span>
+    <span class="cat-count" aria-label="{{$tip}}"><svg class="ic cat-count-ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#list"/></svg><span class="cat-count-n">{{.Count}}</span><span class="cat-count-tip" aria-hidden="true">{{$tip}}</span></span>
   </li>
   {{end}}
 </ul>
@@ -121,8 +120,8 @@
     <td class="cat-op">
       <a class="btn-link small" href="/settings/categories/{{.ID}}" @click.prevent="openForm('edit', {{.ID}}, 0)">Edit</a>
       {{if .Active}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="archiveSub($event, {{.ID}})">Archive</button>{{else}}<button type="button" class="btn-link small" @click="unarchiveSub({{.ID}})">Unarchive</button>{{end}}
-      <i class="la la-braille cat-grip" title="Reorder" tabindex="0" role="button"
-         aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"></i>
+      <svg class="ic cat-grip" width="24" height="24" title="Reorder" tabindex="0" role="button"
+         aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"><use href="/static/lucide/lucide.svg#grip-vertical"/></svg>
     </td>
   </tr>
   {{end}}

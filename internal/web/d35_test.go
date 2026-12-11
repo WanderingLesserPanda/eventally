@@ -12,10 +12,10 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -214,7 +214,7 @@ func TestD35DirectSubcategoryCount(t *testing.T) {
 	// D59c wraps the number in a fixed 2ch slot (icon stays still at 2 digits);
 	// the number itself is still the DIRECT subcategory count.
 	if !strings.Contains(row, `aria-label="2 subcategories"`) ||
-		!strings.Contains(row, `</i><span class="cat-count-n">2</span><span class="cat-count-tip"`) {
+		!strings.Contains(row, `</svg><span class="cat-count-n">2</span><span class="cat-count-tip"`) {
 		t.Errorf("Food direct count should be 2 (grandchild not counted), row: %s", row)
 	}
 }
@@ -582,34 +582,34 @@ func TestD35Envelope(t *testing.T) {
 	}{
 		{
 			name: "all standalone", parentB: "1000",
-			subs: []sub{{"Groceries", "500", "standalone"}, {"Dining", "300", "standalone"}},
+			subs:      []sub{{"Groceries", "500", "standalone"}, {"Dining", "300", "standalone"}},
 			wantTotal: "RM 1,800.00", wantNote: "",
 		},
 		{
 			name: "mixed standalone and part of parent", parentB: "1000",
-			subs: []sub{{"Groceries", "500", "standalone"}, {"Dining", "400", "part_of_parent"}},
+			subs:      []sub{{"Groceries", "500", "standalone"}, {"Dining", "400", "part_of_parent"}},
 			wantTotal: "RM 1,500.00", wantNote: "",
 		},
 		{
 			name: "over allocation", parentB: "1000",
-			subs: []sub{{"Groceries", "800", "part_of_parent"}, {"Dining", "700", "part_of_parent"}},
+			subs:      []sub{{"Groceries", "800", "part_of_parent"}, {"Dining", "700", "part_of_parent"}},
 			wantTotal: "RM 1,500.00",
 			wantNote:  "Over-allocated by 500, the total budget for Food becomes 1,500.",
 		},
 		{
 			name: "no budget parent single slice", parentB: "",
-			subs: []sub{{"Groceries", "1500", "part_of_parent"}},
+			subs:      []sub{{"Groceries", "1500", "part_of_parent"}},
 			wantTotal: "RM 1,500.00",
 			wantNote:  "No budget on Food, 1,500 from Groceries adds to the total.",
 		},
 		{
 			name: "all part of parent under envelope", parentB: "2000",
-			subs: []sub{{"Groceries", "800", "part_of_parent"}, {"Dining", "900", "part_of_parent"}},
+			subs:      []sub{{"Groceries", "800", "part_of_parent"}, {"Dining", "900", "part_of_parent"}},
 			wantTotal: "RM 2,000.00", wantNote: "",
 		},
 		{
 			name: "no budget parent multiple slices", parentB: "",
-			subs: []sub{{"Groceries", "600", "part_of_parent"}, {"Dining", "900", "part_of_parent"}},
+			subs:      []sub{{"Groceries", "600", "part_of_parent"}, {"Dining", "900", "part_of_parent"}},
 			wantTotal: "RM 1,500.00",
 			wantNote:  "No budget on Food, 1,500 from 2 subcategories adds to the total.",
 		},
@@ -712,14 +712,14 @@ func TestD35SubDragShape(t *testing.T) {
 	a, _, sess := d35App(t)
 	html := d35Page(t, a, sess, "?class=expense")
 	for _, want := range []string{
-		"drag-card-sub",                        // the sub drag card is the full-row variant
-		"dc-name",                              // card mirrors the name cell
-		"dc-money",                             // card mirrors the budget cell
-		"dc-op",                                // card mirrors the operation cell
-		"el.tagName === 'TR'",                  // FLIP animates the <td> cells for sub rows
-		"closest('table')",                     // placeCard clamps the card to the table bounds
-		"cells[k].style.width",                 // card cells get the measured column widths
-		"first.getBoundingClientRect().top",    // card clamped to the first data row's top
+		"drag-card-sub",                     // the sub drag card is the full-row variant
+		"dc-name",                           // card mirrors the name cell
+		"dc-money",                          // card mirrors the budget cell
+		"dc-op",                             // card mirrors the operation cell
+		"el.tagName === 'TR'",               // FLIP animates the <td> cells for sub rows
+		"closest('table')",                  // placeCard clamps the card to the table bounds
+		"cells[k].style.width",              // card cells get the measured column widths
+		"first.getBoundingClientRect().top", // card clamped to the first data row's top
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("sub-drag shape missing %q", want)
@@ -731,16 +731,16 @@ func TestD35SubDragShape(t *testing.T) {
 		t.Fatalf("read app.css: %v", err)
 	}
 	for _, want := range []string{
-		".is-dragging .cat-subtable a.btn-link",           // Edit dimmed while dragging
-		".is-dragging .cat-subtable button.btn-link",      // Archive dimmed while dragging
+		".is-dragging .cat-subtable a.btn-link",                 // Edit dimmed while dragging
+		".is-dragging .cat-subtable button.btn-link",            // Archive dimmed while dragging
 		".drag-card-sub .dc-op a, .drag-card-sub .dc-op button", // card ops dimmed
 		// operation column hugs the right edge (4th-review 2026-11-24: the cell
 		// is a NORMAL table cell — right-aligned, Edit/Archive/grip spaced with a
 		// 0.5rem sibling gap — NOT a flex <td>, which broke the table's row borders).
 		".cat-subtable td.cat-op { text-align: right",
 		".cat-subtable td.cat-op > * + * { margin-left: 0.5rem",
-		".drag-card-sub > span",                           // card cells mirror the <td> padding
-		"box-shadow: inset 3px 0 0 0 var(--accent)",       // accent bar is an inset shadow (no layout cost)
+		".drag-card-sub > span",                     // card cells mirror the <td> padding
+		"box-shadow: inset 3px 0 0 0 var(--accent)", // accent bar is an inset shadow (no layout cost)
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("app.css sub-drag dimming missing %q", want)
@@ -756,8 +756,8 @@ func TestD35TopDragShape(t *testing.T) {
 	a, _, sess := d35App(t)
 	html := d35Page(t, a, sess, "?class=expense")
 	for _, want := range []string{
-		"drag-card-top", // the top drag card is the full-row variant
-		"row.innerHTML", // card clones the whole row (grip + name + count)
+		"drag-card-top",        // the top drag card is the full-row variant
+		"row.innerHTML",        // card clones the whole row (grip + name + count)
 		"closest('.cat-list')", // placeCard contains the card to the category list
 	} {
 		if !strings.Contains(html, want) {

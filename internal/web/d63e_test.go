@@ -1,21 +1,21 @@
 // D63e (2026-12-08, user-reported on the D63 Categories series - explicitly a
 // fix on that work, same scoping as D63b, NOT a new decision). Shape pins +
 // behaviour for the three reported defects:
-//   1. The floating reorder card's grip rendered smaller than the row's
-//      (the generic .drag-card .la 1rem override outranked .cat-grip's
-//      1.25rem; only the sub-card's name icon had a rescue). With the op
-//      cluster right-anchored, the narrower cluster left Edit/Archive shifted
-//      right of the row beneath. Grips keep the row's 1.25rem in both card
-//      types.
-//   2. The slot row's 1.5px outline read "much thicker" than the 1px row
-//      separators it composites onto (user: previously no change in border
-//      thickness). The outline is 1px now - still visible, matches the rows.
-//   3. New categories landed at their ALPHABETICAL position (create left
-//      sort_order at the column default 0; the display orders by
-//      sort_order, name). Creates now assign max+1 at the level
-//      (class-scoped for top-level, parent-scoped for subs) so a new
-//      category lands on the last row (user's example: Test 1, Test 3, add
-//      Test 2 -> last, not between).
+//  1. The floating reorder card's grip rendered smaller than the row's
+//     (the generic .drag-card .la 1rem override outranked .cat-grip's
+//     1.25rem; only the sub-card's name icon had a rescue). With the op
+//     cluster right-anchored, the narrower cluster left Edit/Archive shifted
+//     right of the row beneath. Grips keep the row's 1.25rem in both card
+//     types.
+//  2. The slot row's 1.5px outline read "much thicker" than the 1px row
+//     separators it composites onto (user: previously no change in border
+//     thickness). The outline is 1px now - still visible, matches the rows.
+//  3. New categories landed at their ALPHABETICAL position (create left
+//     sort_order at the column default 0; the display orders by
+//     sort_order, name). Creates now assign max+1 at the level
+//     (class-scoped for top-level, parent-scoped for subs) so a new
+//     category lands on the last row (user's example: Test 1, Test 3, add
+//     Test 2 -> last, not between).
 package web
 
 import (
@@ -32,8 +32,8 @@ import (
 func TestD63eDragCardGripKeepsRowSize(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	if !hasRule(css, ".drag-card .cat-grip", "font-size: 1.25rem") {
-		t.Errorf("D63e: missing the grip rescue - the generic .drag-card .la 1rem override shrinks the card's grip, and the narrower right-anchored cluster shifts Edit/Archive off the row beneath")
+	if !hasRule(css, ".drag-card .cat-grip", "width: 1.25rem") || !hasRule(css, ".drag-card .cat-grip", "height: 1.25rem") {
+		t.Errorf("D63e: missing the grip rescue - the .drag-card .cat-grip sprite re-pin keeps the card's grip at 20px, so the right-anchored cluster does not shift Edit/Archive off the row beneath")
 	}
 	// The generic override and the D57 name-icon rescue are unchanged.
 	if !hasRule(css, ".drag-card .la", "font-size: 1rem") {

@@ -272,7 +272,7 @@ func TestD37SettingsLayout(t *testing.T) {
 		d37AssertIn(t, c.path, body, `<header class="m-bar">`)
 		d37AssertIn(t, c.path, body, `<div class="m-scrim"`)
 		// Way-back (variant 1+3c): labeled pill with the home glyph + logo link.
-		d37AssertIn(t, c.path, body, `<a class="back-home" href="/"><i class="la la-home"`)
+		d37AssertIn(t, c.path, body, `<a class="back-home" href="/"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#house"/>`)
 		d37AssertIn(t, c.path, body, `>Back to Home</a>`)
 		d37AssertIn(t, c.path, body, `<a class="brand" href="/">Eventally</a>`)
 		// No cogwheel on the settings page.

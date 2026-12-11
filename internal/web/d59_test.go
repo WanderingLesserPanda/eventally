@@ -33,7 +33,7 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 	for _, want := range []string{
 		"{{$tip := countTip .Count}}",
 		`<span class="cat-count" aria-label="{{$tip}}">`,
-		`<i class="la la-list-ul cat-count-ic"`,
+		`<svg class="ic cat-count-ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#list"/>`,
 		`<span class="cat-count-n">{{.Count}}</span>`,
 		`<span class="cat-count-tip" aria-hidden="true">{{$tip}}</span>`,
 	} {
@@ -53,8 +53,8 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 	}
 	// CSS (single-line house style; hasRule matches one line).
 	for _, chk := range [][2]string{
-		{".cat-count .cat-count-ic", "font-size: 1.4rem"},
-		{".cat-count .cat-count-ic", "line-height: 1"},
+		{".cat-count .cat-count-ic", "width: 1.4rem"},
+		{".cat-count .cat-count-ic", "height: 1.4rem"},
 		{".cat-count", "position: relative"},
 		{".cat-count", "display: inline-flex"},
 		{".cat-count", "align-items: center"},

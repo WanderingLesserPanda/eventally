@@ -41,7 +41,7 @@ func TestD48PreviewAndCancelHoverShape(t *testing.T) {
 	// the word are enlarged.
 	for _, want := range []string{
 		`height: 2.25rem; }`,
-		`.colour-preview .la { font-size: 1.75rem; }`,
+		`.colour-preview .ic { width: 1.75rem; height: 1.75rem; }`,
 		`.colour-preview span { font-size: 0.9rem; }`,
 	} {
 		if !strings.Contains(css, want) {

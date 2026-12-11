@@ -363,8 +363,8 @@ func TestD31BackfillEquivalence(t *testing.T) {
 	if err := goose.Up(sqlDB, "migrations"); err != nil {
 		t.Fatalf("apply 000016: %v", err)
 	}
-	if n := q(`SELECT max(version_id) FROM goose_db_version`); n != 24 {
-		t.Fatalf("version = %d, want 24", n)
+	if n := q(`SELECT max(version_id) FROM goose_db_version`); n != 25 {
+		t.Fatalf("version = %d, want 25", n)
 	}
 	// One leg per settlement, exactly.
 	if n := q(`SELECT count(*) FROM settlement_funding`); n != 2 {

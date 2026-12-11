@@ -1,5 +1,5 @@
 {{define "page/reference_account_form"}}
-<div class="card acct-form" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconStyle .F.Icon}}'), colourPicker('{{.F.Colour}}'), { archiveOpen: false, restoreOpen: false, deleteOpen: false })">
+<div class="card acct-form" x-data="Object.assign(iconPicker('{{.F.Icon}}', '{{iconLabel .F.Icon}}'), colourPicker('{{.F.Colour}}'), { archiveOpen: false, restoreOpen: false, deleteOpen: false })">
   <div class="page-head">
     <h1>{{if .Editing}}Edit account{{else}}New account{{end}}</h1>
     {{if and .Editing .Lifecycle}}
@@ -73,7 +73,7 @@
     <div class="icon-field">
       <span>Icon</span>
       <button type="button" class="btn" @click="pOpen = true; setTimeout(() => this.$refs.pSearch.focus(), 50)">Choose…</button>
-      <span class="icon-chip" x-show="pKey" x-cloak><i :class="pStyle + ' ' + pKey"></i></span>
+      <span class="icon-chip" x-show="pKey" x-cloak x-html="pIconSVG('')"></span>
       <span class="muted small" x-show="!pKey" x-cloak>Default for type</span>
     </div>
     <input type="hidden" name="icon" x-ref="iconInput" :value="pKey">
@@ -85,7 +85,7 @@
           <div class="icon-group" data-group="Default">
             <div class="icon-group-name">Default</div>
             <div class="icon-cells">
-              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('')" :class="{ selected: pKey === '' }"><i class="la la-tag"></i>No icon (use default)</button>
+              <button type="button" class="icon-cell icon-cell-none" data-key="" data-label="no icon (use default)" @click="pSel('')" :class="{ selected: pKey === '' }">{{icon "lucide:tag"}}No icon (use default)</button>
             </div>
           </div>
           {{range $g := .IconGroups}}
@@ -93,8 +93,8 @@
             <div class="icon-group-name">{{$g.Name}}</div>
             <div class="icon-cells">
               {{range $g.Glyphs}}
-              <button type="button" class="icon-cell" data-key="{{.Key}}" data-label="{{.Label}} {{$g.Name}}" title="{{.Label}}" @click="pSel('{{.Key}}', '{{iconStyle .Key}}')" :class="{ selected: pKey === '{{.Key}}' }">
-                <i class="{{iconStyle .Key}} {{.Key}}"></i>
+              <button type="button" class="icon-cell" data-key="{{.Key}}" data-label="{{.Label}} {{$g.Name}}" title="{{.Label}}" @click="pSel('{{.Key}}', '{{.Label}}')" :class="{ selected: pKey === '{{.Key}}' }">
+                {{icon .Key}}
               </button>
               {{end}}
             </div>
@@ -129,7 +129,7 @@
                the preview icon and the selection ring sit on Black (Q1,
                confirmed). -->
           <div class="colour-preview">
-            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
+            <span x-html="pIconSVG(cHex || '000000')"></span>
             <span class="muted small">Preview</span>
           </div>
           <div class="colour-swatches">
@@ -153,7 +153,7 @@
                in the pending colour (the app default, black, while
                nothing is selected). -->
           <div class="colour-preview">
-            <i :class="pStyle + ' ' + (pKey || 'la-tag')" :style="'color:' + (cHex || '#000000')"></i>
+            <span x-html="pIconSVG(cHex || '000000')"></span>
             <span class="muted small">Preview</span>
           </div>
           <div class="colour-saved" x-show="cSaved.length > 0">
@@ -190,7 +190,7 @@
           <div class="colour-hexrow">
             <hex-input prefixed :color="cHex || '#000000'" @color-changed="cOnPick($event)"><input class="colour-hexfield" spellcheck="false" aria-label="Hex colour" @keydown.enter.prevent></hex-input>
             <span class="colour-chip hex-chip" :style="cHex ? 'background:' + cHex : ''"></span>
-            <button type="button" class="colour-bookmark" :class="{ saved: cSavedHas() }" :title="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :aria-label="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :disabled="!cHex" @click="cBookmark()"><i class="la la-bookmark"></i></button>
+            <button type="button" class="colour-bookmark" :class="{ saved: cSavedHas() }" :title="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :aria-label="cSavedHas() ? 'Remove from Saved' : 'Save to Saved'" :disabled="!cHex" @click="cBookmark()"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#bookmark"/></svg></button>
           </div>
           <div class="colour-err" x-show="cSavedErr" x-cloak x-text="cSavedErr"></div>
           <div class="colour-actions">

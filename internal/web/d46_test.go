@@ -44,8 +44,8 @@ func TestD46CategoryFormShape(t *testing.T) {
 	if strings.Contains(form, `x-show="pKey"`) {
 		t.Error("F2: the pick-chip icon must not hide itself in the Default state")
 	}
-	if !strings.Contains(form, `:class="pStyle + ' ' + (pKey || 'la-tag')"`){
-		t.Error("F2: the pick-chip must fall back to the la-tag glyph")
+	if !strings.Contains(form, `x-html="pIconSVG(cKey)"`) {
+		t.Error("F2: the pick-chip must render via pIconSVG (falls back to the tag glyph)")
 	}
 
 	// A4/F3: Cancel precedes the Save/Create button in the shared footer
@@ -92,8 +92,8 @@ func TestD46CategoryFormShape(t *testing.T) {
 
 	// F2 extension: the account icon-picker's Default cell carries the la-tag
 	// glyph (the category cell already had it).
-	if !strings.Contains(account, `<i class="la la-tag"></i>No icon (use default)`) {
-		t.Error("F2: the account icon-picker Default cell must show the la-tag glyph")
+	if !strings.Contains(account, `{{icon "lucide:tag"}}No icon (use default)`) {
+		t.Error("F2: the account icon-picker Default cell must show the default tag glyph")
 	}
 }
 
@@ -135,7 +135,7 @@ func TestD46ColourPickerShape(t *testing.T) {
 			t.Errorf("%s: the bookmark must carry the saved-state highlight", name)
 		}
 		// The preview icon displays black by default (Q1 display rule).
-		if !strings.Contains(form, `:style="'color:' + (cHex || '#000000')"` ) {
+		if !strings.Contains(form, `x-html="pIconSVG(cHex || '000000')"`) {
 			t.Errorf("%s: the preview icon must display black by default", name)
 		}
 	}
@@ -178,7 +178,7 @@ func TestD46ColourPickerShape(t *testing.T) {
 		t.Error("D1: the hex field must be pinned to the 2rem height (border-box)")
 	}
 	// D3/D4: the bigger bookmark glyph + the saved-state highlight.
-	if !strings.Contains(css, ".colour-bookmark i { font-size: 1.3rem; }") {
+	if !strings.Contains(css, ".colour-bookmark .ic { width: 1.3rem; height: 1.3rem; }") {
 		t.Error("D3: missing the enlarged bookmark glyph rule")
 	}
 	if !strings.Contains(css, ".colour-bookmark.saved, .colour-bookmark.saved:hover { background: var(--accent); border-color: var(--accent); color: #fff; }") {

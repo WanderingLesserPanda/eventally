@@ -23,16 +23,26 @@
      icon input; "No icon (use default)" clears it. -->
 <script>
 document.addEventListener('alpine:init', () => {
-  Alpine.data('iconPicker', (pickedKey, pickedStyle, pickedLabel) => ({
+  Alpine.data('iconPicker', (pickedKey, pickedLabel) => ({
     pOpen: false,
     pKey: pickedKey || '',
-    pStyle: pickedStyle || 'la',
     pLabel: pickedLabel || '',   // D41: display label, for the composite field's value word
     pQ: '',
-    pSel(key, style, label) { this.pKey = key; this.pStyle = style || 'la'; this.pLabel = label || ''; },
+    pSel(key, label) { this.pKey = key; this.pLabel = label || ''; },
     // D41: the composite Icon field's value word (the chosen icon's label, or
     // the muted "Default" when none is picked).
     pWord() { return this.pLabel || 'Default'; },
+    // D75: render the picked icon as a pinned sprite <svg><use> (Lucide or
+    // Simple Icons by key prefix); colour is a 6-hex string ("" inherits the
+    // surrounding text colour). The default glyph is lucide:tag.
+    pIconSVG(colour) {
+      const key = this.pKey || 'lucide:tag';
+      const si = key.indexOf('si:') === 0;
+      const lib = si ? '/static/simpleicons/si.svg' : '/static/lucide/lucide.svg';
+      const name = si ? key.slice(3) : key.slice(7);
+      const col = colour ? ' style="color:#' + colour + '"' : '';
+      return '<svg class="ic" width="24" height="24" aria-hidden="true"' + col + '><use href="' + lib + '#' + name + '"></use></svg>';
+    },
     pFilter() {
       const q = this.pQ.trim().toLowerCase();
       // $el is the element of the directive that called us (usually the
@@ -1076,10 +1086,10 @@ document.addEventListener('alpine:init', () => {
        D58a: app-wide (daily + settings). Selection stays in the URL:
        drawer links are plain <a> tags. -->
   <header class="m-bar">
-    <span class="m-mascot" aria-hidden="true">{{.HouseholdMobileCircle}}<i class="la la-wallet m-icon" aria-hidden="true"></i></span>
+    <span class="m-mascot" aria-hidden="true">{{.HouseholdMobileCircle}}<svg class="ic m-icon" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#wallet"/></svg></span>
     <span class="m-wordmark">Eventally</span>
     <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
-      <i class="la" :class="navOpen ? 'la-book-open' : 'la-book'" aria-hidden="true"></i>
+      <svg class="ic" width="24" height="24" aria-hidden="true"><use :href="navOpen ? '/static/lucide/lucide.svg#book-open' : '/static/lucide/lucide.svg#book'"/></svg>
     </button>
     <!-- D73 (2026-12-11): the top-right nav cluster. Replaces the old
          "Settings" pill (.m-nav) with the Setup gear (one-level dropdown) and
@@ -1090,7 +1100,7 @@ document.addEventListener('alpine:init', () => {
          replaced by the Back-to-Home pill (you are already in settings). -->
     <div class="m-cluster">
       {{if eq .Layout "settings"}}
-      <a class="m-nav-btn" href="/"><i class="la la-home" aria-hidden="true"></i>Back to Home</a>
+      <a class="m-nav-btn" href="/"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#house"/></svg>Back to Home</a>
       {{else}}
       {{template "setupPanel" .}}
       {{end}}
@@ -1211,7 +1221,7 @@ document.addEventListener('alpine:init', () => {
              .m-cluster on every width, so this row no longer carries the
              cog-btn; on daily it is just the (hidden) switcher copy. -->
         {{if eq .Layout "settings"}}
-        <a class="back-home" href="/"><i class="la la-home" aria-hidden="true"></i>Back to Home</a>
+        <a class="back-home" href="/"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="/static/lucide/lucide.svg#house"/></svg>Back to Home</a>
         {{end}}
         {{if .Switcher}}
         <div class="hh-switcher">

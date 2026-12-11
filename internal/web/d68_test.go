@@ -22,7 +22,7 @@ func TestD68DesktopBar(t *testing.T) {
 	// --- Template: the bar carries icon + wordmark + cluster (setup/bell/
 	//     switcher/avatar) ---
 	for _, want := range []string{
-		`class="la la-wallet m-icon"`,
+		`lucide.svg#wallet`,
 		`class="m-cluster"`,
 		`lucide.svg#settings`,
 		`>Settings</a>`,

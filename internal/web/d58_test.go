@@ -277,8 +277,8 @@ func TestD58ViewerScopedBalance(t *testing.T) {
 	// Owner: the full ledger (byte-identical to the unscoped computation).
 	// Shipped convention (cardRecordedBalance): opening + charges (origin)
 	// - credits (destination).
-	check("owner sA", bal(o, sA), 129500) // 100000 + 10000 + 4000 + 2500 + 10000 + 3000
-	check("owner sB", bal(o, sB), 40000) // 50000 - 10000 (the sA->sB transfer)
+	check("owner sA", bal(o, sA), 129500)                 // 100000 + 10000 + 4000 + 2500 + 10000 + 3000
+	check("owner sB", bal(o, sB), 40000)                  // 50000 - 10000 (the sA->sB transfer)
 	check("owner card family", bal(o, ca, c1, c2), 13400) // 3000 + 10400
 
 	// All-view member: the full ledger on granted accounts; the roll-up
@@ -351,10 +351,10 @@ func TestD58AccountsPageScoping(t *testing.T) {
 	for _, want := range []string{
 		"Savings A",
 		"RM 1,295.00", // sA balance
-		"RM 400.00", // sB balance
+		"RM 400.00",   // sB balance
 		"RM 1,695.00", // assets strip
 		"RM 1,561.00", // net worth strip
-		"RM 134.00", // card family roll-up on the card card (rendered with a minus sign)
+		"RM 134.00",   // card family roll-up on the card card (rendered with a minus sign)
 		"across 3 active accounts",
 	} {
 		if !strings.Contains(ownerBody, want) {
@@ -368,10 +368,10 @@ func TestD58AccountsPageScoping(t *testing.T) {
 	mBody := get(m)
 	for _, want := range []string{
 		"RM 1,170.00", // sA, their slice only
-		"RM 400.00", // sB (All)
+		"RM 400.00",   // sB (All)
 		"RM 1,570.00", // assets strip
 		"RM 1,525.00", // net worth strip
-		"RM 45.00", // card family roll-up, scoped per member
+		"RM 45.00",    // card family roll-up, scoped per member
 		"across 3 active accounts",
 	} {
 		if !strings.Contains(mBody, want) {
@@ -541,14 +541,14 @@ func TestD58aStatusRowAndBands(t *testing.T) {
 
 	now := time.Now()
 	dueSoonDay := now.AddDate(0, 0, 2).Day() // next occurrence: 2 days out
-	farDay := now.AddDate(0, 0, 10).Day() // next occurrence: 10 days out
+	farDay := now.AddDate(0, 0, 10).Day()    // next occurrence: 10 days out
 
 	one := d58CardDue(t, pool, hh, "Card One", "credit_card", dueSoonDay, 100000)
 	two := d58CardDue(t, pool, hh, "Card Two", "credit_card", farDay, 100000)
 	three := d58CardDue(t, pool, hh, "Card Three", "credit_card", 0, 100000)
 	loan := d58CardDue(t, pool, hh, "Loan Four", "loan", dueSoonDay, 0)
-	d58Open(t, pool, one, 30000)  // 30% -> u-low
-	d58Open(t, pool, two, 70000)  // 70% -> u-mid
+	d58Open(t, pool, one, 30000)   // 30% -> u-low
+	d58Open(t, pool, two, 70000)   // 70% -> u-mid
 	d58Open(t, pool, three, 95000) // 95% -> u-high
 
 	s := &auth.Session{ID: "d58asess", Household: hh, UserID: o}
@@ -650,8 +650,8 @@ func TestD58cMobileBar(t *testing.T) {
 		`class="m-mascot"`,
 		`class="m-wordmark">Eventally`,
 		`class="m-book"`,
-		`la-book`,
-		`la-book-open`,
+		`'/static/lucide/lucide.svg#book'`,
+		`'/static/lucide/lucide.svg#book-open'`,
 		`class="m-scrim"`,
 	} {
 		if !strings.Contains(body, want) {

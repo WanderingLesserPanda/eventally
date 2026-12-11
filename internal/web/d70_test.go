@@ -58,11 +58,11 @@ func TestD70CurrentTypeShape(t *testing.T) {
 	if got := acctTypeLabel("current"); got != "Current Account" {
 		t.Fatalf("label: %q, want Current Account", got)
 	}
-	if got := accountIconDefault("current"); got != "la-landmark" {
-		t.Fatalf("default glyph: %s, want la-landmark", got)
+	if got := accountIconDefault("current"); got != "lucide:landmark" {
+		t.Fatalf("default glyph: %s, want lucide:landmark", got)
 	}
-	if !iconValid("la-landmark") {
-		t.Fatal("la-landmark is not in the icon registry")
+	if !iconValid("lucide:landmark") {
+		t.Fatal("lucide:landmark is not in the icon registry")
 	}
 }
 
