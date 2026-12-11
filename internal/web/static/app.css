@@ -171,6 +171,35 @@ a { color: var(--accent); text-decoration: none; }
    identity sizing in D74, content re-pins in D75). The -0.125em baseline
    matches the legacy icon's optical sit in text. */
 .ic { display: inline-block; vertical-align: -0.125em; }
+/* D74 (2026-12-11): the household identity circle - a small tinted disc with
+   the glyph in full colour (treatment A). The tint rides --hh-idc and the
+   diameter --hh-sz; the CSS derives both the light wash (background) and the
+   glyph colour from one value. Treatment B (a solid fill + white glyph) is a
+   one-line swap of the two declarations below. An empty icon renders no span
+   (the unpersonalised household looks exactly as before D74). */
+.hh-id { display: inline-flex; align-items: center; justify-content: center; width: var(--hh-sz, 22px); height: var(--hh-sz, 22px); border-radius: 50%; flex: none; color: var(--hh-idc, currentColor); background: color-mix(in srgb, var(--hh-idc, currentColor) 18%, transparent); }
+.hh-id svg { display: block; }
+/* the switcher chip dot sits before the name (a small right gap) */
+.hh-current .hh-id { margin-right: 0.35rem; }
+/* the mascot slot carries the D68 placeholder on desktop; the identity circle
+   only shows on mobile, where the slot is otherwise empty */
+.m-mascot .hh-id { display: none; }
+/* D74: the household identity picker (owner/admin settings) - an inline icon
+   grid (the curated shortlist) + the D36 colour swatches. Radios are hidden;
+   the label carries the glyph / swatch and :checked highlights the pick. */
+.id-card label { margin: 0; }
+.id-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0.4rem; margin: 0.4rem 0 0.9rem; }
+.id-icon { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0.35rem 0.2rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink); }
+.id-icon input { position: absolute; opacity: 0; pointer-events: none; }
+.id-icon .ic { color: inherit; }
+.id-icon:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.id-none { font-size: 0.78rem; color: var(--muted); }
+.id-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 0.4rem; margin: 0.4rem 0 0.9rem; }
+.id-swatch { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.id-swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.id-swatch:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.id-swatch .swatch { width: 100%; height: 100%; border-radius: 50%; }
+.id-swatch .swatch-none { width: 100%; height: 100%; border-radius: 50%; background: var(--bg); border: 1px dashed var(--muted); }
 /* D68: the bar nav control ("Settings" on daily, "Back to Home" on
    settings) groups with the switcher at the right edge on desktop;
    <=760 hides it (the book toggle is the mobile nav) and the switcher
@@ -241,6 +270,7 @@ a { color: var(--accent); text-decoration: none; }
   .shell { display: flex; flex-direction: column; }
   .m-mascot { width: 44px; height: 44px; }
   .m-mascot .m-icon { display: none; } /* mobile slot stays empty (future mascot) */
+  .m-mascot .hh-id { display: inline-flex; } /* D74: the identity circle fills the mobile slot */
   .m-wordmark { font-size: 1rem; }
   .m-book { display: flex; }
   /* D73: the cluster stays on the mobile bar. The Back-to-Home pill inside it

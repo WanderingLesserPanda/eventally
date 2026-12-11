@@ -24,6 +24,45 @@
 </div>
 
 {{if .IsOwner}}
+<div class="card id-card">
+  <h1>Household identity</h1>
+  <p class="muted small">A small glyph and colour for how this household appears to you in the switcher. You set the default here; members can override it for themselves later.</p>
+  <form method="post" action="/household/identity">
+    {{template "csrf" .}}
+    <label>Icon</label>
+    <div class="id-icons">
+      <label class="id-icon">
+        <input type="radio" name="icon" value=""{{if eq .HHIcon ""}} checked{{end}}>
+        <span class="id-none">None</span>
+      </label>
+      {{range .IconShortlist}}
+      <label class="id-icon">
+        <input type="radio" name="icon" value="{{.Key}}"{{if .Sel}} checked{{end}}>
+        {{.Glyph}}
+      </label>
+      {{end}}
+    </div>
+    <label>Colour</label>
+    <div class="id-colours">
+      <label class="id-swatch">
+        <input type="radio" name="colour" value=""{{if eq .HHColour ""}} checked{{end}}>
+        <span class="swatch-none"></span>
+      </label>
+      {{range .Palette}}
+      <label class="id-swatch">
+        <input type="radio" name="colour" value="{{.Hex}}"{{if eq $.HHColour .Hex}} checked{{end}}>
+        <span class="swatch" style="background:#{{.Hex}}"></span>
+      </label>
+      {{end}}
+    </div>
+    <div class="row">
+      <button type="submit" class="btn-primary">Save identity</button>
+    </div>
+  </form>
+</div>
+{{end}}
+
+{{if .IsOwner}}
 <div class="card" x-data="{
   open: {{if .TransferModalOpen}}true{{else}}false{{end}},
   sel: '{{.FirstRecipient}}',

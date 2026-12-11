@@ -419,6 +419,51 @@ func (a *App) handleDefaultHouseholdPOST(w http.ResponseWriter, r *http.Request)
 	http.Redirect(w, r, "/settings/household", http.StatusSeeOther)
 }
 
+// handleHouseholdIdentityPost sets the household's identity (icon + colour) -
+// the household DEFAULT level of D74 (the owner/admin sets it in household
+// settings; a member's personal override is a separate, parked surface). The
+// icon must be a curated shortlist key (or none); the colour a D36 6-hex (or
+// none). Owner only - the same gate as the other household-settings fields.
+func (a *App) handleHouseholdIdentityPost(w http.ResponseWriter, r *http.Request) {
+	if err := a.checkCSRF(r); err != nil {
+		http.Error(w, "CSRF check failed", http.StatusForbidden)
+		return
+	}
+	ctx := r.Context()
+	sess := sessionFromContext(ctx)
+	if sess == nil || sess.Household == 0 {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	hh, user := sess.Household, sess.UserID
+	isOwner, _, err := a.ownershipSection(ctx, hh, user)
+	if err != nil {
+		http.Error(w, "load membership: "+err.Error(), 500)
+		return
+	}
+	if !isOwner {
+		http.Error(w, "Only the owner can change the household identity.", http.StatusForbidden)
+		return
+	}
+	icon := strings.TrimSpace(r.FormValue("icon"))
+	colour := normaliseColour(r.FormValue("colour"))
+	if !householdIdentityIconValid(icon) {
+		http.Error(w, "Pick an icon from the shortlist, or none.", http.StatusBadRequest)
+		return
+	}
+	if !colourValid(colour) {
+		http.Error(w, "Pick a colour from the palette, or none.", http.StatusBadRequest)
+		return
+	}
+	if _, err := a.Pool.Exec(ctx,
+		`UPDATE household SET icon = $2, colour = $3 WHERE id = $1`,
+		hh, iconOrNil(icon), colourOrNil(colour)); err != nil {
+		http.Error(w, "save identity: "+err.Error(), 500)
+		return
+	}
+	http.Redirect(w, r, "/settings/household", http.StatusSeeOther)
+}
+
 // --- Grants tab (owner + admin only) -----------------------------------------
 
 type grantRow struct {

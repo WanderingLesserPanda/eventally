@@ -25,17 +25,26 @@ type membership struct {
 	Role        string // "owner" | "member"
 	IsDefault   bool
 	IsCurrent   bool // the household the session is viewing (switcher)
+	// D74: the caller's resolved identity for this household - the caller's
+	// personal override if set, else the household default, else "" (plain).
+	Icon   string // a 'lucide:<name>' key or ""
+	Colour string // a D36 6-hex string or ""
 }
 
 // memberships lists every household the user belongs to (switcher source),
-// sorted by name; the default household is flagged.
+// sorted by name; the default household is flagged. D74 also resolves each
+// household's identity for the caller (override beats the household default).
 func (a *App) memberships(ctx context.Context, userID int64) ([]membership, error) {
 	rows, err := a.Pool.Query(ctx, `
 		SELECT m.household_id, h.name, m.role,
-		       (u.default_household_id = m.household_id)
+		       (u.default_household_id = m.household_id),
+		       COALESCE(p.icon, h.icon, ''),
+		       COALESCE(p.colour, h.colour, '')
 		FROM household_member m
 		JOIN household h ON h.id = m.household_id
 		JOIN app_user u ON u.id = m.user_id
+		LEFT JOIN household_identity_pref p
+		       ON p.household_id = m.household_id AND p.user_id = m.user_id
 		WHERE m.user_id = $1
 		ORDER BY h.name`, userID)
 	if err != nil {
@@ -45,12 +54,32 @@ func (a *App) memberships(ctx context.Context, userID int64) ([]membership, erro
 	var out []membership
 	for rows.Next() {
 		var m membership
-		if err := rows.Scan(&m.HouseholdID, &m.Name, &m.Role, &m.IsDefault); err != nil {
+		if err := rows.Scan(&m.HouseholdID, &m.Name, &m.Role, &m.IsDefault,
+			&m.Icon, &m.Colour); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
 	}
 	return out, rows.Err()
+}
+
+// householdIdentity resolves a household's display identity for the caller
+// (D74): the caller's personal override (household_identity_pref) if set,
+// else the household default (household.icon/colour), else empty (the switcher
+// renders plain, exactly as before D74). The per-user override wins so a member
+// can personalise how a shared household looks to them without changing it for
+// the others. Returns ("","") when nothing is set or the household is unknown.
+func (a *App) householdIdentity(ctx context.Context, userID, household int64) (icon, colour string) {
+	err := a.Pool.QueryRow(ctx, `
+		SELECT COALESCE(p.icon, h.icon, ''), COALESCE(p.colour, h.colour, '')
+		FROM household h
+		LEFT JOIN household_identity_pref p
+		       ON p.household_id = h.id AND p.user_id = $1
+		WHERE h.id = $2`, userID, household).Scan(&icon, &colour)
+	if err != nil {
+		return "", ""
+	}
+	return icon, colour
 }
 
 // isMember reports whether the user belongs to the household.

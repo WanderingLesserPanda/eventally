@@ -41,6 +41,8 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 		"iconStyle": iconStyle,
 		"iconLabel": iconLabel,
 		"colourName": colourName,
+		// D74: the household identity dot for a switcher row (icon + colour).
+		"hhDot":     func(icon, colour string) template.HTML { return householdIdentityCircle(icon, colour, 22) },
 		"acctIcon":  acctIcon,
 		"humanType": acctTypeLabel,
 		"utilPct":   utilPct,
@@ -225,6 +227,8 @@ func (a *App) Router() http.Handler {
 		authed.Post("/households/switch", a.handleHouseholdSwitch)
 		// D30: ownership transfer (owner only, password re-entry, ADR-0003).
 		authed.Post("/household/transfer-ownership", a.handleTransferOwnership)
+		// D74: household identity (owner/admin; the default icon + colour).
+		authed.Post("/household/identity", a.handleHouseholdIdentityPost)
 		authed.Post("/join/dismiss", a.handleJoinDismiss)
 		authed.Post("/join/complete", a.handleJoinComplete)
 		authed.Get("/join-with-code", a.handleJoinWithCodeGET)

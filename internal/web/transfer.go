@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -193,6 +194,8 @@ func (a *App) renderSettingsHousehold(ctx context.Context, w http.ResponseWriter
 	var isOwner bool
 	var recips []transferRecipient
 	var first int64
+	var hhIcon, hhColour string
+	var idOpts []map[string]any
 	if hh != 0 {
 		isOwner, recips, err = a.ownershipSection(ctx, hh, user)
 		if err != nil {
@@ -200,6 +203,19 @@ func (a *App) renderSettingsHousehold(ctx context.Context, w http.ResponseWriter
 		}
 		if len(recips) > 0 {
 			first = recips[0].UserID
+		}
+		// D74: the household identity - the curated Lucide shortlist as
+		// pre-rendered glyph options (each shown in the current tint), the
+		// D36 colour palette, and the stored values. Re-curation of the
+		// shortlist is a Go registry edit (householdIdentityIcons), not data.
+		hhIcon, hhColour = a.householdIdentity(ctx, user, hh)
+		for _, ic := range householdIdentityIcons {
+			idOpts = append(idOpts, map[string]any{
+				"Key":   ic.Key,
+				"Label": ic.Label,
+				"Glyph": lucideGlyph(strings.TrimPrefix(ic.Key, "lucide:"), 20),
+				"Sel":   ic.Key == hhIcon,
+			})
 		}
 	}
 	a.render(w, r, http.StatusOK, "settings_household.html", map[string]any{
@@ -213,6 +229,10 @@ func (a *App) renderSettingsHousehold(ctx context.Context, w http.ResponseWriter
 		"FirstRecipient":    first,
 		"TransferErr":       transferErr,
 		"TransferModalOpen": modalOpen,
+		"HHIcon":            hhIcon,
+		"HHColour":          hhColour,
+		"IconShortlist":     idOpts,
+		"Palette":           iconColours,
 	})
 	return nil
 }

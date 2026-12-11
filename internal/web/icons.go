@@ -9,6 +9,7 @@
 package web
 
 import (
+	"fmt"
 	"html"
 	"html/template"
 	"strings"
@@ -605,6 +606,80 @@ func iconOrNil(s string) any {
 		return nil
 	}
 	return s
+}
+
+// D74 household identity ----------------------------------------------------
+
+// householdIdentityIcons is the curated D74 shortlist for a household's
+// identity glyph (the owner/admin picks one in household settings). Lucide
+// keys, from the identity mockup (2026-12-11). Re-curation is a slice edit -
+// a registry change, never a migration (open item, user 2026-12-11).
+var householdIdentityIcons = []struct{ Key, Label string }{
+	{"lucide:house", "House"},
+	{"lucide:building", "Building"},
+	{"lucide:users", "Users"},
+	{"lucide:users-round", "Users (round)"},
+	{"lucide:heart", "Heart"},
+	{"lucide:paw-print", "Paw"},
+	{"lucide:coffee", "Coffee"},
+	{"lucide:utensils", "Utensils"},
+	{"lucide:music", "Music"},
+	{"lucide:film", "Film"},
+	{"lucide:book", "Book"},
+	{"lucide:book-open", "Book (open)"},
+	{"lucide:leaf", "Leaf"},
+	{"lucide:gem", "Gem"},
+	{"lucide:crown", "Crown"},
+	{"lucide:star", "Star"},
+	{"lucide:gamepad", "Gamepad"},
+	{"lucide:camera", "Camera"},
+}
+
+// householdIdentityIconValid reports whether a stored identity icon is
+// acceptable: empty (no glyph) or one of the curated shortlist. App-side
+// validation - no DB CHECK (ADR-0009).
+func householdIdentityIconValid(key string) bool {
+	if key == "" {
+		return true
+	}
+	for _, ic := range householdIdentityIcons {
+		if ic.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// lucideGlyph renders a bare Lucide glyph (no tint circle) at a fixed size -
+// the household identity picker's cells, where the shape is the pick and the
+// colour is chosen separately in the swatch row.
+func lucideGlyph(name string, size int) template.HTML {
+	return template.HTML(fmt.Sprintf(
+		`<svg class="ic" width="%d" height="%d" aria-hidden="true"><use href="/static/lucide/lucide.svg#%s"/></svg>`,
+		size, size, name))
+}
+
+// householdIdentityCircle renders the household's identity as a small tinted
+// circle (treatment A: a light wash of the tint colour with the glyph in full
+// colour; a solid fill with a white glyph is the one-line treatment B swap,
+// app.css .hh-id). An empty icon renders nothing (the unpersonalised household
+// looks exactly as before D74). size is the circle's diameter in px; the glyph
+// fills its half. The tint is carried as a --hh-idc custom property so the CSS
+// derives both the wash (background) and the glyph colour from one value.
+func householdIdentityCircle(icon, colour string, size int) template.HTML {
+	if !strings.HasPrefix(icon, "lucide:") {
+		return ""
+	}
+	name := strings.TrimPrefix(icon, "lucide:")
+	var styleParts []string
+	if c := normaliseColour(colour); c != "" && colourValid(c) {
+		styleParts = append(styleParts, fmt.Sprintf("--hh-idc:#%s", c))
+	}
+	styleParts = append(styleParts, fmt.Sprintf("--hh-sz:%dpx", size))
+	style := " style=\"" + strings.Join(styleParts, ";") + "\""
+	return template.HTML(fmt.Sprintf(
+		`<span class="hh-id"%s aria-hidden="true"><svg width="%d" height="%d"><use href="/static/lucide/lucide.svg#%s"/></svg></span>`,
+		style, size/2, size/2, name))
 }
 
 // catIcon is the category template function (dashboard, /txns, review,

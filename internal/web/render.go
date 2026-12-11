@@ -192,6 +192,16 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 		if name, err := householdName(r.Context(), a.Pool, s.Household); err == nil {
 			data["HouseholdName"] = name
 		}
+		// D74 (2026-12-11): the current household's identity - a small tinted
+		// dot beside the name in the switcher chip, and a larger circle in the
+		// mobile app bar's reserved mascot slot. Empty (unpersonalised) leaves
+		// the fields unset, so the chrome renders exactly as before D74.
+		if ic, cc := a.householdIdentity(r.Context(), s.UserID, s.Household); ic != "" {
+			data["HouseholdIcon"] = ic
+			data["HouseholdColour"] = cc
+			data["HouseholdChipDot"] = householdIdentityCircle(ic, cc, 22)
+			data["HouseholdMobileCircle"] = householdIdentityCircle(ic, cc, 40)
+		}
 	}
 	// D73 (2026-12-11): the top-right avatar - the session user's display name
 	// (drives the initials), the email (shown in the profile dropdown), and the

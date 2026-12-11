@@ -1076,7 +1076,7 @@ document.addEventListener('alpine:init', () => {
        D58a: app-wide (daily + settings). Selection stays in the URL:
        drawer links are plain <a> tags. -->
   <header class="m-bar">
-    <span class="m-mascot" aria-hidden="true"><i class="la la-wallet m-icon" aria-hidden="true"></i></span>
+    <span class="m-mascot" aria-hidden="true">{{.HouseholdMobileCircle}}<i class="la la-wallet m-icon" aria-hidden="true"></i></span>
     <span class="m-wordmark">Eventally</span>
     <button type="button" class="m-book" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Menu">
       <i class="la" :class="navOpen ? 'la-book-open' : 'la-book'" aria-hidden="true"></i>
@@ -1097,18 +1097,18 @@ document.addEventListener('alpine:init', () => {
     {{if .Switcher}}
     <div class="hh-switcher hh-switcher-m" x-data="{ open: false, confirmNew: false }">
       <button type="button" @click="open = !open" class="hh-current" aria-haspopup="true">
-        <span class="hh-name">{{.HouseholdName}}</span> <span class="caret">▾</span>
+        {{.HouseholdChipDot}}<span class="hh-name">{{.HouseholdName}}</span> <span class="caret">▾</span>
       </button>
       <div x-show="open" @click.outside="open = false" x-cloak class="hh-menu">
         <div class="hh-menu-title">Switch household</div>
         {{range .Switcher}}
           {{if .IsCurrent}}
-          <div class="hh-item current">{{.Name}}<span class="muted small"> (current)</span></div>
+          <div class="hh-item current">{{hhDot .Icon .Colour}}{{.Name}}<span class="muted small"> (current)</span></div>
           {{else}}
           <form method="post" action="/households/switch">
             {{template "csrf" $}}
             <input type="hidden" name="household_id" value="{{.HouseholdID}}">
-            <button type="submit" class="hh-item">{{.Name}}</button>
+            <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}{{.Name}}</button>
           </form>
           {{end}}
         {{end}}
@@ -1216,18 +1216,18 @@ document.addEventListener('alpine:init', () => {
         {{if .Switcher}}
         <div class="hh-switcher">
           <button type="button" @click="open = !open" class="hh-current" aria-haspopup="true">
-            {{.HouseholdName}} <span class="caret">▾</span>
+            {{.HouseholdChipDot}}{{.HouseholdName}} <span class="caret">▾</span>
           </button>
           <div x-show="open" @click.outside="open = false" x-cloak class="hh-menu">
             <div class="hh-menu-title">Switch household</div>
             {{range .Switcher}}
               {{if .IsCurrent}}
-              <div class="hh-item current">{{.Name}}<span class="muted small"> (current)</span></div>
+              <div class="hh-item current">{{hhDot .Icon .Colour}}{{.Name}}<span class="muted small"> (current)</span></div>
               {{else}}
               <form method="post" action="/households/switch">
                 {{template "csrf" $}}
                 <input type="hidden" name="household_id" value="{{.HouseholdID}}">
-                <button type="submit" class="hh-item">{{.Name}}</button>
+                <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}{{.Name}}</button>
               </form>
               {{end}}
             {{end}}
