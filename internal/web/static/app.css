@@ -1593,12 +1593,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
  * off the table's column lines); each cell then carries the same padding as a
  * <td> and is given the measured table column width inline by liftDrag(), so the
  * budget and operation columns line up with the rows beneath. The accent left
- * bar is an inset shadow (no layout cost) so the name cell stays aligned too. */
+ * bar is an inset shadow (no layout cost) so the name cell stays aligned too.
+ * D35a/D63e follow-up (2026-12-13, fb item 7): the 3px bar was thicker than
+ * the sub-table's 1px frame, so the lifted row read as a different row-border
+ * thickness. Reduced to 1px to match the frame the card mirrors. */
 .drag-card-sub {
   gap: 0;
   padding: 0;
   border-left: none;
-  box-shadow: inset 3px 0 0 0 var(--accent), 0 8px 24px rgba(28, 36, 48, 0.22);
+  box-shadow: inset 1px 0 0 0 var(--accent), 0 8px 24px rgba(28, 36, 48, 0.22);
 }
 .drag-card-sub > span { padding: 0.5rem 0.6rem; box-sizing: border-box; white-space: nowrap; }
 .drag-card-sub .dc-name { flex: 0 0 auto; text-align: left; overflow: hidden; text-overflow: ellipsis; }

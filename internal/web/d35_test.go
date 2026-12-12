@@ -740,7 +740,7 @@ func TestD35SubDragShape(t *testing.T) {
 		".cat-subtable td.cat-op { text-align: right",
 		".cat-subtable td.cat-op > * + * { margin-left: 0.5rem",
 		".drag-card-sub > span",                     // card cells mirror the <td> padding
-		"box-shadow: inset 3px 0 0 0 var(--accent)", // accent bar is an inset shadow (no layout cost)
+		"box-shadow: inset 1px 0 0 0 var(--accent)", // accent bar is an inset shadow (no layout cost); 1px matches the sub-table frame
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("app.css sub-drag dimming missing %q", want)
