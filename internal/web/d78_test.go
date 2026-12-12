@@ -37,8 +37,8 @@ func TestD78WordmarkTaller(t *testing.T) {
 
 func TestD78CategoryIcons(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
-	if !hasRule(css, ".cat-detail-title .ic", "width: 22px; height: 22px;") {
-		t.Errorf("D78: the detail-header parent category icon must be 22px (24px -> 22px, 'ever so slightly')")
+	if !hasRule(css, ".cat-detail-title .ic", "width: 22px; height: 22px; position: relative; top: 2px;") {
+		t.Errorf("D78: the detail-header parent category icon must be 22px with a 2px optical down-nudge (the glyph sits a touch high in its box)")
 	}
 	if !hasRule(css, ".cat-cell-name .ic", "width: 20px; height: 20px;") {
 		t.Errorf("D78: the sub-table subcategory icon must be 20px (24px -> 20px, 'a bit' - the D77-parked target)")

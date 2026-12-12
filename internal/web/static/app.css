@@ -1285,8 +1285,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .cat-detail-title .cat-detail-name { font-weight: 700; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* D78 (2026-12-12): the detail-header parent category icon is a touch big
-   at the 24px sprite default; "ever so slightly" smaller to 22px. */
-.cat-detail-title .ic { width: 22px; height: 22px; }
+   at the 24px sprite default; "ever so slightly" smaller to 22px. D78
+   follow-up (2026-12-13, fb item 6): the flex centres the icon's BOX with
+   the title's line box, but the Lucide glyph's visual mass sits a touch high
+   in its 22px box, so it reads a hair above the title. A 2px optical
+   down-nudge (position: relative, layout-neutral) recentres the glyph
+   against the title's visual centre. */
+.cat-detail-title .ic { width: 22px; height: 22px; position: relative; top: 2px; }
 /* D76a (2026-12-11): the `.la` icon-sizing rules are removed - content icons
    render through the Lucide/SI sprite as <svg class="ic" width="24"
    height="24">, so there is no `.la` element to size. */
