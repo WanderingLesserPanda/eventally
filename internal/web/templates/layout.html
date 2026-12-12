@@ -429,10 +429,27 @@ document.addEventListener('alpine:init', () => {
       const atEnd = w.scrollLeft >= w.scrollWidth - w.clientWidth - 1;
       frame.classList.toggle('is-scroll-more', more && !atEnd);
       pub();
+      snap();
     };
     w.addEventListener('scroll', up, { passive: true });
     new ResizeObserver(up).observe(w);
     const t = w.querySelector('.cat-subtable');
+    // D62 follow-up (2026-12-13, fb item 5): the sub-table's 1px row
+    // separators + left/right frame sit at a sub-pixel Y (the detail header
+    // and Total line above it are fractional), so on a 1x display the
+    // anti-aliased 1px lines render faint and slightly uneven - the "ever so
+    // slightly crooked" read (clean at 2x). Snap the table's top to the
+    // nearest pixel by nudging it by the residual sub-pixel (a <1px
+    // margin-top, imperceptible; it shifts position without changing the box
+    // size, so it cannot re-trigger the ResizeObservers). Re-snapped from
+    // up() on wrap scroll + resize (a scroll shifts the rows by scrollTop,
+    // re-fractionalising them).
+    const snap = () => {
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      const d = Math.round(r.top) - r.top;
+      t.style.marginTop = (Math.abs(d) < 0.05 ? 0 : d) + 'px';
+    };
     if (t) new ResizeObserver(up).observe(t);
     up();
   };
