@@ -53,8 +53,8 @@ func TestD59CountIconTooltipShape(t *testing.T) {
 	}
 	// CSS (single-line house style; hasRule matches one line).
 	for _, chk := range [][2]string{
-		{".cat-count .cat-count-ic", "width: 1.4rem"},
-		{".cat-count .cat-count-ic", "height: 1.4rem"},
+		{".cat-count .cat-count-ic", "width: 1.125rem"},
+		{".cat-count .cat-count-ic", "height: 1.125rem"},
 		{".cat-count", "position: relative"},
 		{".cat-count", "display: inline-flex"},
 		{".cat-count", "align-items: center"},

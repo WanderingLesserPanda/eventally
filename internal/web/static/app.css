@@ -1538,8 +1538,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    so the count unit reads at the page's icon scale; and the tooltip now
    opens on hover of the COUNT CELL ONLY (.cat-count:hover), not the whole
    row - the row stays a plain highlight until the pointer reaches the
-   number itself. */
-.cat-count .cat-count-ic { width: 1.4rem; height: 1.4rem; }
+   number itself. D59 follow-up (2026-12-12, fb items 3+4): the 1.4rem icon
+   towered over the ~11px tabular digits (the icon and number ARE centred -
+   the "off" read was the oversized glyph). Reduced to 1.125rem (18px): a
+   clear unit that sits proportionately with the number and a touch under the
+   20px sub-row name icon. */
+.cat-count .cat-count-ic { width: 1.125rem; height: 1.125rem; }
 /* D59c (2026-12-05, fb screenshot A, Option B chosen): a two-digit count used
    to widen the right-anchored count cell and push the list icon left. The
    number now sits in a fixed 2ch, left-aligned slot: the cell keeps a
