@@ -75,6 +75,9 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".m-wordmark", "font-size: 1.125rem;") {
 		t.Errorf("D68: the bar wordmark must be desktop-sized (1.125rem)")
 	}
+	if !hasRule(css, ".avatar-btn", "font: inherit;") {
+		t.Errorf("D73a: the avatar button must inherit the baseline font (the initial was rendering in the browser default button font)")
+	}
 	if !blockIn(css, ".m-book {", "display: none;") {
 		t.Errorf("D68: the drawer toggle must be hidden on desktop")
 	}
@@ -95,8 +98,8 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".shell", "flex-direction: column;") {
 		t.Errorf("D68: the mobile media block must restore the flex-column shell")
 	}
-	if !hasRule(css, ".m-mascot .m-icon", "display: none;") {
-		t.Errorf("D68: the mobile mascot slot must stay empty (no icon)")
+	if !hasRule(css, ".m-mascot", "width: 44px; height: 44px;") {
+		t.Errorf("D73b: the mobile mascot slot is 44px and shows the D68 wallet placeholder (no longer empty - the real mascot replaces it)")
 	}
 	if !hasRule(css, ".m-book", "display: flex;") {
 		t.Errorf("D68: the mobile media block must restore the book toggle")
@@ -118,6 +121,9 @@ func TestD68DesktopBar(t *testing.T) {
 	}
 	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-current .caret", "display: none;") {
 		t.Errorf("D73a: the mobile switcher must hide the caret (icon-only on mobile)")
+	}
+	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-current", "width: 2.1rem; height: 2.1rem; padding: 0;") {
+		t.Errorf("D73a: the mobile switcher must be a 2.1rem square (like the notification bell)")
 	}
 
 	// --- CSS: the desktop 100vh caps gain the 56px bar ---

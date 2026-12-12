@@ -151,8 +151,9 @@ a { color: var(--accent); text-decoration: none; }
 /* D68: desktop 42px slot with the placeholder wallet glyph (approved
    "for now"; a real icon/mascot replaces it - the slot is the stable
    point). D68a: 48px -> 42px to keep the original 4px margin inside the
-   now-50px bar. The <=760px block shrinks the slot to 44px and hides the
-   glyph (the mobile slot stays empty, reserved for the future mascot). */
+   now-50px bar. The <=760px block shrinks the slot to 44px; the wallet
+   placeholder shows there too (D73b - the user's actual mascot icon
+   replaces it; the D74 mobile identity override is retired). */
 .m-mascot { width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; }
 .m-mascot .m-icon { width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .m-wordmark { font-weight: 700; font-size: 1.125rem; color: var(--accent); white-space: nowrap; }
@@ -191,8 +192,9 @@ a { color: var(--accent); text-decoration: none; }
 .hh-id svg { display: block; }
 /* the switcher chip dot sits before the name (a small right gap) */
 .hh-current .hh-id { margin-right: 0.35rem; }
-/* the mascot slot carries the D68 placeholder on desktop; the identity circle
-   only shows on mobile, where the slot is otherwise empty */
+/* the mascot slot carries the D68 wallet placeholder on both desktop and
+   mobile (D73b); the household identity shows in the switcher (D73a), not
+   the mascot slot */
 .m-mascot .hh-id { display: none; }
 /* D74: the household identity picker (owner/admin settings) - an inline icon
    grid (the curated shortlist) + the D36 colour swatches. Radios are hidden;
@@ -234,10 +236,7 @@ a { color: var(--accent); text-decoration: none; }
 }
 .cbtn:hover { color: var(--accent); border-color: var(--accent); }
 .cbtn .ic { width: 18px; height: 18px; }
-.avatar-btn {
-  width: 2.1rem; height: 2.1rem; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--ink);
-}
+.avatar-btn { width: 2.1rem; height: 2.1rem; display: inline-flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--ink); font: inherit; }
 .avatar-btn:hover { color: var(--accent); border-color: var(--accent); }
 .avatar-initial { font-weight: 700; font-size: 0.95rem; line-height: 1; }
 .cluster-item { position: relative; }
@@ -279,8 +278,6 @@ a { color: var(--accent); text-decoration: none; }
   .m-bar { display: flex; height: 50px; padding: 0 0.55rem; gap: 0.5rem; }
   .shell { display: flex; flex-direction: column; }
   .m-mascot { width: 44px; height: 44px; }
-  .m-mascot .m-icon { display: none; } /* mobile slot stays empty (future mascot) */
-  .m-mascot .hh-id { display: inline-flex; } /* D74: the identity circle fills the mobile slot */
   .m-wordmark { font-size: 1rem; }
   .m-book { display: flex; }
   /* D73: the cluster stays on the mobile bar. The Back-to-Home pill inside it
@@ -294,7 +291,7 @@ a { color: var(--accent); text-decoration: none; }
      identity dot stands in for the name + caret, so a long household name can
      never clip the 50px bar (the D73 single-line ellipsis is retired). */
   .m-cluster .hh-switcher-m { min-width: 0; }
-  .m-cluster .hh-switcher-m .hh-current { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
+  .m-cluster .hh-switcher-m .hh-current { width: 2.1rem; height: 2.1rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; max-width: 2.1rem; }
   .m-cluster .hh-switcher-m .hh-current .hh-id { margin-right: 0; }
   .m-cluster .hh-switcher-m .hh-current .hh-name { display: none; }
   .m-cluster .hh-switcher-m .hh-current .caret { display: none; }
