@@ -1229,6 +1229,13 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    mid-row onto the name's centre. (Glyph weight stays 900 / unbolded; position
    nudge only.) */
 .cat-row .cat-grip { position: relative; top: 1px; }
+/* D35c follow-up (2026-12-12, fb items 1+2): the selected row's grip reads
+   ever-so-slightly larger - the accent grip on the warm-cream --sel background
+   bleeds (low-contrast edges) and looks a touch bolder than the same 20px grip
+   on the white rows (measured: the grip box is an identical 20x20 on every row;
+   only the row background differs). A 1px optical compensation on the selected
+   row cancels the bleed so the grip reads the same size selected or not. */
+.cat-row.selected .cat-grip { width: 19px; height: 19px; }
 .cat-row .cat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-count { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* D38 feedback r4: the hover highlight is flat (no border radius) and runs

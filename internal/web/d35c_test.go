@@ -36,3 +36,15 @@ func TestD35CGripShape(t *testing.T) {
 		t.Errorf("D35c: the grip must be the lucide grip-vertical sprite")
 	}
 }
+
+// D35c follow-up (2026-12-12, fb items 1+2): the selected row's grip reads
+// ever-so-slightly larger because the accent grip bleeds on the warm-cream
+// selected-row background (the grip box is an identical 20x20 on every row;
+// only the background differs). A 1px optical compensation keeps it reading
+// the same size selected or not.
+func TestD35cGripSelectedCompensation(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+	if !hasRule(css, ".cat-row.selected .cat-grip", "width: 19px; height: 19px;") {
+		t.Errorf("D35c follow-up: the selected row's grip must be optically compensated to 19px (the accent grip bleeds on the cream --sel background)")
+	}
+}
