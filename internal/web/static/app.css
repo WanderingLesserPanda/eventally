@@ -1011,7 +1011,7 @@ a.hh-item { cursor: pointer; }
 .colour-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .colour-tabpane { display: flex; flex-direction: column; gap: 0.5rem; }
 .colour-preview { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.3rem; border: 1px dashed var(--line); border-radius: 6px; height: 2.25rem; }
-.colour-preview .ic { width: 1.75rem; height: 1.75rem; }
+.colour-preview .ic { width: 1.5rem; height: 1.5rem; }
 /* D48 I2: the Preview box is exactly swatch-height (2.25rem, box-sizing is
    border-box globally); the icon and the word are enlarged to fill it. */
 .colour-preview span { font-size: 0.9rem; }
