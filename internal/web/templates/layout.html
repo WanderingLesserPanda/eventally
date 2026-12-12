@@ -1120,12 +1120,12 @@ document.addEventListener('alpine:init', () => {
         <div class="hh-menu-title">Switch household</div>
         {{range .Switcher}}
           {{if .IsCurrent}}
-          <div class="hh-item current">{{hhDot .Icon .Colour}}{{.Name}}<span class="muted small"> (current)</span></div>
+          <div class="hh-item current">{{hhDot .Icon .Colour}}<span class="hh-item-name">{{.Name}}</span><span class="hh-item-tag muted small">(Current)</span></div>
           {{else}}
           <form method="post" action="/households/switch">
             {{template "csrf" $}}
             <input type="hidden" name="household_id" value="{{.HouseholdID}}">
-            <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}{{.Name}}</button>
+            <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}<span class="hh-item-name">{{.Name}}</span></button>
           </form>
           {{end}}
         {{end}}
@@ -1239,12 +1239,12 @@ document.addEventListener('alpine:init', () => {
             <div class="hh-menu-title">Switch household</div>
             {{range .Switcher}}
               {{if .IsCurrent}}
-              <div class="hh-item current">{{hhDot .Icon .Colour}}{{.Name}}<span class="muted small"> (current)</span></div>
+              <div class="hh-item current">{{hhDot .Icon .Colour}}<span class="hh-item-name">{{.Name}}</span><span class="hh-item-tag muted small">(Current)</span></div>
               {{else}}
               <form method="post" action="/households/switch">
                 {{template "csrf" $}}
                 <input type="hidden" name="household_id" value="{{.HouseholdID}}">
-                <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}{{.Name}}</button>
+                <button type="submit" class="hh-item">{{hhDot .Icon .Colour}}<span class="hh-item-name">{{.Name}}</span></button>
               </form>
               {{end}}
             {{end}}

@@ -853,7 +853,7 @@ form > .row-act:hover { color: var(--accent); }
 .hh-menu {
   position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 30;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(28, 36, 48, 0.12); min-width: 16rem; padding: 0.35rem 0;
+  box-shadow: 0 8px 24px rgba(28, 36, 48, 0.12); min-width: 16rem; max-width: 24rem; padding: 0.35rem 0;
 }
 .hh-menu-title {
   font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
@@ -861,12 +861,21 @@ form > .row-act:hover { color: var(--accent); }
 }
 .hh-sep { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0; }
 .hh-item {
-  display: block; width: 100%; text-align: left; background: none; border: 0;
+  display: flex; align-items: center; width: 100%; text-align: left; background: none; border: 0;
   padding: 0.45rem 0.9rem; font: inherit; color: var(--ink); cursor: pointer;
 }
 a.hh-item { cursor: pointer; }
 .hh-item:hover { background: var(--bg); color: var(--accent); }
 .hh-item.current { color: var(--muted); cursor: default; }
+/* D74a (2026-12-12): the switch-menu row is a flex line. The D74 identity dot
+   keeps a fixed 0.5rem gap to the name (it read too close); the name
+   (.hh-item-name) ellipsizes when long, like the Parent Category pane; the
+   "(Current)" tag (.hh-item-tag) is a separate element that never shrinks, so
+   it always shows in full. The menu's 24rem max-width (above) makes a long name
+   clip instead of stretching the dropdown. */
+.hh-item .hh-id { margin-right: 0.5rem; }
+.hh-item-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hh-item-tag { flex: none; margin-left: 0.4rem; }
 .hh-modal-backdrop, .join-modal-backdrop {
   position: fixed; inset: 0; background: rgba(28, 36, 48, 0.4); z-index: 40;
   display: flex; align-items: center; justify-content: center; padding: 1rem;
