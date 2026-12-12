@@ -33,11 +33,19 @@ func TestD73Sprite(t *testing.T) {
 			t.Fatalf("%s is not well-formed XML: %v", name, err)
 		}
 	}
+	// D77: the served Lucide sprite is curated to the used set (~90 KB) by
+	// make genicons. A full re-vendor (the whole 2,506-icon set, ~825 KB) must
+	// not slip back in - the size cap catches it.
+	if len(lucide) > 200*1024 {
+		t.Fatalf("lucide.svg is %d bytes; the curated sprite must stay under 200 KB (a full re-vendor is ~825 KB)", len(lucide))
+	}
 	// The app's chrome + cluster + identity icons live in the Lucide sprite.
 	// braille was removed from Lucide 1.90.0; the D75 reorder grip uses
-	// grip-vertical instead (flagged on the D75 re-curation board).
+	// grip-vertical instead (flagged on the D75 re-curation board). chevron-down
+	// is dropped (D77): the carets are now a literal U+25BE character and an
+	// inline <svg><path> (D69), not sprite icons, so the icon is unused.
 	for _, id := range []string{
-		"settings", "bell", "house", "book-bookmark", "book-open-text", "chevron-down",
+		"settings", "bell", "house", "book-bookmark", "book-open-text",
 		"check", "plus", "leaf", "credit-card", "wallet", "bookmark",
 		"tag", "list", "grip-vertical",
 	} {

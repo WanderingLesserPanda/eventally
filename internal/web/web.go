@@ -4,10 +4,14 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/WanderingLesserPanda/eventally/internal/auth"
@@ -18,10 +22,11 @@ import (
 
 // App bundles everything handlers need.
 type App struct {
-	Pool     *pgxpool.Pool
-	Sessions *auth.Store
-	Tmpl     *template.Template
-	DataDir  string // where uploaded receipts and other user files are stored
+	Pool        *pgxpool.Pool
+	Sessions    *auth.Store
+	Tmpl        *template.Template
+	DataDir     string            // where uploaded receipts and other user files are stored
+	staticETags map[string]string // D77: content-hash ETags for /static/* revalidation
 }
 
 // New loads templates and returns a ready App.
@@ -53,20 +58,73 @@ func New(pool *pgxpool.Pool, tmplDir, dataDir string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &App{Pool: pool, Sessions: auth.NewStore(pool), Tmpl: tmpl, DataDir: dataDir}, nil
+	etags, err := buildStaticETags(staticSub)
+	if err != nil {
+		return nil, err
+	}
+	return &App{Pool: pool, Sessions: auth.NewStore(pool), Tmpl: tmpl, DataDir: dataDir, staticETags: etags}, nil
 }
 
-// staticCacheControl wraps a handler so static assets are never served
-// from browser cache without revalidation. The files are unversioned
-// (/static/app.css, not /static/app.20261018.css), so a stale cached
-// copy outlives image upgrades; "no-cache" forces a conditional
-// revalidation request while still letting the browser reuse the copy
-// when the server confirms it is unchanged (304, no re-download).
-func staticCacheControl(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
-		next(w, r)
+// staticCacheControl wraps a handler so static assets are revalidated, never
+// served stale. Each embedded file carries a content-hash ETag; a request
+// whose If-None-Match matches gets a 304 with no body. Cache-Control stays
+// "no-cache" so a redeploy (new binary, new hash) is still picked up on the
+// next load. Before this the route set only "no-cache" and sent no validator,
+// so the browser re-downloaded the full sprite on every page load.
+func staticCacheControl(etags map[string]string) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-cache")
+			etag := etags[strings.TrimPrefix(r.URL.Path, "/")]
+			if etag != "" {
+				w.Header().Set("ETag", etag)
+				if inm := r.Header.Get("If-None-Match"); inm != "" && etagMatches(inm, etag) {
+					w.WriteHeader(http.StatusNotModified)
+					return
+				}
+			}
+			next(w, r)
+		}
 	}
+}
+
+// buildStaticETags walks the embedded static FS and returns a strong ETag (the
+// file's SHA-256, quoted) for every file, keyed by its path relative to the
+// static root. The embed files are immutable for the life of the binary, so
+// the ETags are stable across requests and a revalidation is a cheap 304.
+func buildStaticETags(fsys fs.FS) (map[string]string, error) {
+	m := make(map[string]string)
+	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || strings.HasPrefix(d.Name(), ".") {
+			return nil
+		}
+		data, rerr := fs.ReadFile(fsys, path)
+		if rerr != nil {
+			return rerr
+		}
+		sum := sha256.Sum256(data)
+		m[path] = fmt.Sprintf(`"%x"`, sum)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// etagMatches reports whether a comma-separated If-None-Match list matches
+// etag, handling the "*" any-match and the weak "W/" prefix.
+func etagMatches(inm, etag string) bool {
+	for _, part := range strings.Split(inm, ",") {
+		p := strings.TrimPrefix(strings.TrimSpace(part), "W/")
+		if p == "*" || p == etag {
+			return true
+		}
+	}
+	return false
 }
 
 // Router builds the chi mux with middleware and all routes.
@@ -78,7 +136,10 @@ func (a *App) Router() http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(a.sessionLoader)
 
-	r.Get("/static/*", staticCacheControl(http.StripPrefix("/static/", http.FileServerFS(staticSub)).ServeHTTP))
+	// StripPrefix runs before the revalidation wrapper so the wrapper sees the
+	// stripped path (the ETag map key), exactly as TestStaticETag composes it.
+	staticH := http.StripPrefix("/static/", staticCacheControl(a.staticETags)(http.FileServerFS(staticSub).ServeHTTP))
+	r.Get("/static/*", staticH.ServeHTTP)
 
 	// Phase P3: receipts are served by direct link (D14) — unauthenticated,
 	// home-LAN only, unguessable filename (timestamp-suffixed).

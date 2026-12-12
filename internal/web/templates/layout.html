@@ -989,6 +989,14 @@ document.addEventListener('alpine:init', () => {
 </script>
 </head>
 <body{{if eq .Path "/setup"}} class="setup-page"{{end}}>
+{{if .Session}}
+<!-- D77: hidden early sprite reference. A 0x0 invisible <use> triggers the
+     Lucide sprite fetch as soon as the body parses (before the visible icons),
+     so icons are ready on first paint instead of popping in. Authenticated
+     pages only (pre-auth login/join/setup render no sprite icons). This is the
+     accepted workaround for <use> sprites: <link rel=preload> double-fetches. -->
+<svg aria-hidden="true" width="0" height="0" focusable="false" style="position:absolute;opacity:0;pointer-events:none"><use href="/static/lucide/lucide.svg#bell"></use></svg>
+{{end}}
 <script>
 // D63 (2026-12-06, fb A, Chrome): expose the width the engine reserves for a
 // classic scrollbar gutter as --sbw on :root. Measured from a probe box with
