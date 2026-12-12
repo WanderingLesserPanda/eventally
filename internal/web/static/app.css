@@ -156,7 +156,7 @@ a { color: var(--accent); text-decoration: none; }
    replaces it; the D74 mobile identity override is retired). */
 .m-mascot { width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; }
 .m-mascot .m-icon { width: 1.75rem; height: 1.75rem; color: var(--accent); }
-.m-wordmark { font-weight: 700; font-size: 1.125rem; color: var(--accent); white-space: nowrap; }
+.m-wordmark { font-weight: 700; font-size: 1.5rem; color: var(--accent); white-space: nowrap; }
 .m-book {
   width: 44px; height: 44px; flex: none; display: none; /* D68: desktop hides the drawer toggle; <=760 restores */
   align-items: center; justify-content: center;
@@ -1277,6 +1277,9 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .cat-detail-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .cat-detail-title .cat-detail-name { font-weight: 700; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* D78 (2026-12-12): the detail-header parent category icon is a touch big
+   at the 24px sprite default; "ever so slightly" smaller to 22px. */
+.cat-detail-title .ic { width: 22px; height: 22px; }
 /* D76a (2026-12-11): the `.la` icon-sizing rules are removed - content icons
    render through the Lucide/SI sprite as <svg class="ic" width="24"
    height="24">, so there is no `.la` element to size. */
@@ -1435,6 +1438,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    (row 40.4px, the D57 value) - without it the inline-flex box extends
    the line box by ~2px (42.6px). Measured: text/icon centre offset 0.25px. */
 .cat-cell-name .cn { height: 1.5em; line-height: 1.5; vertical-align: middle; }
+/* D78 (2026-12-12): the subcategory row icons are a bit big at the 24px
+   sprite default; shrink "a bit" to 20px (the D77-parked 24->20 target).
+   The drag-card clone matches for parity during a drag. */
+.cat-cell-name .ic { width: 20px; height: 20px; }
+.drag-card-sub .dc-name .ic { width: 20px; height: 20px; }
 .cat-subtable .cat-op { white-space: nowrap; }
 .cat-subtable th.cat-op { text-align: right; }
 .cat-subtable td.cat-op { text-align: right; }

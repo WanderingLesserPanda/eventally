@@ -72,8 +72,8 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".m-mascot .m-icon", "color: var(--accent);") {
 		t.Errorf("D68: the placeholder icon must render in the accent colour")
 	}
-	if !hasRule(css, ".m-wordmark", "font-size: 1.125rem;") {
-		t.Errorf("D68: the bar wordmark must be desktop-sized (1.125rem)")
+	if !hasRule(css, ".m-wordmark", "font-size: 1.5rem;") {
+		t.Errorf("D68 (re-pinned D78): the bar wordmark must be desktop-sized (1.5rem - grew from 1.125rem so it reads taller next to the 24px flanking icons)")
 	}
 	if !hasRule(css, ".avatar-btn", "font: inherit;") {
 		t.Errorf("D73a: the avatar button must inherit the baseline font (the initial was rendering in the browser default button font)")
