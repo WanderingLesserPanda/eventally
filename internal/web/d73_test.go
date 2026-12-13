@@ -121,7 +121,7 @@ func TestD73SettingsCluster(t *testing.T) {
 		body := d73Get(t, a, sess, path)
 		// Back-to-Home (the settings entry), no Setup gear.
 		d73In(t, path, body, `class="back-home" href="/">`)
-		d73In(t, path, body, `>Back to Home</a>`)
+		d73In(t, path, body, `>Back to Home</span></a>`)
 		d73NotIn(t, path, body, `lucide.svg#settings`)
 		// The bell + avatar (with the initial + Sign out) are still present.
 		d73In(t, path, body, `lucide.svg#bell`)

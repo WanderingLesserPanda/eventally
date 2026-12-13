@@ -9,7 +9,9 @@
 // margin-left:auto right-anchored, so the bar height and both flanking
 // icons stay put - only the wordmark's centred line box grows and the auto
 // gap before the cluster shrinks. The <=760px override stays 1rem (mobile
-// untouched by the desktop change).
+// untouched by the desktop change). D78 follow-up (2026-12-13, fb: "the
+// height increase did not apply to the mobile version"): the override is
+// removed - the 1.5rem wordmark now reads at the same height on mobile.
 //
 // Item 2 - the category-page icons render at the 24px sprite default: the
 // top-level category's icon in the detail-pane header (.cat-detail-title)
@@ -30,8 +32,8 @@ func TestD78WordmarkTaller(t *testing.T) {
 	if !hasRule(css, ".m-wordmark", "font-size: 1.5rem;") {
 		t.Errorf("D78: the desktop bar wordmark must grow to 1.5rem (24px) so it reads taller next to the 24px flanking icons")
 	}
-	if !strings.Contains(css, ".m-wordmark { font-size: 1rem; }") {
-		t.Errorf("D78: the <=760px wordmark override must stay 1rem (mobile untouched by the desktop change)")
+	if strings.Contains(css, ".m-wordmark { font-size: 1rem; }") {
+		t.Errorf("D78: the <=760px 1rem wordmark override must be removed (D78 follow-up 2026-12-13: the 1.5rem wordmark now applies on mobile too)")
 	}
 }
 

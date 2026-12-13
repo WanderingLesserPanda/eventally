@@ -27,7 +27,7 @@ func TestD68DesktopBar(t *testing.T) {
 		`lucide.svg#settings`,
 		`>Settings</a>`,
 		`class="m-nav-btn" href="/"`,
-		`>Back to Home</a>`,
+		`>Back to Home</span></a>`,
 	} {
 		if !strings.Contains(layout, want) {
 			t.Errorf("D68: layout missing %q", want)
@@ -104,8 +104,18 @@ func TestD68DesktopBar(t *testing.T) {
 	if !hasRule(css, ".m-book", "display: flex;") {
 		t.Errorf("D68: the mobile media block must restore the book toggle")
 	}
-	if !hasRule(css, ".m-cluster .m-nav-btn", "display: none;") {
-		t.Errorf("D73: the mobile media block must hide the Back-to-Home pill (the book is the mobile nav; the pill renders in the pane-tools)")
+	// D37 follow-up (2026-12-13, supersedes the D73 mobile hide): on mobile the
+	// Back-to-Home sits in the bar as an icon-only 2.1rem button (same
+	// footprint as the bell/Setup .cbtn) with the label hidden, and the
+	// pane-tools copy is dropped.
+	if !hasRule(css, ".m-cluster .m-nav-btn", "width: 2.1rem;") {
+		t.Errorf("D37: the mobile Back-to-Home must be a 2.1rem icon-only button in the bar (same footprint as the .cbtn controls)")
+	}
+	if !hasRule(css, ".m-cluster .m-nav-btn > span", "display: none;") {
+		t.Errorf("D37: the mobile Back-to-Home label must be hidden (icon-only)")
+	}
+	if !hasRule(css, ".shell .pane-tools .back-home", "display: none;") {
+		t.Errorf("D37: the pane-tools Back-to-Home copy must be hidden on mobile (the bar carries it)")
 	}
 	if !hasRule(css, ".m-cluster .cluster-item.bell", "order: 3;") {
 		t.Errorf("D73: the mobile media block must move the bell right of the switcher (order 3)")

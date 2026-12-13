@@ -278,13 +278,23 @@ a { color: var(--accent); text-decoration: none; }
   .m-bar { display: flex; height: 50px; padding: 0 0.55rem; gap: 0.5rem; }
   .shell { display: flex; flex-direction: column; }
   .m-mascot { width: 44px; height: 44px; }
-  .m-wordmark { font-size: 1rem; }
+  /* D78 follow-up (2026-12-13, fb: "the wordmark height increase did not
+     apply to mobile"): the <=760px 1rem override is removed - the 1.5rem
+     wordmark (D78 desktop change) now reads at the same height on mobile,
+     matching the desktop bar. */
   .m-book { display: flex; }
-  /* D73: the cluster stays on the mobile bar. The Back-to-Home pill inside it
-     is hidden (it renders in the pane-tools on mobile instead), and the bell
-     flips to the right of the switcher (mobile order [setup][switcher][bell]
-     [avatar], vs desktop [setup][bell][switcher][avatar]). */
-  .m-cluster .m-nav-btn { display: none; }
+  /* D73: the cluster stays on the mobile bar. D37 follow-up (2026-12-13,
+     fb: "on mobile Back to Home is not in the top-right nav"): on settings
+     the Back-to-Home control sits in the bar at every width - on mobile it
+     becomes an icon-only 2.1rem button, the same footprint as the bell and
+     Setup gear (.cbtn), with the label hidden. The pane-tools copy is
+     dropped on mobile (the bar carries it, as on desktop). Supersedes the
+     D73 "hide the pill, render it in the pane-tools" mobile rule. The bell
+     flips to the right of the switcher (mobile order [back][switcher][bell]
+     [avatar], vs desktop [back][bell][switcher][avatar]). */
+  .m-cluster .m-nav-btn { width: 2.1rem; height: 2.1rem; padding: 0; gap: 0; justify-content: center; }
+  .m-cluster .m-nav-btn > span { display: none; }
+  .shell .pane-tools .back-home { display: none; }
   .m-cluster .hh-switcher-m { order: 2; }
   .m-cluster .cluster-item.bell { order: 3; }
   /* D73a (2026-12-11): the household switcher is icon-only on mobile - the
