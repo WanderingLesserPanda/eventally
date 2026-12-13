@@ -70,13 +70,16 @@ func TestD60aGuttersAndGrips(t *testing.T) {
 		t.Errorf("D60a: .cat-row .cat-grip missing the 1px down nudge")
 	}
 
-	// (4) The op-cell grip is nudged up 2px (it stays vertical-align: middle)
+	// (4) The op-cell grip is nudged up 1px (it stays vertical-align: middle)
 	// so the dot-grid's mid-row lands on the Edit/Archive text's centre.
+	// (The nudge was calibrated at 2px for the old Line Awesome braille glyph;
+	// the geometrically-centred Lucide grip-vertical sprite needs only 1px -
+	// pixel A/B 2026-12-13: -2px reads 1.4px high, -1px 0.4px, 0px 0.6px low.)
 	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "vertical-align: middle") {
 		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing vertical-align: middle")
 	}
-	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "top: -2px") {
-		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing the 2px up nudge")
+	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "top: -1px") {
+		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing the 1px up nudge")
 	}
 }
 

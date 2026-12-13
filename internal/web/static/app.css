@@ -1468,8 +1468,14 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    braille dot-grid's mid-row a hair BELOW the text's visual centre - it read
    "low" next to the Edit/Archive words. A small relative lift (2px) brings the
    dot-grid's mid-row onto that centre. (The glyph stays weight 900 / unbolded;
-   this is a position nudge only.) */
-.cat-subtable td.cat-op .cat-grip { vertical-align: middle; position: relative; top: -2px; }
+   this is a position nudge only.)
+   D60a-recal (2026-12-13, fb: "grip looks slightly higher"): the grip is now
+   the Lucide grip-vertical sprite (D75/D78), whose dot grid is geometrically
+   centred in its box, so the 2px lift (calibrated for the old Line Awesome
+   braille glyph) over-lifted it. Pixel A/B against the Edit/Archive ink
+   centre (DPR2, dot-row scan): top:-2 = 1.4px high, top:-1 = 0.4px high,
+   top:0 = 0.6px low - re-pinned to -1px (the smallest residual). */
+.cat-subtable td.cat-op .cat-grip { vertical-align: middle; position: relative; top: -1px; }
 .cat-subtable tr.archived td { opacity: 0.55; }
 /* D35 drag reorder (custom pointer events): the grip is the handle, the
    dragged row becomes a hollow slot, and a floating card follows the cursor.
