@@ -54,3 +54,21 @@ func TestD57Shape(t *testing.T) {
 	}
 
 }
+
+// D57b (2026-12-14, user: "the Subcategory Name column values and the
+// Operation Columns for Edit and Archive do not vertically align - the Edit
+// and Archive look slightly higher"): the sub-row cells each middle-align
+// their own line box, but the line boxes differ (name 15px/22.5px vs op text
+// 13.6px/20.4px, the op line box grip-driven to 22.5px), so the baselines
+// only coincidentally agree (~0-0.4px, font-ascent dependent). The content
+// cells baseline-align instead: name / budget / count / Edit / Archive share
+// one baseline by construction on every font. The cells still span the row
+// (row borders unchanged), the row height stays the D57a value (the name line
+// box still drives it), and the grip moves with the op line box, keeping the
+// D60a grip-to-Edit/Archive calibration.
+func TestD57bShape(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+	if !blockIn(css, ".cat-subtable tr[data-child] td {", "vertical-align: baseline;") {
+		t.Error("D57b: the sub-row content cells must baseline-align so name / budget / count / Edit / Archive share one baseline by construction")
+	}
+}

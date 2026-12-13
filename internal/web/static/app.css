@@ -1486,6 +1486,18 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    centre (DPR2, dot-row scan): top:-2 = 1.4px high, top:-1 = 0.4px high,
    top:0 = 0.6px low - re-pinned to -1px (the smallest residual). */
 .cat-subtable td.cat-op .cat-grip { vertical-align: middle; position: relative; top: -1px; }
+/* D57b (2026-12-14, fb: "the Subcategory Name column values and the Edit /
+   Archive of the Operation Columns do not vertically align - the Edit and
+   Archive look slightly higher"): every cell middle-aligned its own line box,
+   but the line boxes differ (name 15px/22.5px vs op text 13.6px/20.4px, the
+   op line box grip-driven to 22.5px), so the baselines only coincidentally
+   agreed (~0-0.4px, font-ascent dependent). The content cells baseline-align
+   instead: name / budget / count / Edit / Archive share one baseline by
+   construction on every font. The cells still span the row (row borders
+   unchanged) and the row height is unchanged (the 22.5px line box still
+   drives it); the grip moves with the op line box, keeping the D60a
+   grip-to-Edit/Archive calibration. */
+.cat-subtable tr[data-child] td { vertical-align: baseline; }
 .cat-subtable tr.archived td { opacity: 0.55; }
 /* D35 drag reorder (custom pointer events): the grip is the handle, the
    dragged row becomes a hollow slot, and a floating card follows the cursor.
