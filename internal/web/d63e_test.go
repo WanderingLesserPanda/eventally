@@ -53,8 +53,17 @@ func TestD63eSlotBorderMatchesRows(t *testing.T) {
 	if !hasRule(css, ".cat-subtable tr.drag-slot td", "background: transparent") {
 		t.Errorf("D63e: the slot td lost its transparent background")
 	}
-	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "opacity: 0.5") {
+	// 2026-12-13 (user fb: the slot's bottom border read thicker under
+	// budget/op than under the name): the dimming moved off the <td> - a
+	// td-level opacity faded the cell's own 1px border-bottom, leaving the
+	// slot's bottom line faint under the name column but full-strength under
+	// budget/operation - to the .cn content wrapper, so the row border stays
+	// a uniform 1px.
+	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child .cn", "opacity: 0.5") {
 		t.Errorf("D63e: the slot lost the name-cell dimming")
+	}
+	if hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "opacity:") {
+		t.Errorf("D63e: the slot first td must not carry its own opacity - it fades the cell's 1px border-bottom and the slot's bottom line reads uneven (faint under name, full under budget/op)")
 	}
 	// No 1.5px inset token left anywhere (the top-list slot's spread outline
 	// uses a different shape: inset 0 0 0 1.5px).

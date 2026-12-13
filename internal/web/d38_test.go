@@ -126,8 +126,15 @@ func TestD38Shape(t *testing.T) {
 	if !hasRule(css, ".cat-subtable tr.drag-slot td", "background: transparent") {
 		t.Errorf("D35a: the slot td lost its transparent background")
 	}
-	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "opacity: 0.5") {
+	// 2026-12-13 (user fb): the name dimming moved off the <td> to the .cn
+	// content wrapper - a td-level opacity faded the cell's own 1px
+	// border-bottom, leaving the slot's bottom line faint under the name
+	// column but full-strength under budget/operation.
+	if !hasRule(css, ".cat-subtable tr.drag-slot td:first-child .cn", "opacity: 0.5") {
 		t.Errorf("D35a: the slot first td lost the name dimming")
+	}
+	if hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "opacity:") {
+		t.Errorf("D35a: the slot first td must not carry its own opacity - it fades the cell's 1px border-bottom and the slot's bottom line reads uneven")
 	}
 	if hasRule(css, ".cat-subtable tr.drag-slot td:first-child", "inset 0 0 0 1.5px var(--line)") {
 		t.Errorf("D35a: the first-cell-only outline must stay removed")

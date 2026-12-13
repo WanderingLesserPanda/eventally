@@ -1494,7 +1494,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    table frame), so the slot keeps only its identification - transparent
    background + dimmed name cell. */
 .cat-subtable tr.drag-slot td { background: transparent; }
-.cat-subtable tr.drag-slot td:first-child { opacity: 0.5; }
+/* Bug-7 re-fix (2026-12-13, supersedes the f9f75dc card-accent attempt and
+   completes D63e): dim the cell's CONTENT (.cn = icon + name), not the
+   <td> itself. Opacity on the <td> faded the cell's own 1px border-bottom too,
+   so the slot's bottom line read faint under the name column (measured at
+   exactly half intensity) but full-strength under budget/operation - the
+   "different border thickness" on the row beneath the lifted card. Content
+   dimming keeps the hollow-slot look while the row border stays a uniform
+   1px across all three columns. */
+.cat-subtable tr.drag-slot td:first-child .cn { opacity: 0.5; }
 /* The floating card (Option B): white, shadowed, accent left bar, icon + name.
    JS positions it via transform; pointer-events off so it never blocks a drop. */
 .drag-card {
