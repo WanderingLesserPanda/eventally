@@ -1486,6 +1486,22 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    centre (DPR2, dot-row scan): top:-2 = 1.4px high, top:-1 = 0.4px high,
    top:0 = 0.6px low - re-pinned to -1px (the smallest residual). */
 .cat-subtable td.cat-op .cat-grip { vertical-align: middle; position: relative; top: -1px; }
+/* D60d (2026-12-14, fb: "the Edit/Archive look misaligned from the reorder
+   grip after D57b"): the floating sub-card's op cluster is a plain inline
+   line at wide viewports (the D51b media queries flex-centre it only at
+   <=1024px), and the D60a centre rule above is scoped to the table cell -
+   so the card's grip fell back to the base .ic vertical-align (-0.125em,
+   line 174) and floated ~2px above the card's Edit/Archive (measured 2.1
+   css px at DPR2, 1440px viewport). The card gets its own rule: plain
+   vertical-align: middle, NO nudge - the card's op line box is taller than
+   the table cell's (the 20px grip margin box extends it, 38.5 vs ~22.5),
+   which shifts the baseline's position in the line box, so the table's
+   -1px nudge lands 1px too high here. Pixel A/B on the card (DPR2):
+   middle+nudge = -1.0 css (grip above text), middle alone = 0.0 css.
+   Note: D57b (baseline-aligning the table cells) does not move the grip
+   relative to the text - both live in the same line box and shift
+   together; the card was the un-centred surface. */
+.drag-card-sub .dc-op .cat-grip { vertical-align: middle; }
 /* D57b (2026-12-14, fb: "the Subcategory Name column values and the Edit /
    Archive of the Operation Columns do not vertically align - the Edit and
    Archive look slightly higher"): every cell middle-aligned its own line box,

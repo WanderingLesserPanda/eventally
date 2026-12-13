@@ -81,6 +81,19 @@ func TestD60aGuttersAndGrips(t *testing.T) {
 	if !hasRule(css, ".cat-subtable td.cat-op .cat-grip", "top: -1px") {
 		t.Errorf("D60a: .cat-subtable td.cat-op .cat-grip missing the 1px up nudge")
 	}
+
+	// D60d (2026-12-14, fb: "the Edit/Archive look misaligned from the grip
+	// after D57b"): the floating sub-card's op cluster is a plain inline line
+	// at wide viewports (only flex-centred in the D51b media-query modes), so
+	// the card's grip must be centred in its own line - the base .ic
+	// vertical-align (-0.125em) left it floating ~2px above the card's text.
+	// The card gets vertical-align: middle with NO nudge: its op line box is
+	// taller than the table cell's (the grip's 20px margin box extends it),
+	// so the table's -1px nudge lands 1px too high (pixel A/B: middle+nudge
+	// = -1.0 css, middle alone = 0.0 css, DPR2).
+	if !hasRule(css, ".drag-card-sub .dc-op .cat-grip", "vertical-align: middle") {
+		t.Errorf("D60d: .drag-card-sub .dc-op .cat-grip missing vertical-align: middle (card grip floats high)")
+	}
 }
 
 // D62 shape pins (2026-12-06, 7-bug feedback round): the D60b physical inner
