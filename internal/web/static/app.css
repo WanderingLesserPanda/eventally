@@ -347,6 +347,14 @@ a { color: var(--accent); text-decoration: none; }
      and 360px (351.2), no overflow at either width. */
   .m-cluster .m-nav-btn, .m-cluster .cbtn, .m-cluster .hh-switcher-m .hh-current, .m-cluster .avatar-btn { width: 2.375rem; height: 2.375rem; max-width: 2.375rem; }
   .m-cluster .m-nav-btn .ic, .m-cluster .cbtn .ic { width: 24px; height: 24px; }
+  /* D74b (2026-12-14, user-approved fix): the switcher's identity read as
+     the smallest icon in the unified bar - the 22px tinted disc wraps an
+     11px glyph (householdIdentityCircle renders the svg at size/2) next to
+     24px line icons. On mobile the dot becomes a flat 24px coloured
+     glyph: same size, weight and language as its neighbours. The D74
+     disc treatment stays on the desktop pill and the dropdown rows. */
+  .m-cluster .hh-switcher-m .hh-id { width: 24px; height: 24px; background: none; border-radius: 0; }
+  .m-cluster .hh-switcher-m .hh-id svg { width: 24px; height: 24px; }
   .pane-tools { display: flex; }
   /* D80 (mockup A1b): the header action keeps the compact D63b metrics on
      mobile - one line at 390px while the subtitle wraps under the title
