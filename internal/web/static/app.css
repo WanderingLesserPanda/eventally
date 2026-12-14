@@ -207,8 +207,18 @@ a { color: var(--accent); text-decoration: none; }
    (vertical-align: -0.125em), so the 2px box shrink lowers the glyph
    centre by 1px - landing each surface midway between the "floating
    slightly higher" (16px) and "sinking below" (14px + 1px mockup) states
-   the user bracketed. */
-.pane-head-action .btn-primary .ic, .cat-add-sub .ic { width: 14px; height: 14px; }
+   the user bracketed. D81a (2026-12-14, user-approved fix): the 14px
+   plus rendered with a 1.167px stroke (Lucide's 2 units at 14/24
+   scale) that anti-aliases into a soft 4-level gradient (measured:
+   58 AA edge pixels) - the "blurry" report. The plus is pure
+   axis-aligned geometry, so pixel snapping is safe; crispEdges drops
+   the AA entirely (measured: 0 edge pixels, ink count unchanged, so
+   D81's size/alignment stand). Scoped to the plus surfaces only:
+   24px icons are already integer-stroked (2.0px) and other glyphs
+   carry diagonals that crispEdges would jag. shape-rendering
+   inherits into the <use> shadow tree (the sprite sets no such
+   attribute). */
+.pane-head-action .btn-primary .ic, .cat-add-sub .ic { width: 14px; height: 14px; shape-rendering: crispEdges; }
 /* D74 (2026-12-11): the household identity circle - a small tinted disc with
    the glyph in full colour (treatment A). The tint rides --hh-idc and the
    diameter --hh-sz; the CSS derives both the light wash (background) and the
