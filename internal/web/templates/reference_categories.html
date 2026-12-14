@@ -3,7 +3,7 @@
      once, server-rendered; class-tab / row / archive / unarchive are in-page
      fetch swaps (the catsPage Alpine component in layout.html). Create / edit
      are full-page links in this batch - the modal form lands in Batch 3. -->
-<div class="cats" x-data="catsPage()" data-class="{{.Class}}" data-csrf="{{if .Session}}{{.Session.CSRFToken}}{{end}}">
+<div class="cats" data-class="{{.Class}}" data-csrf="{{if .Session}}{{.Session.CSRFToken}}{{end}}">
   <div id="cat-sort-live" class="sr-only" aria-live="polite"></div>
 
   <div class="cat-toolbar">
@@ -14,7 +14,6 @@
     </div>
     <div class="cat-toolbar-actions">
       <button type="button" class="btn" x-show="sortDirty()" x-cloak @click="saveSort()">Save Sort</button>
-      <a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)"><span>＋ Add Category</span></a>
     </div>
   </div>
 
@@ -131,8 +130,20 @@
 </table>
 </div>
 </div>
-<a class="cat-add-sub btn-link" href="/settings/categories/new?parent={{$d.Cat.ID}}" @click.prevent="openForm('new', 0, {{$d.Cat.ID}})">＋ Add Subcategory</a>
+<a class="cat-add-sub btn-link" href="/settings/categories/new?parent={{$d.Cat.ID}}" @click.prevent="openForm('new', 0, {{$d.Cat.ID}})"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Subcategory</span></a>
 {{else}}
 <p class="cat-empty">Please add a category first.</p>
 {{end}}
+{{end}}
+
+<!-- D80 (2026-12-14, mockup A, user-approved): the "+ Add Category" button
+     moves from the card toolbar to the page header row (the .pane-head-action
+     slot in layout.html); the card toolbar becomes a pure filter row (class
+     tabs + contextual Save Sort). The fullwidth plus (U+FF0B) becomes the
+     pinned lucide:plus sprite glyph (font-independent; currentColor inherits
+     the button colour). The outer span is the D63c ink-nudge target (icon + text
+     move together). The catsPage scope root moved to .mainpane (the layout's
+     MainPaneXData field), so this header button shares openForm(). -->
+{{define "headAction"}}
+<a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Category</span></span></a>
 {{end}}

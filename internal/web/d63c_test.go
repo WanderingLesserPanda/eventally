@@ -73,22 +73,25 @@ func TestD63cLabelInkCentred(t *testing.T) {
 	tpl := shapeRead(t, "templates/reference_categories.html")
 
 	// The nudge: label span lifted 1px (position-only; box sizes untouched).
-	if !hasRule(css, ".cat-tab > span, .cat-toolbar-actions .btn-primary > span", "position: relative; top: -1px") {
-		t.Errorf("D63c: missing the toolbar label ink nudge rule")
+	// D80 (2026-12-14): the button moved to the header row, so the nudge
+	// re-pins to the header slot's label span (same shape: the span only).
+	if !hasRule(css, ".cat-tab > span, .pane-head-action .btn-primary > span", "position: relative; top: -1px") {
+		t.Errorf("D63c (D80 re-pin): missing the header label ink nudge rule")
 	}
-	// The D63b box sizes survive.
+	// The D63b box sizes survive (the button's compact metrics re-pinned to
+	// the header slot by D80).
 	if !hasRule(css, ".cat-tab", "padding: 0.45rem 0.9rem") {
 		t.Errorf("D63c: .cat-tab lost the D63b sizing")
 	}
-	if !hasRule(css, ".cat-toolbar-actions .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
-		t.Errorf("D63c: the toolbar .btn-primary lost the D63b sizing")
+	if !hasRule(css, ".pane-head-action .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
+		t.Errorf("D63c (D80 re-pin): the header .btn-primary lost the D63b sizing")
 	}
 	// The template wraps both labels in a span so the nudge has a target.
 	if !strings.Contains(tpl, "<span>{{classLabel .}}</span>") {
 		t.Errorf("D63c: the class-tab label must be wrapped in a span (ink nudge target)")
 	}
-	if !strings.Contains(tpl, "<span>＋ Add Category</span>") {
-		t.Errorf("D63c: the Add Category label must be wrapped in a span (ink nudge target)")
+	if !strings.Contains(tpl, "<span>Add Category</span>") {
+		t.Errorf("D63c (D80 re-pin): the Add Category label must be wrapped in a span (ink nudge target)")
 	}
 }
 

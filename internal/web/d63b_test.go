@@ -61,13 +61,15 @@ func TestD63bRowRightEdge(t *testing.T) {
 func TestD63bTabButtonHeight(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// Button AND tabs share the same vertical padding -> equal box height
-	// (36.0px). Toolbar-scoped: the global .btn-primary keeps its size.
+	// Button AND tabs shared the same vertical padding -> equal box height
+	// (36.0px) in the toolbar. D80 (2026-12-14) moved the button to the page
+	// header row (no longer next to the tabs), so the button sizing re-pins
+	// to the header slot (mobile compact metrics, same 0.45rem values).
 	if !hasRule(css, ".cat-tab", "padding: 0.45rem 0.9rem") {
-		t.Errorf("D63b: .cat-tab must grow to 0.45rem vertical padding")
+		t.Errorf("D63b: .cat-tab must keep the 0.45rem vertical padding")
 	}
-	if !hasRule(css, ".cat-toolbar-actions .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
-		t.Errorf("D63b: .cat-toolbar-actions .btn-primary must match the tabs (0.45rem)")
+	if !hasRule(css, ".pane-head-action .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
+		t.Errorf("D63b (D80 re-pin): .pane-head-action .btn-primary must keep the 0.45rem compact metrics")
 	}
 	if !strings.Contains(css, "padding: 0.55rem 1.1rem; font: inherit; font-weight: 600;") {
 		t.Errorf("D63b: the global .btn-primary must keep its original size")

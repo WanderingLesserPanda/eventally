@@ -8,10 +8,13 @@
 // a fixed 50px strip with centred content and the .m-cluster is
 // margin-left:auto right-anchored, so the bar height and both flanking
 // icons stay put - only the wordmark's centred line box grows and the auto
-// gap before the cluster shrinks. The <=760px override stays 1rem (mobile
-// untouched by the desktop change). D78 follow-up (2026-12-13, fb: "the
-// height increase did not apply to the mobile version"): the override is
-// removed - the 1.5rem wordmark now reads at the same height on mobile.
+// gap before the cluster shrinks. D78 follow-up (2026-12-13, fb: "the
+// height increase did not apply to the mobile version"): the <=760px 1rem
+// override is removed - the 1.5rem wordmark now reads at the same height
+// on mobile too. D80 (2026-12-14) supersedes the mobile part: the wordmark
+// is HIDDEN at <=760px (it caused the bar overflow that clipped the
+// avatar's right padding); desktop keeps 1.5rem. The pins below stay true:
+// no 1rem override exists at any width.
 //
 // Item 2 - the category-page icons render at the 24px sprite default: the
 // top-level category's icon in the detail-pane header (.cat-detail-title)

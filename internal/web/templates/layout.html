@@ -1232,7 +1232,7 @@ document.addEventListener('alpine:init', () => {
     <!-- D73 (2026-12-11): Sign out moved from the pane footer to the top-right
          avatar dropdown (moved, not duplicated), so the footer is gone. -->
   </aside>
-  <div class="mainpane">
+  <div class="mainpane" {{if .MainPaneXData}}x-data="{{.MainPaneXData}}"{{end}}>
     <div class="pane-head">
       <!-- D38: title block (title + optional subtitle, e.g. the Categories
            page) on the left; the controls on the right. -->
@@ -1289,6 +1289,7 @@ document.addEventListener('alpine:init', () => {
           </div>
         </div>
       </div>
+      {{if .HeadActionHTML}}<div class="pane-head-action">{{.HeadActionHTML}}</div>{{end}}
     </div>
     <main class="container{{if .Bleed}} container-bleed{{end}}{{if eq .Path "/setup"}} container-full{{end}}">
       {{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}

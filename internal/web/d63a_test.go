@@ -51,12 +51,12 @@ func TestD63aSubtableRightEdge(t *testing.T) {
 func TestD63aToolbarButton(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// Item 4: the Add Category button matches the class-tab height. Scoped to
-	// the Categories toolbar only - the global .btn-primary keeps its size.
-	// D63b: 0.35rem read short next to the tabs; button AND tabs grew together
-	// to 0.45rem (36.0px, both equal).
-	if !hasRule(css, ".cat-toolbar-actions .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
-		t.Errorf("D63a/D63b: .cat-toolbar-actions .btn-primary missing the tab-height sizing")
+	// Item 4: the Add Category button matched the class-tab height, scoped
+	// to the Categories toolbar only (D63a/D63b). D80 (2026-12-14) moved the
+	// button to the page header row, so the sizing re-pins to the header
+	// slot at the mobile width; desktop uses the standard .btn-primary.
+	if !hasRule(css, ".pane-head-action .btn-primary", "padding: 0.45rem 0.85rem; font-size: 0.9rem") {
+		t.Errorf("D63a/D63b (D80 re-pin): .pane-head-action .btn-primary missing the compact sizing")
 	}
 	// The global .btn-primary keeps its original size (the rule body is the
 	// 0.55rem/1.1rem line - hasRule is single-line, so pin the body directly).
