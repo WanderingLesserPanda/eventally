@@ -10,26 +10,20 @@ import (
 // Pre-fix the mobile switcher rendered the D74 "chip dot" - a 22px tinted
 // disc wrapping an 11px glyph (householdIdentityCircle renders the svg at
 // size/2) - sitting next to 24px line icons in the D81 unified bar, where
-// it read as the smallest icon in the bar (screenshot A). Fix: on mobile
-// (<=760px) only, the switcher renders the identity as a flat 24px
-// coloured glyph - same size, weight and language as the house/bell/book
-// icons. The D74 tinted-disc treatment (treatment A) stays on the desktop
-// switcher pill and the dropdown menu rows (both keep the name beside the
-// dot, where the chip reading is correct).
+// it read as the smallest icon in the bar (screenshot A). D74b grew the
+// mobile switcher identity to the 24px nav-icon size; D74c (same day, user
+// correction) supersedes D74b's flat-glyph half - the tinted disc comes
+// back, grown to 24px with a 12px glyph. The pins here cover what stands:
+// the 24px box and the disc treatment on the base rule (desktop pill +
+// dropdown rows). The disc-retention pins live in d74c_test.go.
 
 func TestD74bMobileIdentitySize(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// The mobile switcher's identity drops the disc...
-	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id", "background: none") {
-		t.Errorf("D74b: the mobile switcher identity must drop the tinted disc (background: none)")
-	}
-	// ...and the dot box + the glyph both grow to the 24px nav-icon size.
+	// The mobile switcher identity grows to the 24px nav-icon size (the D74b
+	// goal; the disc keeps it - see D74c).
 	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id", "width: 24px; height: 24px") {
 		t.Errorf("D74b: the mobile switcher identity must grow to the 24px nav-icon size")
-	}
-	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id svg", "width: 24px; height: 24px") {
-		t.Errorf("D74b: the mobile identity glyph must render at 24px (the svg width/height attributes are size/2 = 11px; CSS overrides them)")
 	}
 	// The rules live inside the <=760px block (two-space indent) - the
 	// desktop pill and the menu rows keep the disc.
