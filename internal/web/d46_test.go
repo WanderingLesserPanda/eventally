@@ -39,8 +39,8 @@ func TestD46CategoryFormShape(t *testing.T) {
 		t.Error("A3: missing the red .req rule (var(--danger), the system red)")
 	}
 
-	// F2: the pick-chip icon always renders - the la-tag glyph when the icon
-	// is Default, so the chip never shows an empty box.
+	// F2: the pick-chip icon always renders - the lucide:tag glyph when the
+	// icon is Default, so the chip never shows an empty box.
 	if strings.Contains(form, `x-show="pKey"`) {
 		t.Error("F2: the pick-chip icon must not hide itself in the Default state")
 	}
@@ -90,8 +90,8 @@ func TestD46CategoryFormShape(t *testing.T) {
 		t.Error("R2: the account icon word must read Default for type")
 	}
 
-	// F2 extension: the account icon-picker's Default cell carries the la-tag
-	// glyph (the category cell already had it).
+	// F2 extension: the account icon-picker's Default cell carries the
+	// lucide:tag glyph (the category cell already had it).
 	if !strings.Contains(account, `{{icon "lucide:tag"}}No icon (use default)`) {
 		t.Error("F2: the account icon-picker Default cell must show the default tag glyph")
 	}

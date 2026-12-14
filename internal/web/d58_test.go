@@ -630,7 +630,8 @@ func TestD58aStatusRowAndBands(t *testing.T) {
 // --- Stage 3: in-page detail drawer ------------------------------------------
 
 // TestD58cMobileBar pins the D58c mobile app bar markup: the bar (mascot
-// slot, wordmark, la-book / la-book-open toggle), the scrim, and the pane's
+// slot, wordmark, the Lucide book-bookmark/book-open-text toggle since
+// D73a), the scrim, and the pane's
 // close-x are present in the daily layout. D58a: the bar is app-wide, so a
 // settings layout page carries the same bar + scrim (the hamburger drawer
 // works on settings pages too). D68 (2026-12-09): the bar is now the

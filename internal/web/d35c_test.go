@@ -1,10 +1,10 @@
-// D35c shape pins: the sub-table reorder grip (la-braille) is enlarged to
-// 20px and centred vertically against the Edit/Archive text (it used to sit
-// on the text baseline and float ~3px high). Regular line-awesome weight is
-// kept - the solid 900 (las) was offered in the mockup and declined by the
-// user. The left-pane grip shares the .cat-grip size bump but is already
-// centred by the flex .cat-row, so only the sub-table op cell needs the
-// vertical-align rule.
+// D35c shape pins: the sub-table reorder grip is enlarged to 20px and
+// centred vertically against the Edit/Archive text (it used to sit on the
+// text baseline and float ~3px high). The grip glyph is lucide:grip-vertical
+// since D75 (the la-braille font glyph was removed in D76); the original
+// "kept unbolded" user decision stands for the Lucide grip too. The left-pane
+// grip shares the .cat-grip size bump but is already centred by the flex
+// .cat-row, so only the sub-table op cell needs the vertical-align rule.
 package web
 
 import (
