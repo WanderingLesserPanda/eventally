@@ -11,20 +11,14 @@ import (
 // disc wrapping an 11px glyph (householdIdentityCircle renders the svg at
 // size/2) - sitting next to 24px line icons in the D81 unified bar, where
 // it read as the smallest icon in the bar (screenshot A). D74b grew the
-// mobile switcher identity to the 24px nav-icon size; D74c (same day, user
-// correction) supersedes D74b's flat-glyph half - the tinted disc comes
-// back, grown to 24px with a 12px glyph. The pins here cover what stands:
-// the 24px box and the disc treatment on the base rule (desktop pill +
-// dropdown rows). The disc-retention pins live in d74c_test.go.
+// mobile switcher identity; D74c (same day) kept the tinted disc; D74d
+// (same day) grew the disc to 34px (hugging the 38px wrapper). The size
+// pins follow D74d (d74d_test.go); what stands here is the mobile-block
+// placement and the base disc treatment.
 
 func TestD74bMobileIdentitySize(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// The mobile switcher identity grows to the 24px nav-icon size (the D74b
-	// goal; the disc keeps it - see D74c).
-	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id", "width: 24px; height: 24px") {
-		t.Errorf("D74b: the mobile switcher identity must grow to the 24px nav-icon size")
-	}
 	// The rules live inside the <=760px block (two-space indent) - the
 	// desktop pill and the menu rows keep the disc.
 	if !strings.Contains(css, "\n  .m-cluster .hh-switcher-m .hh-id {") {
