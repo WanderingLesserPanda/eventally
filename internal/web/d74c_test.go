@@ -31,12 +31,12 @@ func TestD74cMobileIdentityDisc(t *testing.T) {
 	}
 
 	// The disc grows to the nav-icon size (the D74b goal stands)...
-	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id", "width: 34px; height: 34px") {
-		t.Errorf("D74c: the mobile switcher identity disc must grow (D74d: 34px, hugging the 38px wrapper)")
+	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id", "width: 32px; height: 32px") {
+		t.Errorf("D74c: the mobile switcher identity disc must grow (D74e: 32px, inside the 38px wrapper)")
 	}
-	// ...and the glyph scales with the disc (size/2: 17px at 34px per D74d).
-	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id svg", "width: 17px; height: 17px") {
-		t.Errorf("D74c: the mobile identity glyph must scale with the disc (D74d: 17px)")
+	// ...and the glyph is enlarged (D74e: 20px, prominent over the backdrop).
+	if !hasRule(css, ".m-cluster .hh-switcher-m .hh-id svg", "width: 20px; height: 20px") {
+		t.Errorf("D74c: the mobile identity glyph must be enlarged (D74e: 20px)")
 	}
 
 	// The rules live inside the <=760px block (two-space indent) - the

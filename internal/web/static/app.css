@@ -361,13 +361,15 @@ a { color: var(--accent); text-decoration: none; }
      the smallest icon in the unified bar - the 22px tinted disc wraps an
      11px glyph (householdIdentityCircle renders the svg at size/2) next to
      24px line icons. D74c (same day, user correction): the backdrop is
-     kept - the disc grows to match its neighbours and the glyph scales
-     with it (the size/2 ratio). D74d (same day): the 24px disc still read
-     as "rather small" - it grows to 34px, hugging the 38px wrapper
-     (1px inside the border line), glyph 17px. The D74 disc treatment
-     stays on the desktop pill and the dropdown rows. */
-  .m-cluster .hh-switcher-m .hh-id { width: 34px; height: 34px; }
-  .m-cluster .hh-switcher-m .hh-id svg { width: 17px; height: 17px; }
+     kept - the disc grows and the glyph scales with it. D74d (same day):
+     the disc grows to 34px, hugging the 38px wrapper (1px inside the
+     border line), glyph 17px. D74e (same day): the disc drops slightly
+     to 32px and the glyph enlarges to 20px - past the size/2 ratio, so
+     the glyph is the prominent element and the tinted disc reads as its
+     backdrop. The D74 disc treatment stays on the desktop pill and the
+     dropdown rows. */
+  .m-cluster .hh-switcher-m .hh-id { width: 32px; height: 32px; }
+  .m-cluster .hh-switcher-m .hh-id svg { width: 20px; height: 20px; }
   .pane-tools { display: flex; }
   /* D80 (mockup A1b): the header action keeps the compact D63b metrics on
      mobile - one line at 390px while the subtitle wraps under the title
