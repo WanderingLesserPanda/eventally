@@ -8,13 +8,18 @@
 //     scrollbar guard, adapted: here the WINDOW scrolls, so no 100vh cap).
 //   - Option B: the dark Net worth hero is replaced by THREE separate
 //     bordered stat cards, equal width, 14px gaps, no shared dividing line;
-//     the + New account button sits at the row's right edge.
+//     the + New account button sits at the row's right edge. D80a
+//     (2026-12-14) supersedes the button placement: it moves to the page
+//     header row (the D80 .pane-head-action slot), leaving a three-card
+//     hero.
 //   - User pick 2026-12-08: ALL THREE stat cards light (no dark treatment;
 //     the dark net-worth row drawn on the mobile board is withdrawn - a
 //     negative net worth still reads in the danger colour via .stat-value.neg).
 //   - Mobile (<=760px, fb mobile board): the three cards merge into one
 //     bordered container of three stacked rows (1px horizontal dividers,
-//     label+subline left / value right); + New account full width below.
+//     label+subline left / value right); + New account full width below
+//     (D80a: the button no longer sits in the hero - see the D80a re-pin
+//     in d80a_test.go).
 //
 // Pins: the window height chain (min-height:0 on the flex ancestors so the
 // document never grows a scrollbar), the window box, option B's card row,
@@ -71,9 +76,10 @@ func TestD64OptionBStatCards(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
 	// Option B: three EQUAL separate cards (the dark hero's 1.4fr is gone)
-	// with the 14px gap from the decision.
-	if !strings.Contains(css, "grid-template-columns: 1fr 1fr 1fr auto; gap: 0.875rem; margin-bottom: 1.4rem;") {
-		t.Errorf("D64: .acct-hero must be option B - three equal 1fr cards + the button column, 14px (0.875rem) gaps")
+	// with the 14px gap from the decision. D80a re-pin: the fourth column
+	// was the + New account button, which moved to the page header row.
+	if !strings.Contains(css, "grid-template-columns: 1fr 1fr 1fr; gap: 0.875rem; margin-bottom: 1.4rem;") {
+		t.Errorf("D64: .acct-hero must be option B - three equal 1fr cards, 14px (0.875rem) gaps (D80a: no button column)")
 	}
 	if strings.Contains(css, "1.4fr 1fr 1fr auto") {
 		t.Errorf("D64: the old hero grid (1.4fr first column) is still present - option B uses three equal cards")
@@ -120,9 +126,11 @@ func TestD64MobileStatContainer(t *testing.T) {
 	if !strings.Contains(css, "border-left: 1px solid var(--line); border-right: 1px solid var(--line);\n    border-top: 0; border-bottom: 0; border-radius: 0;") {
 		t.Errorf("D64: the mobile rows must keep the container's side borders (border-left/right 1px, top/bottom 0) so the outline is unbroken through the middle row")
 	}
-	// The button goes full width below the container.
-	if !strings.Contains(css, "grid-column: 1 / -1; width: 100%; justify-self: stretch;") {
-		t.Errorf("D64: the mobile + New account button must span full width below the container")
+	// D80a: the mobile + New account button no longer sits in the hero
+	// (it moved to the page header row), so the full-width-row pin is
+	// replaced by an absence check.
+	if strings.Contains(css, "grid-column: 1 / -1; width: 100%; justify-self: stretch;") {
+		t.Errorf("D64 (D80a re-pin): the mobile hero button row is gone - the button now lives in the page header row")
 	}
 }
 
@@ -134,7 +142,7 @@ func TestD64WindowAndBleedWiring(t *testing.T) {
 	}
 	// Handler: the list page opts into the bleed like Categories does.
 	goSrc := shapeRead(t, "reference_accounts.go")
-	if !strings.Contains(goSrc, `"Bleed":        true,`) {
+	if !strings.Contains(goSrc, `"Bleed":         true,`) {
 		t.Errorf("D64: listAccounts must render with Bleed: true (the container-bleed class is how the window gets its full-bleed frame)")
 	}
 }

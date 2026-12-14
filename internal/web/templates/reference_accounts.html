@@ -27,7 +27,6 @@
     <span class="stat-value {{if .Summary.Liabilities.IsNegative}}pos{{else}}neg{{end}}">{{money .Summary.Liabilities}}</span>
     <span class="stat-sub">cards &amp; loans</span>
   </div>
-  <a class="btn-primary acct-new" href="/accounts/new"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>New account</span></a>
 </div>
 
 <div class="acct-chips">
@@ -187,4 +186,18 @@ document.addEventListener('alpine:init', () => {
 });
 </script>
 </div>
+{{end}}
+
+<!-- D80a (2026-12-14, user green-lit): the "New Account" button moves from
+     the .acct-hero stat row to the page header row via the shared
+     .pane-head-action slot (the D80 mechanism): the handler executes this
+     block into data["HeadActionHTML"]. It is a plain link, so no Alpine
+     scope is needed (no MainPaneXData). The block name is page-specific
+     - two pages cannot define the same template name in the shared parse
+     set (redefinition error), so each page owns its own name: Categories
+     owns "headActionCategory", this page "headActionAccount". The label
+     capitalises the A (user instruction). The outer span is the D63c
+     ink-nudge target (icon + text move together). -->
+{{define "headActionAccount"}}
+<a class="btn-primary acct-new" href="/accounts/new"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>New Account</span></span></a>
 {{end}}

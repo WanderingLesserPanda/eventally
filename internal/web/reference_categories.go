@@ -104,9 +104,9 @@ func (a *App) listCategories(w http.ResponseWriter, r *http.Request) {
 	// D38: the page fills the content pane (Bleed, no centered max-width) and
 	// the subtitle moves from the card into the pane header, under the title.
 	// D80: the "+ Add Category" button renders in the shared header row
-	// (the .pane-head-action slot in layout.html) via the page's headAction
-	// block, and the catsPage scope root moves to .mainpane (MainPaneXData)
-	// so the header button shares openForm().
+	// (the .pane-head-action slot in layout.html) via the page's
+	// headActionCategory block, and the catsPage scope root moves to
+	// .mainpane (MainPaneXData) so the header button shares openForm().
 	data := map[string]any{
 		"Title":         "Categories",
 		"Flash":         flashFrom(r),
@@ -122,10 +122,10 @@ func (a *App) listCategories(w http.ResponseWriter, r *http.Request) {
 	}
 	// html/template's {{template}} action only takes a CONSTANT name, so the
 	// shared layout cannot call a page-specific block by data-supplied name.
-	// Execute the page's headAction block here and hand the rendered HTML to
-	// the layout's slot as a safe string.
+	// Execute the page's headActionCategory block here and hand the
+	// rendered HTML to the layout's slot as a safe string.
 	var headAction bytes.Buffer
-	if err := a.Tmpl.ExecuteTemplate(&headAction, "headAction", data); err != nil {
+	if err := a.Tmpl.ExecuteTemplate(&headAction, "headActionCategory", data); err != nil {
 		http.Error(w, "render head action: "+err.Error(), 500)
 		return
 	}

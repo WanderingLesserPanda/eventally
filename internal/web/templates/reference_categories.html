@@ -144,6 +144,6 @@
      the button colour). The outer span is the D63c ink-nudge target (icon + text
      move together). The catsPage scope root moved to .mainpane (the layout's
      MainPaneXData field), so this header button shares openForm(). -->
-{{define "headAction"}}
+{{define "headActionCategory"}}
 <a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Category</span></span></a>
 {{end}}

@@ -1,9 +1,11 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -386,23 +388,36 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	a.render(w, r, 200, "reference_accounts.html", map[string]any{
-		"Title":        "Accounts",
-		"Flash":        flashFrom(r),
-		"Section":      "accounts",
+	// D80a: the "New Account" button renders in the shared header row (the
+	// .pane-head-action slot in layout.html). html/template's {{template}}
+	// action only takes a CONSTANT name, so the page's headActionAccount
+	// block is executed here and handed to the layout as a safe string
+	// (the D80 mechanism; the block name is page-specific because two
+	// pages cannot define the same template name in the shared parse set).
+	data := map[string]any{
+		"Title":   "Accounts",
+		"Flash":   flashFrom(r),
+		"Section": "accounts",
 		// D64: the list page takes the Categories bleed (full-bleed white
 		// window, internal scroll) - see .acct-window in app.css.
-		"Bleed":        true,
-		"List":         view,
-		"ChildOf":      childOf,
-		"Summary":      sum,
-		"SelType":      selShown,
-		"TypeCounts":   typeCounts,
-		"AssetsTotal":  assetTotal,
-		"LiabTotal":    liabTotal,
+		"Bleed":         true,
+		"List":          view,
+		"ChildOf":       childOf,
+		"Summary":       sum,
+		"SelType":       selShown,
+		"TypeCounts":    typeCounts,
+		"AssetsTotal":   assetTotal,
+		"LiabTotal":     liabTotal,
 		"InactiveCount": inactiveCount,
 		"InactivePeek":  inactivePeek,
-	})
+	}
+	var headAction bytes.Buffer
+	if err := a.Tmpl.ExecuteTemplate(&headAction, "headActionAccount", data); err != nil {
+		http.Error(w, "render head action: "+err.Error(), 500)
+		return
+	}
+	data["HeadActionHTML"] = template.HTML(headAction.String())
+	a.render(w, r, 200, "reference_accounts.html", data)
 }
 
 // --- D58 in-page detail drawer (ADR-0011 fragment) --------------------------
@@ -444,11 +459,11 @@ type acctDrawer struct {
 	StatusDue  bool
 	// D58a: the next due date ("28 Dec", "") when the account has a payment
 	// day - the "Due N Mon" line in the Payment section and the header pill.
-	DueShort string
-	HasFamily bool
-	Family    []acctFamilyRow
+	DueShort    string
+	HasFamily   bool
+	Family      []acctFamilyRow
 	FamilyTotal money.Money
-	Access    []acctAccessRow
+	Access      []acctAccessRow
 }
 
 // handleAccountDrawer serves the drawer fragment. 404 for unknown/bad id,

@@ -122,8 +122,8 @@ a { color: var(--accent); text-decoration: none; }
 .pane-tools { display: none; align-items: center; gap: 0.6rem; }
 /* D80 (2026-12-14, mockup A): the page-level header action - Categories'
    "+ Add Category" moved here from the card toolbar (the toolbar becomes a
-   pure filter row); the queued Accounts "New account" follow-up reuses the
-   same slot. Right-pinned in the header row; top-aligned so the button
+   pure filter row); Accounts' "+ New Account" moved here from the stat row
+   (D80a). Right-pinned in the header row; top-aligned so the button
    stays on the title line when the subtitle wraps under it on mobile. */
 .pane-head-action { margin-left: auto; align-self: flex-start; display: flex; align-items: center; }
 .cog-btn {
@@ -562,14 +562,13 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
 /* Accounts page: hero summary + card grid. */
 .acct-head { margin-bottom: 0.5rem; }
 /* D64 (fb 2026-12-08 board B): option B - three SEPARATE bordered stat
-   cards (no shared strip, no dividing line), equal width, 14px gaps, and
-   the + New account button at the row's right edge. */
+   cards (no shared strip, no dividing line), equal width, 14px gaps.
+   D80a (2026-12-14) supersedes the row's + New account button: it moved
+   to the page header row (the D80 .pane-head-action slot), leaving the
+   hero as the three stat cards. */
 .acct-hero {
-  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.875rem; margin-bottom: 1.4rem;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.875rem; margin-bottom: 1.4rem;
 }
-/* D58a: the "+ New account" action sits in the strip row (mockup), not in a
-   page header above it. */
-.acct-new { align-self: center; }
 .acct-stat {
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.15rem;
@@ -838,9 +837,11 @@ form > .row-act:hover { color: var(--accent); }
    bordered container of three stacked rows - 1px horizontal dividers,
    label + subline on the left, value right-aligned on the same line. All
    three rows are light (user pick 2026-12-08 - the dark net-worth row
-   drawn on the board is withdrawn). The + New account button goes full
-   width, BELOW the container. (This block must stay AFTER the base
-   .acct-hero/.acct-stat rules, or the base grid declaration wins.) */
+   drawn on the board is withdrawn). D80a: the + New account button no
+   longer sits in this container (it is in the page header row now, the
+   shared compact .pane-head-action .btn-primary metrics). (This block must
+   stay AFTER the base .acct-hero/.acct-stat rules, or the base grid
+   declaration wins.) */
 @media (max-width: 760px) {
   /* The window cap gains the 50px app bar + the taller mobile chrome:
      measured 163.6px total (app bar 50 + pane-head 59.2 + margins 7.2 +
@@ -868,10 +869,6 @@ form > .row-act:hover { color: var(--accent); }
   .acct-hero .acct-stat:last-of-type {
     border-bottom: 1px solid var(--line);
     border-radius: 0 0 10px 10px;
-  }
-  .acct-new {
-    grid-column: 1 / -1; width: 100%; justify-self: stretch;
-    display: inline-flex; justify-content: center; margin-top: 0.8rem;
   }
   .acct-chips { margin-top: 1rem; }
 }

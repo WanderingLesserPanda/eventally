@@ -40,9 +40,9 @@ func TestD80HeaderActionSlot(t *testing.T) {
 	if !strings.Contains(layout, `{{if .HeadActionHTML}}<div class="pane-head-action">{{.HeadActionHTML}}</div>{{end}}`) {
 		t.Errorf("D80: layout.html missing the .pane-head-action slot")
 	}
-	// The page executes its headAction block (constant-name limit of the
-	// {{template}} action) and supplies the Alpine scope expression.
-	for _, want := range []string{`ExecuteTemplate(&headAction, "headAction", data)`, `"HeadActionHTML"`, `"MainPaneXData": "catsPage()"`} {
+	// The page executes its headActionCategory block (constant-name limit
+	// of the {{template}} action) and supplies the Alpine scope expression.
+	for _, want := range []string{`ExecuteTemplate(&headAction, "headActionCategory", data)`, `"HeadActionHTML"`, `"MainPaneXData": "catsPage()"`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("D80: reference_categories.go missing %s", want)
 		}
@@ -56,9 +56,11 @@ func TestD80HeaderActionSlot(t *testing.T) {
 	if strings.Contains(tpl, `x-data="catsPage()"`) {
 		t.Errorf("D80: x-data=\"catsPage()\" is still on .cats - the header button must share the catsPage scope via .mainpane")
 	}
-	// The button markup moves into the page's headAction block...
-	if !strings.Contains(tpl, `{{define "headAction"}}`) {
-		t.Errorf("D80: reference_categories.html missing the headAction block")
+	// The button markup moves into the page's headActionCategory block
+	// (the name is page-specific - the Accounts page owns
+	// headActionAccount; two pages cannot define the same template name).
+	if !strings.Contains(tpl, `{{define "headActionCategory"}}`) {
+		t.Errorf("D80: reference_categories.html missing the headActionCategory block")
 	}
 	// ...and is gone from the card toolbar (the actions group keeps only
 	// the contextual Save Sort button, class "btn").
@@ -88,8 +90,8 @@ func TestD80PlusGlyph(t *testing.T) {
 	if strings.Contains(cats, "＋") {
 		t.Errorf("D80: a fullwidth plus (U+FF0B) is still in the Categories templates")
 	}
-	if !strings.Contains(acct, `lucide.svg#plus`) || !strings.Contains(acct, `<span>New account</span>`) {
-		t.Errorf("D80: the New account button must take the sprite plus")
+	if !strings.Contains(acct, `lucide.svg#plus`) || !strings.Contains(acct, `<span>New Account</span>`) {
+		t.Errorf("D80: the New Account button must take the sprite plus (D80a: capitalised label, header row)")
 	}
 	if strings.Contains(acct, "＋") {
 		t.Errorf("D80: a fullwidth plus (U+FF0B) is still in the Accounts template")
