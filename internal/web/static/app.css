@@ -1230,6 +1230,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    sizing, and the mobile width keeps the compact metrics in the <=760px
    block (the tabs keep their D63b sizing in the toolbar). */
 .cat-toolbar-actions > * { flex: 0 0 auto; white-space: nowrap; }
+/* D35d item 4 (2026-12-16, categories round): the Save Sort button reads
+   1.3px taller than the tab pills (37.3 vs 36.0 - the .btn 0.4rem padding +
+   its own font metrics). Pin its top/bottom padding to 5.75px so the box is
+   exactly 36.0 like the tabs (user-approved mockup). Only the toolbar
+   buttons; the shared .btn rule stands. */
+.cat-toolbar-actions .btn { padding-top: 5.75px; padding-bottom: 5.75px; }
 .cat-tab { padding: 0.45rem 0.9rem; border-radius: 5px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
 /* D63c (2026-12-07, fb): the font's font-box (ascent 14 / descent 4 at
    14.4px) is top-heavy, so in a plain line box the visible glyph ink sits
@@ -1892,7 +1898,7 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cat-form .pick-swatch { background: #000000; }
 /* Sub-table with no subcategories: never render a bare header. */
 .cat-subempty { color: var(--muted); font-style: italic; padding: 0.6rem; }
-.cat-add-sub { display: inline-block; margin-top: 0.5rem; }
+.cat-add-sub { display: inline-block; margin: 10px 0 12px; }
 @media (max-width: 760px) {
   .cat-body { flex-direction: column; }
   .cat-div-v { display: none; }
