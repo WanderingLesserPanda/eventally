@@ -1,7 +1,9 @@
 // D80b (2026-12-16, categories round, user-approved with the Roboto mockups):
 // the + Add Category button sits on the catchphrase line and its inner gaps
 // read even. Desktop (item 1): the button's top edge lands on the
-// catchphrase's top edge (a 34.4px relative nudge, layout-neutral). Mobile
+// catchphrase's top edge - D80c (round 2) supersedes the level with the
+// underline: the button's BOTTOM edge now lands on the catchphrase's
+// BASELINE (8.3px nudge, measured on the user's screenshot). Mobile
 // (items 1+2, <=760px): the catchphrase drops to 11px so the whole line fits
 // next to the button at the user's device width (~380px, Roboto - no
 // orphaned word), and the button's BOTTOM edge lands on the catchphrase's
@@ -20,9 +22,11 @@ import (
 func TestD80bShape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	// Desktop: the top-aligned nudge, Categories page only (container-bleed).
-	if !strings.Contains(css, ".mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 34.4px; }") {
-		t.Errorf("D80b: missing the desktop button nudge (top on the catchphrase, 34.4px)")
+	// Desktop: the nudge - D80c supersedes the 34.4px top-align with the
+	// 8.3px underline (bottom on the baseline), measured on the user's
+	// screenshot (the D80c test owns the value; pin the line here too).
+	if !strings.Contains(css, ".mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 8.3px; }") {
+		t.Errorf("D80b/D80c: missing the desktop button nudge (D80c: bottom on the baseline, 8.3px)")
 	}
 	// Mobile: the underline nudge (button bottom on the Roboto 11px baseline).
 	if !strings.Contains(css, ".mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 11.39px; }") {

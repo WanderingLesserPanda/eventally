@@ -135,8 +135,17 @@ a { color: var(--accent); text-decoration: none; }
    to the catchphrase line - top edge on the subtitle's top edge. A relative
    nudge (31.2px title line + 3.2px subtitle gap = 34.4px), layout-neutral:
    head height, toolbar and body positions unchanged (measured zero
-   displacement, 2026-12-16 mockup). Categories page only (container-bleed). */
-.mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 34.4px; }
+   displacement, 2026-12-16 mockup). Categories page only (container-bleed).
+   D80c (2026-12-16, round 2, user-approved mockup from their screenshots):
+   the top-align left the 40px button hanging 18px below the catchphrase and
+   9px past the head's bottom edge - "a very weird spot". Superseded by the
+   underline: button BOTTOM on the catchphrase's BASELINE. Measured on the
+   user's screenshot (scale 1.0): baseline 105.5, button h 40.09, static top
+   57.6 (= title line-box top) -> nudge 105.5 - 40.09 - 57.6 = 8.3px.
+   Calibrated against the user's own rendered pixels (their desktop font is
+   not identified), not a font-metrics assumption. Still layout-neutral:
+   the button (top 65.9, bottom 105.9) stays inside the head (bottom 123.5). */
+.mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 8.3px; }
 .cog-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2.2rem; height: 2.2rem; background: var(--card); border: 1px solid var(--line);
