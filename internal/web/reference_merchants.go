@@ -590,3 +590,21 @@ func (a *App) handleMerchantDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	a.redirectRef(w, r, "/merchants", "Merchant deactivated — history keeps its reference.")
 }
+
+// handleMerchantActivate restores an archived merchant (the D82d inverse of
+// handleMerchantDelete - the row's Unarchive button).
+func (a *App) handleMerchantActivate(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.Error(w, "bad id", 400)
+		return
+	}
+	ctx := r.Context()
+	hh := sessionFromContext(ctx).Household
+	if _, err := a.Pool.Exec(ctx,
+		`UPDATE merchant SET is_active = true WHERE id = $1 AND household_id = $2`, id, hh); err != nil {
+		http.Error(w, "activate merchant: "+err.Error(), 500)
+		return
+	}
+	a.redirectRef(w, r, "/merchants", "Merchant unarchived.")
+}

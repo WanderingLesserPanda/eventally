@@ -27,15 +27,20 @@
 {{$r := .}}
 <div class="merch-toolbar">
   <form method="get" action="/merchants" class="merch-search">
-    <input type="text" id="merch-q" name="q" value="{{.Q}}" placeholder="Search merchants" class="merch-search-in"
+    <span class="merch-search-ic" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#search"/></svg></span>
+    <input type="text" id="merch-q" name="q" value="{{.Q}}" placeholder="Search Merchants..." class="merch-search-in"
            hx-get="{{.QStateURL}}" hx-target="#merch-body" hx-trigger="input delay:350ms" hx-swap="innerHTML">
+    <button type="button" class="merch-clear" aria-label="Clear search"
+      onclick="var i=document.getElementById('merch-q'); i.value=''; i.dispatchEvent(new Event('input')); i.focus();">
+      <svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#x"/></svg>
+    </button>
     <input type="hidden" name="sort" value="{{.Sort}}">
     <input type="hidden" name="dir" value="{{.Dir}}">
     <input type="hidden" name="per" value="{{.Per}}">
     {{if not .ArchShown}}<input type="hidden" name="arch" value="0">{{end}}
   </form>
   <label class="merch-arch">
-    <span>Archived</span>
+    <span>Show Archived</span>
     <a class="switch{{if .ArchShown}} on{{end}}" href="{{.ArchToggleURL}}" role="switch"
        aria-checked="{{if .ArchShown}}true{{else}}false{{end}}"
        hx-get="{{.ArchToggleURL}}" hx-target="#merch-body" hx-push-url="true"><span class="knob"></span></a>
@@ -60,11 +65,19 @@
     <td class="money">{{money .TotalSpent}}</td>
     <td class="row-actions">
       <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
+      {{if .Active}}
       <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
             onsubmit="return confirm('Archive {{.Name}}? It stays in history.')">
         {{template "csrf" $r}}
         <button class="btn btn-danger small">Archive</button>
       </form>
+      {{else}}
+      <form method="post" action="/merchants/{{.ID}}/activate" style="display:inline"
+            onsubmit="return confirm('Unarchive {{.Name}}? It returns to the active list.')">
+        {{template "csrf" $r}}
+        <button class="btn small">Unarchive</button>
+      </form>
+      {{end}}
     </td>
   </tr>
   {{end}}
@@ -77,15 +90,15 @@
     </select>
   </span>
   <span class="merch-pages">
-    {{if .PrevURL}}<a href="{{.PrevURL}}" aria-label="Previous page"
-        hx-get="{{.PrevURL}}" hx-target="#merch-body" hx-push-url="true">&larr;</a>{{end}}
+    {{if .PrevURL}}<a class="merch-nav" href="{{.PrevURL}}" aria-label="Previous page"
+        hx-get="{{.PrevURL}}" hx-target="#merch-body" hx-push-url="true"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></span>{{end}}
     {{range .PageWindow}}
       {{if .Ellipsis}}<span class="merch-ellipsis">&hellip;</span>
       {{else if .Current}}<span class="merch-page-cur" aria-current="page">{{.Num}}</span>
       {{else}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#merch-body" hx-push-url="true">{{.Num}}</a>{{end}}
     {{end}}
-    {{if .NextURL}}<a href="{{.NextURL}}" aria-label="Next page"
-        hx-get="{{.NextURL}}" hx-target="#merch-body" hx-push-url="true">&rarr;</a>{{end}}
+    {{if .NextURL}}<a class="merch-nav" href="{{.NextURL}}" aria-label="Next page"
+        hx-get="{{.NextURL}}" hx-target="#merch-body" hx-push-url="true"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></span>{{end}}
   </span>
 </div>
 {{else}}

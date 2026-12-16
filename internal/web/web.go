@@ -203,6 +203,7 @@ func (a *App) Router() http.Handler {
 		authed.Get("/merchants/{id}", a.handleMerchantEdit)
 		authed.Post("/merchants/{id}", a.handleMerchantEdit)
 		authed.Post("/merchants/{id}/deactivate", a.handleMerchantDelete)
+		authed.Post("/merchants/{id}/activate", a.handleMerchantActivate)
 
 		authed.Get("/parties", a.listParties)
 		authed.Get("/parties/new", a.handlePartyCreate)

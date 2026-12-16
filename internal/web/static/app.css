@@ -989,12 +989,40 @@ form > .row-act:hover { color: var(--accent); }
   position: sticky; top: -16px; z-index: 2;
   background: var(--card); padding: 8px 0 0; margin-top: -8px;
 }
-.merch-search { display: flex; gap: 0.5rem; flex: 1 1 auto; }
-.merch-search-in {
+.merch-search { position: relative; display: flex; align-items: center; flex: 1 1 auto; }
+.merch-search-ic {
+  position: absolute; left: 0.6rem; display: inline-flex; align-items: center;
+  color: var(--muted); pointer-events: none;
+}
+/* D82d: the input sits in the (position:relative) .merch-search wrapper,
+   which also carries the leading icon. The selector carries the wrapper:
+   the global form rule (input[type=text] { padding: 0.5rem 0.6rem; ... })
+   has higher specificity than a bare class and would otherwise eat the
+   left inset. */
+.merch-search .merch-search-in {
   font: inherit; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: 8px;
-  padding: 0.32rem 0.6rem; flex: 1 1 auto; min-width: 140px; max-width: 340px;
+  padding: 0.32rem 0.6rem 0.32rem 2.15rem; flex: 1 1 auto; min-width: 140px; max-width: 340px;
 }
+.merch-search-in::placeholder { font-style: italic; color: var(--muted); }
+/* D82d: the clear (×) control - the functional right-edge slot the icon
+   research reserves for actions (Apple HIG search fields: search icon
+   left, clear button right). It shows only while the field has a value
+   (:has + :placeholder-shown, zero JS for the show/hide) and clears the
+   input, re-firing the debounced htmx search (q= -> the full list,
+   in-place, no reload). Browsers without :has degrade gracefully: the
+   button stays hidden, typing/Enter still work. */
+.merch-clear {
+  position: absolute; right: 5px; display: none; align-items: center; justify-content: center;
+  width: 22px; height: 22px; margin: 0; padding: 0; border: none; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.merch-clear:hover { background: var(--bg); color: var(--ink); }
+/* Scoped to .merch-search-in: a bare input selector would match the
+   hidden sort/dir/per inputs, which are never :placeholder-shown and so
+   :has(input:not(:placeholder-shown)) is always true. */
+.merch-search:has(.merch-search-in:not(:placeholder-shown)) .merch-clear { display: inline-flex; }
+.merch-search:has(.merch-search-in:not(:placeholder-shown)) .merch-search-in { padding-right: 1.9rem; }
 .merch-search-in:focus { outline: none; border-color: var(--accent); }
 .merch-arch {
   display: inline-flex; align-items: center; gap: 0.45rem;
@@ -1056,6 +1084,10 @@ th .th-sort.active { color: var(--accent); font-weight: 600; }
   background: var(--accent); color: #fff; font-weight: 600;
 }
 .merch-ellipsis { color: var(--muted); padding: 0 0.15rem; }
+/* D82d: chevron prev/next around the numbered strip. The chevrons always
+   render; at the boundary they are a plain (disabled) span, not a link. */
+.merch-pages .merch-nav { display: inline-flex; align-items: center; justify-content: center; }
+.merch-pages .merch-nav-disabled { color: var(--line); }
 .merch-empty { padding: 1.5rem 0.6rem; color: var(--muted); }
 
 /* D28: household switcher, new-household modal, join modal, settings tabs,
