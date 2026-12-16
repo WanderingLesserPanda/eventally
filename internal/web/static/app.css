@@ -1634,6 +1634,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    dimming keeps the hollow-slot look while the row border stays a uniform
    1px across all three columns. */
 .cat-subtable tr.drag-slot td:first-child .cn { opacity: 0.5; }
+/* D60e (2026-12-16, categories round 2, user-approved mockup): the slot
+   row's Budget Allocation value fades too - the name fade alone left the
+   money at full strength, reading inconsistent (screenshot A). Same
+   content-only dimming as the name (.cn): the <td> itself never gets an
+   opacity, so the slot's 1px border stays uniform across all columns. */
+.cat-subtable tr.drag-slot td.money .mn { opacity: 0.5; }
 /* The floating card (Option B): white, shadowed, accent left bar, icon + name.
    JS positions it via transform; pointer-events off so it never blocks a drop. */
 .drag-card {
