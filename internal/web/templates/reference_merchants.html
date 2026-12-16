@@ -9,7 +9,7 @@
     <tr><th>Name</th><th>Default category</th><th>Country</th><th></th></tr>
     {{range .List}}
     <tr class="{{if not .Active}}inactive{{end}}">
-      <td><a href="/merchants/{{.ID}}">{{.Name}}</a>
+      <td>{{.Name}}
         {{if not .Active}}<span class="tag">inactive</span>{{end}}</td>
       <td>{{orDash .Category}}</td>
       <td>{{orDash .Country}}</td>
