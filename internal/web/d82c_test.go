@@ -108,8 +108,9 @@ func TestD82cShape(t *testing.T) {
 	if !strings.Contains(tpl, `confirm('Archive {{.Name}}? It stays in history.')`) {
 		t.Errorf("D82c: the confirm dialog must use the Archive wording")
 	}
-	if !strings.Contains(tpl, `<span class="tag">archived</span>`) {
-		t.Errorf("D82c: inactive rows must carry the 'archived' tag")
+	if !strings.Contains(tpl, `<span class="tag m-arch-desktop">Archived</span>`) {
+		// D82e re-pinned: the tag is capital-A and split desktop/mobile.
+		t.Errorf("D82c: inactive rows must carry the Archived tag")
 	}
 	if strings.Contains(tpl, "Deactivate") {
 		t.Errorf("D82c: the 'Deactivate' label must be gone (the /deactivate ROUTE stays)")

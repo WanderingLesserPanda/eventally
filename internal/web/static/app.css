@@ -962,16 +962,56 @@ form > .row-act:hover { color: var(--accent); }
    comes first: the mobile override below must win inside the media block
    (equal specificity, later source order). */
 .merchants .acct-window { max-height: calc(100vh - 170px); }
+/* D82e (2026-12-16): the category pill - one shared cell, two renderings.
+   Desktop shows it as the plain category name: the glyph hidden, the pill
+   chrome stripped, so the column reads exactly like the pre-D82e text.
+   The "Archived" tag beside the name is desktop-only; the mobile media
+   block below re-homes it into the action cell (.m-arch-mobile, hidden
+   here) and styles the pill proper. */
+.merchants .merch-pill svg { display: none; }
+.merchants .m-arch-mobile { display: none; }
+/* D82e (2026-12-16): the hybrid row (user review of the shipped D82b
+   stack: the category and country came back on mobile). Line 1: name
+   left + total right, one line. Line 2: the category pill - the picked
+   icon tinted with the category's own colour plus the name; 8px radius
+   (the category input box radius, user-corrected from the stadium
+   shape), the chrome a light wash of that colour. A category with no
+   icon/colour renders the default tag glyph untinted (the app's own
+   catIcon rendering); no category at all hides the dash and keeps the
+   line's height, so the row shape holds. Line 3: the country on its own
+   line, only when set (its dash hides the line via :has). Bottom line:
+   the "Archived" tag left + the action buttons right, bigger on mobile
+   (12px, 8x14 padding, 7px radius). Desktop cells are untouched. */
 @media (max-width: 760px) {
-  .merchants table { border-collapse: separate; }
-  .merchants tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  /* The table layout algorithm is abandoned on mobile: the table becomes
+     a table at the window's width with fixed layout (display:block alone
+     leaves the rows resolving their width against the table's intrinsic
+     auto width - measured 463px at a 390px viewport - and fixed layout
+     constrains them to the window). The rows flex-wrap into the hybrid
+     stack; the flex ORDER (not the DOM order) decides the lines: name +
+     total share line 1, then the category pill, the country (own line),
+     and the action line. */
+  .merchants table { display: table; width: 100%; table-layout: fixed; border-spacing: 0; border-collapse: separate; }
+  .merchants tr { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--line); }
   .merchants tr:first-child { display: none; }
-  .merchants td { display: block; border: 0; padding: 0.2rem 0.6rem; }
-  .merchants td:nth-child(1) { flex: 1 1 100%; font-weight: 600; }
-  .merchants td:nth-child(2),
-  .merchants td:nth-child(3) { display: none; }
-  .merchants td.money { text-align: left; }
-  .merchants td.row-actions { flex: 1 1 100%; justify-content: flex-start; }
+  .merchants td { display: block; border: 0; padding: 0; }
+  .merchants td.m-name { flex: 1 1 auto; order: 1; font-weight: 600; font-size: 0.875rem; padding: 0.65rem 0.75rem 0; }
+  .merchants td.m-total { flex: 0 0 auto; order: 1; font-weight: 600; font-size: 0.875rem; text-align: right; padding: 0.65rem 0.75rem 0; }
+  .merchants td.m-cat { flex: 1 1 100%; order: 2; display: flex; align-items: center; min-height: 2.1rem; min-width: 0; padding: 0.4rem 0.75rem 0; }
+  .merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.6rem 0.2rem 0.45rem; font-size: 0.75rem; line-height: 1.2; }
+  .merchants .merch-pill svg { display: inline; flex: 0 0 auto; width: 14px; height: 14px; }
+  .merchants .merch-pill.tinted { background: color-mix(in srgb, var(--merch-catc) 8%, var(--card)); border-color: color-mix(in srgb, var(--merch-catc) 35%, var(--card)); }
+  .merchants .mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .merchants .m-nocat { display: none; }
+  .merchants td.m-country { flex: 1 1 100%; order: 3; font-size: 0.75rem; padding: 0.25rem 0.75rem 0; }
+  .merchants .m-dash { display: none; }
+  .merchants td.m-country:has(> .m-dash) { display: none; }
+  .merchants td.m-actions { flex: 1 1 100%; order: 4; display: flex; justify-content: space-between; align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem 0.65rem; }
+  .merchants .m-arch-mobile { display: inline-block; }
+  .merchants .m-arch-desktop { display: none; }
+  .merchants .m-btns { display: flex; align-items: center; gap: 0.5rem; }
+  .merchants td.m-actions form { display: inline; margin: 0; }
+  .merchants td.m-actions .btn { font-size: 0.75rem; font-weight: 500; padding: 0.5rem 0.9rem; border-radius: 7px; }
   .merchants .acct-window { max-height: calc(100vh - 184px); }
 }
 

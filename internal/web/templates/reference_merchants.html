@@ -57,13 +57,20 @@
     <th></th>
   </tr>
   {{range .List}}
+  <!-- D82e (2026-12-16): the hybrid row. Desktop renders the category cell
+       as a plain name (the pill's icon and chrome are hidden by CSS) and
+       keeps the "Archived" tag beside the name; the mobile media block
+       re-stacks the cells (name+total / pill / country / tag+buttons) and
+       moves the tag into the action cell as .m-arch-mobile. -->
   <tr class="{{if not .Active}}inactive{{end}}">
-    <td>{{.Name}}
-      {{if not .Active}}<span class="tag">archived</span>{{end}}</td>
-    <td>{{orDash .Category}}</td>
-    <td>{{orDash .Country}}</td>
-    <td class="money">{{money .TotalSpent}}</td>
-    <td class="row-actions">
+    <td class="m-name">{{.Name}}
+      {{if not .Active}}<span class="tag m-arch-desktop">Archived</span>{{end}}</td>
+    <td class="m-cat">{{if .CategoryID}}<span class="merch-pill{{if .CatColour}} tinted{{end}}"{{if .CatColour}} style="--merch-catc:#{{.CatColour}}"{{end}}>{{catIcon .CatIcon .CatColour}}<span class="mp-name">{{.Category}}</span></span>{{else}}<span class="m-dash m-nocat">—</span>{{end}}</td>
+    <td class="m-country">{{if .Country}}{{.Country}}{{else}}<span class="m-dash">—</span>{{end}}</td>
+    <td class="money m-total">{{money .TotalSpent}}</td>
+    <td class="row-actions m-actions">
+      {{if not .Active}}<span class="tag m-arch-mobile">Archived</span>{{end}}
+      <span class="m-btns">
       <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
       {{if .Active}}
       <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
@@ -78,6 +85,7 @@
         <button class="btn small">Unarchive</button>
       </form>
       {{end}}
+      </span>
     </td>
   </tr>
   {{end}}

@@ -24,9 +24,16 @@ type Merchant struct {
 	Name       string
 	CategoryID int64
 	Category   string
-	Country    string
-	Notes      string
-	Active     bool
+	// D82e (2026-12-16): the default category's own icon + colour. The
+	// mobile row renders them as the category pill (the catIcon rendering
+	// the Categories page and transaction lists already use, so a
+	// category's identity looks identical everywhere). Empty icon = the
+	// class default tag glyph; empty colour = no tint.
+	CatIcon   string
+	CatColour string
+	Country   string
+	Notes     string
+	Active    bool
 	// D82b (2026-12-16 mock): all-time spending at this merchant -
 	// class 'expense', non-void, non-(synced-and-pending), the same
 	// counting rule as the dashboard (dashboard.go).
@@ -34,7 +41,7 @@ type Merchant struct {
 }
 
 const merchantSelect = `m.id, m.name, COALESCE(m.default_category_id, 0), COALESCE(c.name, ''),
-	m.country, m.notes, m.is_active`
+COALESCE(c.icon, ''), COALESCE(c.colour, ''), m.country, m.notes, m.is_active`
 
 // merchPerOptions is the rows-per-page choice for the merchants list
 // (D82c, the standard 25/50/75/100 range; 25 is the default).
@@ -301,6 +308,7 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var m Merchant
 		if err := rows.Scan(&m.ID, &m.Name, &m.CategoryID, &m.Category,
+			&m.CatIcon, &m.CatColour,
 			&m.Country, &m.Notes, &m.Active, &m.TotalSpent); err != nil {
 			http.Error(w, "scan merchant: "+err.Error(), 500)
 			return
@@ -519,6 +527,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 		fmt.Sprintf(`SELECT %s FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
 		 WHERE m.id = $2 AND m.household_id = $1`, merchantSelect), hh, id).
 		Scan(&cur.ID, &cur.Name, &cur.CategoryID, &cur.Category,
+			&cur.CatIcon, &cur.CatColour,
 			&cur.Country, &cur.Notes, &cur.Active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		http.Error(w, "not found", 404)

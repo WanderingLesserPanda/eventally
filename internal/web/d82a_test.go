@@ -22,7 +22,8 @@ func TestD82aShape(t *testing.T) {
 	if strings.Contains(s, `<a href="/merchants/{{.ID}}">{{.Name}}</a>`) {
 		t.Errorf("D82a: the merchant name must not be a link to the edit form")
 	}
-	if !strings.Contains(s, "<td>{{.Name}}") {
+	if !strings.Contains(s, `<td class="m-name">{{.Name}}`) {
+		// D82e re-pinned: the cell gained the m-name class (mobile line 1).
 		t.Errorf("D82a: the name cell should render the plain name")
 	}
 	// The explicit Edit button stays (the only path to the form).

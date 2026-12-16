@@ -53,7 +53,8 @@ func TestD82bShape(t *testing.T) {
 	if !strings.Contains(goSrc, `{"total", "Total spent"}`) {
 		t.Errorf("D82b: the Total spent column must be present")
 	}
-	if !strings.Contains(tpl, `<td class="money">{{money .TotalSpent}}</td>`) {
+	if !strings.Contains(tpl, `<td class="money m-total">{{money .TotalSpent}}</td>`) {
+		// D82e re-pinned: the cell gained the m-total class (mobile line 1).
 		t.Errorf("D82b: each row must render Total spent as a money cell")
 	}
 	// D82a stays pinned: the name is plain text, the Edit button is the
