@@ -56,15 +56,15 @@ func TestD64WhiteWindowHeightChain(t *testing.T) {
 		if idx < 0 {
 			t.Fatalf("D64: the .container-bleed .acct-window rule is missing entirely")
 		}
-		if !strings.Contains(css[idx:idx+700], frag) {
+		if !strings.Contains(css[idx:idx+900], frag) {
 			t.Errorf("D64: the window rule is missing %q", frag)
 		}
 	}
 	// The D60-style caps: without them the window (flex:1) sizes to its
 	// content and the DOCUMENT scrolls - measured chrome rounded up.
 	for _, frag := range []string{
-		"max-height: calc(100vh - 165px);", // desktop: pane-head + margins + footer (+ 50px D68a app bar)
-		"max-height: calc(100vh - 164px);", // mobile: + 50px app bar + taller mobile chrome
+		"max-height: calc(100vh - 157px);", // desktop: pane-head + margins + footer (+ 50px D68a app bar; D38a: re-measured -> 157)
+		"max-height: calc(100vh - 152px);", // mobile: + 50px app bar + taller mobile chrome (D38a: re-measured -> 152)
 	} {
 		if !strings.Contains(css, frag) {
 			t.Errorf("D64: missing the window's %s cap - the document would scroll instead of the window", frag)

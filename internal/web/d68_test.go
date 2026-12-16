@@ -137,14 +137,14 @@ func TestD68DesktopBar(t *testing.T) {
 	}
 
 	// --- CSS: the desktop 100vh caps gain the 56px bar ---
-	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 165px);") {
-		t.Errorf("D68a: the account window cap must carry the 50px bar (115px -> 165px)")
+	if !blockIn(css, ".container-bleed .acct-window {", "max-height: calc(100vh - 157px);") {
+		t.Errorf("D68a: the account window cap must carry the 50px bar (115px -> 165px; D38a: re-measured -> 157px desktop / 152px mobile)")
 	}
 	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.125rem)") {
 		t.Errorf("D68a: the subtable cap must carry the 50px bar (21rem -> 24.125rem)")
 	}
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 283px);") {
-		t.Errorf("D68a: the Categories body cap must carry the 50px bar (233px -> 283px)")
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 267px);") {
+		t.Errorf("D68a: the Categories body cap must carry the 50px bar (233px -> 283px; D38a: re-measured -> 267px)")
 	}
 	for _, gone := range []string{
 		"calc(100vh - 115px)",

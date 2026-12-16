@@ -43,8 +43,9 @@ func TestD60InternalScroll(t *testing.T) {
 	// real headroom to scroll inside instead of the page scrolling. D60c: the
 	// offset rounds the measured chrome (232.6px) up to 233px so the page can
 	// never overflow by a sub-pixel (see TestD60c). D68a: +50px app bar
-	// (233px -> 283px; 50px at every width).
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 283px)") {
+	// (233px -> 283px; 50px at every width). D38a: head -4px, footer -15.2px
+	// (283px -> 267px, re-measured).
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 267px)") {
 		t.Errorf("D60/D60c: .container-bleed .cat-body missing the window-height cap")
 	}
 }
@@ -259,8 +260,8 @@ func TestD61StickyHeader(t *testing.T) {
 func TestD60cNoPageScrollbar(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
-	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 283px)") {
-		t.Errorf("D60c: .container-bleed .cat-body missing the 283px cap (233px D60c + 50px D68a app bar)")
+	if !hasRule(css, ".container-bleed .cat-body", "max-height: calc(100vh - 267px)") {
+		t.Errorf("D60c: .container-bleed .cat-body missing the 267px cap (233px D60c + 50px D68a app bar - 16px D38a)")
 	}
 	if !strings.Contains(css, "@media (min-width: 761px)") {
 		t.Errorf("D60c: missing the wide-only media block")

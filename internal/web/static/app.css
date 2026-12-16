@@ -107,9 +107,14 @@ a { color: var(--accent); text-decoration: none; }
 .signout-link:hover { color: var(--accent); }
 .mainpane { flex: 1; min-width: 0; display: flex; flex-direction: column; grid-row: 2; grid-column: 2; } /* D68: row 2 col 2 under the app bar */
 .pane-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 1rem 1.4rem 0.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: 1rem 1.4rem 0.5rem;
 }
+/* D38a item 5: 4px less space above the Categories title (16px -> 12px
+   padding-top) - the title row reads closer to the card edge without the
+   header feeling cramped (user-approved mockup 2026-12-16). Categories page
+   only; other pane headers keep 1rem. */
+.mainpane:has(> main.container-bleed) .pane-head { padding-top: 0.75rem; }
 .pane-title { margin: 0; font-size: 1.3rem; }
 /* D38: the Categories page carries a subtitle under the pane title (the mock-up
    moved it out of the card into the header row). */
@@ -476,7 +481,7 @@ th.money { text-align: right; }
 .sync-panel { background: #faf6f1; border: 1px solid #e8ddcf; border-radius: 10px; padding: 0.7rem 1rem 0.2rem; max-width: 640px; }
 .sync-legend { margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: 0.8rem; }
 .sync-legend ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
-.footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 1.2rem 0 1rem; }
+.footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 0.5rem 0 0.75rem; }
 
 /* P3: transactions */
 .filter-bar {
@@ -603,8 +608,10 @@ main.container-bleed:has(.acct-window) { min-height: 0; }
      of the window. Chrome above (pane-head + margin) + below (margin +
      footer) = 114.1px on desktop. D68 (2026-12-09): +50px for the desktop
      app bar (D68a: the bar is 50px at every width; the mobile block below
-     keeps its own figure - 114.1 + 50 = 164.1, rounded up). */
-  max-height: calc(100vh - 165px);
+     keeps its own figure - 114.1 + 50 = 164.1, rounded up). D38a: footer
+     and head shrank; the chrome re-measured 156.5 (was 168.5) on :18102, so
+     the cap is 157. */
+  max-height: calc(100vh - 157px);
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   padding: 1rem 1.2rem; margin-bottom: 0.25rem; /* D42 B2 item 6: small gap to the version footer */
 }
@@ -898,8 +905,10 @@ form > .row-act:hover { color: var(--accent); }
 @media (max-width: 760px) {
   /* The window cap gains the 50px app bar + the taller mobile chrome:
      measured 163.6px total (app bar 50 + pane-head 59.2 + margins 7.2 +
-     footer 47.2), rounded up. D68a: was 158px with the 44px bar. */
-  .container-bleed .acct-window { max-height: calc(100vh - 164px); }
+     footer 47.2), rounded up. D68a: was 158px with the 44px bar. D38a:
+     footer and head shrank; the chrome re-measured 152.0 (was 164.0), so the
+     cap is 152. */
+  .container-bleed .acct-window { max-height: calc(100vh - 152px); }
   .acct-hero { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
   .acct-hero .acct-stat {
     display: grid; grid-template-columns: 1fr auto; column-gap: 0.6rem;
@@ -1942,9 +1951,12 @@ main.container-bleed { flex: 1 1 auto; display: flex; flex-direction: column; }
    scroll. The offset is rounded up to 233px; the page-scoped guard below
    guarantees no residual excess can grow a scroll range.
    D68 (2026-12-09): +50px for the app bar (233 -> 283; D68a: the bar is
-   50px at every width, was 56px desktop / 44px mobile). */
-.container-bleed .cat-body { max-height: calc(100vh - 283px); }
-.mainpane:has(.container-bleed) > .footer { padding-top: 0.75rem; }
+   50px at every width, was 56px desktop / 44px mobile).
+   D38a (2026-12-16): the Categories head lost 4px (padding-top 1rem ->
+   0.75rem) and the footer 15.2px; the chrome re-measured 267.0 (was
+   283.0) on :18102, so the cap is 267. */
+.container-bleed .cat-body { max-height: calc(100vh - 267px); }
+.mainpane:has(.container-bleed) > .footer { padding-top: 0.5rem; }
 /* D42 B3 (fb 05 item 17): the archive confirm modal - Cancel (secondary,
    left) + Archive (danger-filled, right) per the board; the body carries the
    category name and, for top-level rows, its direct-subcategory count. */
