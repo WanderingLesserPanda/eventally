@@ -35,8 +35,8 @@ func TestD60InternalScroll(t *testing.T) {
 	if !hasRule(css, ".cat-subtable-wrap", "overflow: auto") {
 		t.Errorf("D60: .cat-subtable-wrap missing overflow: auto (both-axis internal scroll)")
 	}
-	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 24.125rem)") {
-		t.Errorf("D60: .cat-subtable-wrap missing the max-height cap (D68a: 24.125rem = 21rem + 50px app bar)")
+	if !hasRule(css, ".cat-subtable-wrap", "max-height: calc(100vh - 23.75rem)") {
+		t.Errorf("D60: .cat-subtable-wrap missing the max-height cap (D68a: 24.125rem; D57c: +6px -> 23.75rem)")
 	}
 
 	// (3) The Categories body is capped at the window height so the panes have
