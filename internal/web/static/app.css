@@ -944,6 +944,37 @@ form > .row-act:hover { color: var(--accent); }
   .acct-chips { margin-top: 1rem; }
 }
 
+/* D82b (2026-12-16 mock): the Merchants window on mobile - the columns
+   don't fit at 380px (measured: Name/Category/Country/Total/Actions
+   min-content = 534px; even dropping Category+Country the table auto-
+   layout kept 360px against ~294px of window width). So at <=760px each
+   row stacks: the merchant name on line 1 (full width), Total spent on
+   line 2, Edit/Deactivate on line 3. The header row and the Default
+   category / Country columns drop (the category is visible on each
+   transaction anyway). The window cap is scoped too: the generic 157/152
+   figures were calibrated on the Accounts pane-head, which has no
+   catchphrase; the Merchants head carries the D71 subtitle ("The faces
+   behind the receipts."), which adds 13.5px of head height on desktop
+   (measured 2026-12-16: head 73.56 vs Accounts 60.09) and 31.4px on
+   mobile (head 87.38 vs Accounts 55.98 - the title and the 11px
+   catchphrase stack), so the window's box must be 170 (desktop) / 184
+   (mobile) less than the viewport, or the document scrolls. The base cap
+   comes first: the mobile override below must win inside the media block
+   (equal specificity, later source order). */
+.merchants .acct-window { max-height: calc(100vh - 170px); }
+@media (max-width: 760px) {
+  .merchants table { border-collapse: separate; }
+  .merchants tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .merchants tr:first-child { display: none; }
+  .merchants td { display: block; border: 0; padding: 0.2rem 0.6rem; }
+  .merchants td:nth-child(1) { flex: 1 1 100%; font-weight: 600; }
+  .merchants td:nth-child(2),
+  .merchants td:nth-child(3) { display: none; }
+  .merchants td.money { text-align: left; }
+  .merchants td.row-actions { flex: 1 1 100%; justify-content: flex-start; }
+  .merchants .acct-window { max-height: calc(100vh - 184px); }
+}
+
 /* D28: household switcher, new-household modal, join modal, settings tabs,
    grant rows. */
 .hh-switcher { position: relative; }

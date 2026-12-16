@@ -1,18 +1,21 @@
 {{define "page/reference_merchants"}}
-<div class="card">
-  <div class="page-head">
-    <a class="btn-primary" href="/merchants/new">＋ New merchant</a>
-  </div>
-  {{if .List}}
-  {{$root := .}}
+<!-- D82b (2026-12-16, merchants revamp, mock): the standard template - the
+     list lives in the full-bleed white window (the Categories/Accounts
+     treatment) and the + New merchant button sits in the shared header row
+     (the .pane-head-action slot), not in the old in-card page-head. -->
+{{$root := .}}
+{{if .List}}
+<div class="acct-page merchants">
+<div class="acct-window">
   <table>
-    <tr><th>Name</th><th>Default category</th><th>Country</th><th></th></tr>
+    <tr><th>Name</th><th>Default category</th><th>Country</th><th class="money">Total spent</th><th></th></tr>
     {{range .List}}
     <tr class="{{if not .Active}}inactive{{end}}">
       <td>{{.Name}}
         {{if not .Active}}<span class="tag">inactive</span>{{end}}</td>
       <td>{{orDash .Category}}</td>
       <td>{{orDash .Country}}</td>
+      <td class="money">{{money .TotalSpent}}</td>
       <td class="row-actions">
         <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
         <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
@@ -24,8 +27,13 @@
     </tr>
     {{end}}
   </table>
-  {{else}}
-  <p>No merchants yet.</p>
-  {{end}}
 </div>
+</div>
+{{else}}
+<div class="acct-empty"><p>No merchants yet.</p></div>
+{{end}}
+{{end}}
+
+{{define "headActionMerchant"}}
+<a class="btn-primary" href="/merchants/new"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>New merchant</span></span></a>
 {{end}}

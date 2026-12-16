@@ -1,12 +1,15 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"strings"
 
+	"github.com/WanderingLesserPanda/eventally/internal/money"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -21,6 +24,10 @@ type Merchant struct {
 	Country    string
 	Notes      string
 	Active     bool
+	// D82b (2026-12-16 mock): all-time spending at this merchant -
+	// class 'expense', non-void, non-(synced-and-pending), the same
+	// counting rule as the dashboard (dashboard.go).
+	TotalSpent money.Money
 }
 
 const merchantSelect = `m.id, m.name, COALESCE(m.default_category_id, 0), COALESCE(c.name, ''),
@@ -28,9 +35,17 @@ const merchantSelect = `m.id, m.name, COALESCE(m.default_category_id, 0), COALES
 
 func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 	hh := sessionFromContext(r.Context()).Household
+	// D82b (mock): the per-merchant Total spent column. Same counting rule
+	// as the dashboard: class 'expense', non-void, and pending txns only
+	// when they are not sync-pending.
+	const spendJoin = `LEFT JOIN (SELECT merchant_id, SUM(total_amount) AS tot
+		FROM "transaction" WHERE household_id = $1
+		  AND record_status <> 'void' AND NOT (is_synced AND record_status = 'pending')
+		  AND class = 'expense' GROUP BY merchant_id) sp ON sp.merchant_id = m.id`
 	rows, err := a.Pool.Query(r.Context(),
-		fmt.Sprintf(`SELECT %s FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
-			WHERE m.household_id = $1 ORDER BY m.name`, merchantSelect), hh)
+		fmt.Sprintf(`SELECT %s, COALESCE(sp.tot, 0) FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
+			%s
+			WHERE m.household_id = $1 ORDER BY m.name`, merchantSelect, spendJoin), hh)
 	if err != nil {
 		http.Error(w, "list merchants: "+err.Error(), 500)
 		return
@@ -40,19 +55,31 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var m Merchant
 		if err := rows.Scan(&m.ID, &m.Name, &m.CategoryID, &m.Category,
-			&m.Country, &m.Notes, &m.Active); err != nil {
+			&m.Country, &m.Notes, &m.Active, &m.TotalSpent); err != nil {
 			http.Error(w, "scan merchant: "+err.Error(), 500)
 			return
 		}
 		list = append(list, m)
 	}
-	a.render(w, r, 200, "reference_merchants.html", map[string]any{
+	// D82b (mock): the standard template - the page fills the content pane
+	// (Bleed) and the + New merchant button moves from the in-card page-head
+	// into the shared header row (the .pane-head-action slot), the
+	// Categories/Accounts pattern.
+	data := map[string]any{
 		"Title":        "Merchants",
 		"Flash":        flashFrom(r),
 		"Section":      "merchants",
+		"Bleed":        true,
 		"PaneSubtitle": "The faces behind the receipts.",
 		"List":         list,
-	})
+	}
+	var headAction bytes.Buffer
+	if err := a.Tmpl.ExecuteTemplate(&headAction, "headActionMerchant", data); err != nil {
+		http.Error(w, "render head action: "+err.Error(), 500)
+		return
+	}
+	data["HeadActionHTML"] = template.HTML(headAction.String())
+	a.render(w, r, 200, "reference_merchants.html", data)
 }
 
 type MerchantForm struct {
