@@ -126,6 +126,12 @@ a { color: var(--accent); text-decoration: none; }
    (D80a). Right-pinned in the header row; top-aligned so the button
    stays on the title line when the subtitle wraps under it on mobile. */
 .pane-head-action { margin-left: auto; align-self: flex-start; display: flex; align-items: center; }
+/* D80b item 1 (desktop): the + Add Category button drops from the title line
+   to the catchphrase line - top edge on the subtitle's top edge. A relative
+   nudge (31.2px title line + 3.2px subtitle gap = 34.4px), layout-neutral:
+   head height, toolbar and body positions unchanged (measured zero
+   displacement, 2026-12-16 mockup). Categories page only (container-bleed). */
+.mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 34.4px; }
 .cog-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2.2rem; height: 2.2rem; background: var(--card); border: 1px solid var(--line);
@@ -1891,7 +1897,27 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      extension is off here) and re-rounds its right corners. */
   .drag-card-top { padding-right: 0.6rem; border-radius: 8px; }
   .cat-row.drag-slot::after { width: 100%; border-radius: 8px; }
+  /* D80b item 2 (mobile): the catchphrase drops to 11px so the whole line fits
+     next to the button at the user's device width (~380px, Roboto) - one line,
+     no orphaned word (measured 2026-12-16: one line at 11px, orphaned "goes."
+     at the 12.8px production size). Categories page only. */
+  .mainpane:has(> main.container-bleed) .pane-subtitle { font-size: 11px; }
+  /* D80b item 1 (mobile): button BOTTOM edge on the catchphrase's BASELINE -
+     reads as an underline for the text (user pick 2026-12-16). Roboto 11px
+     calibration: baseline 113.375 - button height 35.98 - title top 66 =
+     11.39px from the static top. Supersedes the 34.4px top-aligned nudge at
+     <=760px. The relative nudge stays layout-neutral (head height 74.9px,
+     measured). */
+  .mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 11.39px; }
 }
+/* D80b item 2 (item 2): the plus glyph carries ~2.9px of whitespace inside
+   its 14px sprite box, so the button's left ink gap (20.5px) read wider than
+   the right (17.6px). Padding-left 0.92rem equalises the visible gaps
+   (14.72 + 2.92 = 17.64 left = 17.6 right). Shared with + New Account (user
+   confirmed the uniform look). Placed after the <=760px compact-metrics rule
+   so it wins there too; a separate rule keeps the pinned 0.45rem/0.85rem
+   line byte-identical. */
+.pane-head-action .btn-primary { padding-left: 0.92rem; }
 /* D42 B2 (fb 03 items 5, 6): the Categories window fills the content-pane
    height - with few or no categories its bottom still sits near the screen
    bottom - and the version footer keeps a small gap above the page bottom.
