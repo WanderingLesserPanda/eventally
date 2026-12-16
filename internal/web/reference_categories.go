@@ -338,8 +338,14 @@ func (a *App) renderCategoryForm(w http.ResponseWriter, r *http.Request, f Categ
 // inPage reports whether the request is an in-page fetch (the modal form
 // GET/POST and the fragment swaps), so handlers return a JSON/fragment payload
 // instead of a full page or a redirect.
+//
+// Two clients arrive this way: Alpine's fetch() sets X-Requested-With: fetch
+// (the D35 categories pattern), and HTMX sets HX-Request: true (D82c made
+// the merchants list the first HTMX consumer - debounced live search,
+// in-page sort/page/toggle swaps via the same fragment endpoints).
 func inPage(r *http.Request) bool {
-	return r.Header.Get("X-Requested-With") == "fetch"
+	return r.Header.Get("X-Requested-With") == "fetch" ||
+		r.Header.Get("HX-Request") == "true"
 }
 
 // renderCategoryFormFragment renders just the cat_form define (no layout) for

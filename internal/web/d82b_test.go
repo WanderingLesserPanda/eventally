@@ -32,6 +32,7 @@ func readD82(t *testing.T, rel string) string {
 
 func TestD82bShape(t *testing.T) {
 	tpl := readD82(t, "templates/reference_merchants.html")
+	goSrc := readD82(t, "reference_merchants.go")
 
 	// The standard window structure (the Categories/Accounts treatment).
 	if !strings.Contains(tpl, `<div class="acct-page merchants">`) ||
@@ -46,9 +47,11 @@ func TestD82bShape(t *testing.T) {
 	if !strings.Contains(tpl, `href="/merchants/new"`) {
 		t.Errorf("D82b: the New merchant link to /merchants/new must remain (in the header slot)")
 	}
-	// The Total spent column, right-aligned money.
-	if !strings.Contains(tpl, `Total spent`) {
-		t.Errorf("D82b: the Total spent column header must be present")
+	// The Total spent column: the header label ships with the sortable
+	// column set (D82c moved the headers to merchSortLabels) and the
+	// cell is a right-aligned money.
+	if !strings.Contains(goSrc, `{"total", "Total spent"}`) {
+		t.Errorf("D82b: the Total spent column must be present")
 	}
 	if !strings.Contains(tpl, `<td class="money">{{money .TotalSpent}}</td>`) {
 		t.Errorf("D82b: each row must render Total spent as a money cell")
@@ -62,13 +65,12 @@ func TestD82bShape(t *testing.T) {
 		t.Errorf("D82a: the row's Edit button must remain")
 	}
 
-	goSrc := readD82(t, "reference_merchants.go")
 	// The struct carries the computed total.
 	if !strings.Contains(goSrc, "TotalSpent money.Money") {
 		t.Errorf("D82b: Merchant must carry TotalSpent money.Money")
 	}
 	// The standard template: bleed pane + header action.
-	if !strings.Contains(goSrc, `"Bleed":        true`) {
+	if !strings.Contains(goSrc, `"Bleed":         true`) {
 		t.Errorf("D82b: the page must fill the content pane (Bleed: true)")
 	}
 	if !strings.Contains(goSrc, `"HeadActionHTML"`) {

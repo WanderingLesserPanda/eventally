@@ -1,36 +1,95 @@
 {{define "page/reference_merchants"}}
-<!-- D82b (2026-12-16, merchants revamp, mock): the standard template - the
-     list lives in the full-bleed white window (the Categories/Accounts
-     treatment) and the + New merchant button sits in the shared header row
-     (the .pane-head-action slot), not in the old in-card page-head. -->
-{{$root := .}}
-{{if .List}}
+<!-- D82b (2026-12-16): the standard template - the list lives in the
+     full-bleed white window (.acct-page > .acct-window) and the + New
+     merchant button sits in the shared header row (.pane-head-action).
+     D82c (2026-12-16): the table machinery - debounced live search
+     (the txns ?q= convention, 350ms), sortable columns, a numbered page
+     strip (windowed with ellipses), the per-user rows-per-page
+     preference (25/50/75/100), an archived show/hide switch (default:
+     shown), and Archive naming (the app's established term). All list
+     state lives in the URL (?q=&sort=&dir=&page=&per=&arch=0): HTMX
+     swaps #merch-body (the whole window content, toolbar included -
+     the toolbar's controls carry stateful URLs that must stay fresh)
+     in place, no reloads. The search input carries an id so HTMX
+     restores focus to it after each swap (the id-based focus rule).
+     The same URLs render full pages; plain <a>/<form> fallbacks keep
+     every control usable without JS. -->
 <div class="acct-page merchants">
 <div class="acct-window">
-  <table>
-    <tr><th>Name</th><th>Default category</th><th>Country</th><th class="money">Total spent</th><th></th></tr>
-    {{range .List}}
-    <tr class="{{if not .Active}}inactive{{end}}">
-      <td>{{.Name}}
-        {{if not .Active}}<span class="tag">inactive</span>{{end}}</td>
-      <td>{{orDash .Category}}</td>
-      <td>{{orDash .Country}}</td>
-      <td class="money">{{money .TotalSpent}}</td>
-      <td class="row-actions">
-        <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
-        <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
-              onsubmit="return confirm('Deactivate {{.Name}}? It stays in history.')">
-          {{template "csrf" $root}}
-          <button class="btn btn-danger small">Deactivate</button>
-        </form>
-      </td>
-    </tr>
-    {{end}}
-  </table>
+  <div id="merch-body" class="merch-body">
+    {{template "merch_body" .}}
+  </div>
 </div>
+</div>
+{{end}}
+
+{{define "merch_body"}}
+{{$r := .}}
+<div class="merch-toolbar">
+  <form method="get" action="/merchants" class="merch-search">
+    <input type="text" id="merch-q" name="q" value="{{.Q}}" placeholder="Search merchants" class="merch-search-in"
+           hx-get="{{.QStateURL}}" hx-target="#merch-body" hx-trigger="input delay:350ms" hx-swap="innerHTML">
+    <input type="hidden" name="sort" value="{{.Sort}}">
+    <input type="hidden" name="dir" value="{{.Dir}}">
+    <input type="hidden" name="per" value="{{.Per}}">
+    {{if not .ArchShown}}<input type="hidden" name="arch" value="0">{{end}}
+  </form>
+  <label class="merch-arch">
+    <span>Archived</span>
+    <a class="switch{{if .ArchShown}} on{{end}}" href="{{.ArchToggleURL}}" role="switch"
+       aria-checked="{{if .ArchShown}}true{{else}}false{{end}}"
+       hx-get="{{.ArchToggleURL}}" hx-target="#merch-body" hx-push-url="true"><span class="knob"></span></a>
+  </label>
+</div>
+{{if .Total}}
+<div class="merch-count-row"><span class="merch-count">{{.Total}} merchant{{if ne .Total 1}}s{{end}}</span></div>
+<table>
+  <tr>
+    {{range .Sorts}}
+    <th class="{{if eq .Key "total"}}money{{end}}"><a class="th-sort{{if .Active}} active{{end}}" href="{{.Href}}"
+        hx-get="{{.Href}}" hx-target="#merch-body" hx-push-url="true">{{.Label}}{{if and .Active (eq .Dir "asc")}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-up"/></svg>{{else if .Active}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-down"/></svg>{{end}}</a></th>
+    {{end}}
+    <th></th>
+  </tr>
+  {{range .List}}
+  <tr class="{{if not .Active}}inactive{{end}}">
+    <td>{{.Name}}
+      {{if not .Active}}<span class="tag">archived</span>{{end}}</td>
+    <td>{{orDash .Category}}</td>
+    <td>{{orDash .Country}}</td>
+    <td class="money">{{money .TotalSpent}}</td>
+    <td class="row-actions">
+      <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
+      <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
+            onsubmit="return confirm('Archive {{.Name}}? It stays in history.')">
+        {{template "csrf" $r}}
+        <button class="btn btn-danger small">Archive</button>
+      </form>
+    </td>
+  </tr>
+  {{end}}
+</table>
+<div class="merch-pager">
+  <span class="merch-showing">Showing {{.ShowFrom}}-{{.ShowTo}} of {{.Total}}</span>
+  <span class="merch-per">Rows
+    <select name="per" hx-get="{{.PerSelectURL}}" hx-trigger="change" hx-target="#merch-body" hx-push-url="true">
+      {{range $p := .PerOptions}}<option value="{{$p}}" {{if eq $p $.Per}}selected{{end}}>{{$p}}</option>{{end}}
+    </select>
+  </span>
+  <span class="merch-pages">
+    {{if .PrevURL}}<a href="{{.PrevURL}}" aria-label="Previous page"
+        hx-get="{{.PrevURL}}" hx-target="#merch-body" hx-push-url="true">&larr;</a>{{end}}
+    {{range .PageWindow}}
+      {{if .Ellipsis}}<span class="merch-ellipsis">&hellip;</span>
+      {{else if .Current}}<span class="merch-page-cur" aria-current="page">{{.Num}}</span>
+      {{else}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#merch-body" hx-push-url="true">{{.Num}}</a>{{end}}
+    {{end}}
+    {{if .NextURL}}<a href="{{.NextURL}}" aria-label="Next page"
+        hx-get="{{.NextURL}}" hx-target="#merch-body" hx-push-url="true">&rarr;</a>{{end}}
+  </span>
 </div>
 {{else}}
-<div class="acct-empty"><p>No merchants yet.</p></div>
+<div class="merch-empty">No merchants match.</div>
 {{end}}
 {{end}}
 

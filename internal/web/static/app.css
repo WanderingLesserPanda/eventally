@@ -975,6 +975,89 @@ form > .row-act:hover { color: var(--accent); }
   .merchants .acct-window { max-height: calc(100vh - 184px); }
 }
 
+/* D82c (2026-12-16): the merchants table machinery - the search toolbar
+   (pinned to the top of the window's scroll area so it stays reachable
+   over 25+ rows), sortable headers, and the pager (pinned to the bottom
+   - at 25 rows it would otherwise sit below the visible window area).
+   The window's padding is 16px, so the sticky elements offset by -16px
+   and re-add it as their own padding: the bars pin to the window's true
+   edges (their backgrounds cover the rows scrolling beneath) while the
+   layout position is unchanged. */
+.merch-toolbar {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  position: sticky; top: -16px; z-index: 2;
+  background: var(--card); padding: 8px 0 0; margin-top: -8px;
+}
+.merch-search { display: flex; gap: 0.5rem; flex: 1 1 auto; }
+.merch-search-in {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 0.32rem 0.6rem; flex: 1 1 auto; min-width: 140px; max-width: 340px;
+}
+.merch-search-in:focus { outline: none; border-color: var(--accent); }
+.merch-arch {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none;
+  white-space: nowrap;
+}
+/* The archived show/hide switch (user request 2026-12-16, iOS-switch
+   baseline): the ON state uses the theme's --ok sea green (the palette's
+   existing success colour, warm-toned against the terracotta accent);
+   OFF is the theme's line cream. */
+.switch {
+  position: relative; display: inline-block; flex: 0 0 auto;
+  width: 40px; height: 22px; border-radius: 11px;
+  background: var(--line); text-decoration: none;
+  transition: background 0.15s ease;
+}
+.switch .knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(28, 36, 48, 0.25);
+  transition: left 0.15s ease;
+}
+.switch.on { background: var(--ok); }
+.switch.on .knob { left: 20px; }
+.merch-count-row { margin-bottom: 0.5rem; }
+.merch-count { font-size: 0.8rem; color: var(--muted); }
+/* Sortable headers: plain links, the active column in the accent with
+   an arrow showing the CURRENT direction (up = A-Z / low-high). */
+th .th-sort {
+  color: inherit; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 0.3rem;
+}
+th .th-sort:hover { color: var(--accent); }
+th .th-sort.active { color: var(--accent); font-weight: 600; }
+.merch-pager {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
+  font-size: 0.85rem; color: var(--muted);
+  position: sticky; bottom: -16px; z-index: 2;
+  background: var(--card); padding-bottom: 8px; margin-bottom: -8px;
+}
+.merch-showing { white-space: nowrap; }
+.merch-per { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+.merch-per select {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 0.15rem 0.4rem;
+}
+/* The numbered strip (windowed with ellipses - see merchPageWindow in
+   reference_merchants.go): constant width at any page count. */
+.merch-pages { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.merch-pages a {
+  display: inline-block; min-width: 26px; text-align: center;
+  padding: 0.12rem 0.3rem; border-radius: 6px; color: var(--accent);
+}
+.merch-pages a:hover { background: var(--bg); text-decoration: none; }
+.merch-page-cur {
+  display: inline-block; min-width: 26px; text-align: center;
+  padding: 0.12rem 0.3rem; border-radius: 6px;
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.merch-ellipsis { color: var(--muted); padding: 0 0.15rem; }
+.merch-empty { padding: 1.5rem 0.6rem; color: var(--muted); }
+
 /* D28: household switcher, new-household modal, join modal, settings tabs,
    grant rows. */
 .hh-switcher { position: relative; }

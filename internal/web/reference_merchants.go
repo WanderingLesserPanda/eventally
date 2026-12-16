@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/WanderingLesserPanda/eventally/internal/money"
@@ -33,19 +36,262 @@ type Merchant struct {
 const merchantSelect = `m.id, m.name, COALESCE(m.default_category_id, 0), COALESCE(c.name, ''),
 	m.country, m.notes, m.is_active`
 
+// merchPerOptions is the rows-per-page choice for the merchants list
+// (D82c, the standard 25/50/75/100 range; 25 is the default).
+var merchPerOptions = []int{25, 50, 75, 100}
+
+// merchSortCols whitelists the sortable columns: key -> ORDER BY
+// expression (the %s slot is the validated direction). "No value"
+// (no category / no country) sorts last in both directions.
+var merchSortCols = map[string]string{
+	"name":     `m.name %s`,
+	"category": `(c.name IS NULL) ASC, c.name %s`,
+	"country":  `(m.country = '') ASC, m.country %s`,
+	"total":    `COALESCE(sp.tot, 0) %s`,
+}
+
+// merchSortLabels is the header order of the sortable columns.
+var merchSortLabels = [][2]string{
+	{"name", "Name"},
+	{"category", "Default category"},
+	{"country", "Country"},
+	{"total", "Total spent"},
+}
+
+// merchSortLink is one sortable header cell.
+type merchSortLink struct {
+	Key    string
+	Label  string
+	Href   string // where clicking goes (toggles the active column)
+	Dir    string // the CURRENT direction when active; the default otherwise
+	Active bool
+}
+
+// merchPageRef is one cell of the numbered page strip.
+type merchPageRef struct {
+	Num      int // page number, or -1 = ellipsis
+	URL      string
+	Current  bool
+	Ellipsis bool
+}
+
+// merchPageURL builds the canonical list URL - all list state lives in
+// the query (?sort=&dir=&per= always; q/arch/page only when non-default)
+// so a filtered view is deep-linkable and back-button safe, and the
+// in-page HTMX swaps (live search, sort, page, toggle, rows) carry the
+// very same URLs.
+func merchPageURL(sort, dir, q string, per int, archHidden bool, page int) string {
+	var b strings.Builder
+	b.WriteString("/merchants?sort=")
+	b.WriteString(sort)
+	b.WriteString("&dir=")
+	b.WriteString(dir)
+	b.WriteString("&per=")
+	b.WriteString(strconv.Itoa(per))
+	if q != "" {
+		b.WriteString("&q=" + url.QueryEscape(q))
+	}
+	if archHidden {
+		b.WriteString("&arch=0")
+	}
+	if page > 1 {
+		b.WriteString("&page=" + strconv.Itoa(page))
+	}
+	return b.String()
+}
+
+// merchPageBaseURL is merchPageURL without the per/page params - the rows
+// select's hx-get base (the select element itself supplies ?per=; carrying
+// it in the base URL too would duplicate the param).
+func merchPageBaseURL(sort, dir, q string, archHidden bool) string {
+	var b strings.Builder
+	b.WriteString("/merchants?sort=")
+	b.WriteString(sort)
+	b.WriteString("&dir=")
+	b.WriteString(dir)
+	if q != "" {
+		b.WriteString("&q=" + url.QueryEscape(q))
+	}
+	if archHidden {
+		b.WriteString("&arch=0")
+	}
+	return b.String()
+}
+
+// merchStateURL is the search input's hx-get base: the current state
+// (sort/dir/per/arch) WITHOUT q (HTMX appends the input's own q value -
+// an htmx GET serializes only the element itself, never its form's
+// siblings) and without page (a search resets to page 1).
+func merchStateURL(sort, dir string, per int, archHidden bool) string {
+	var b strings.Builder
+	b.WriteString("/merchants?sort=")
+	b.WriteString(sort)
+	b.WriteString("&dir=")
+	b.WriteString(dir)
+	b.WriteString("&per=")
+	b.WriteString(strconv.Itoa(per))
+	if archHidden {
+		b.WriteString("&arch=0")
+	}
+	return b.String()
+}
+
+func toggleDir(d string) string {
+	if d == "asc" {
+		return "desc"
+	}
+	return "asc"
+}
+
+func merchPerOption(n int) bool {
+	for _, p := range merchPerOptions {
+		if n == p {
+			return true
+		}
+	}
+	return false
+}
+
+// merchPageWindow returns the visible page numbers for the numbered
+// strip (D82c): seven or fewer pages show every number; beyond that,
+// the first two, the last two, and a +-1 window around the current page,
+// with -1 sentinels marking the ellipses. The strip width stays constant
+// no matter how large the list grows (40 pages on page 20:
+// 1 2 ... 19 20 21 ... 39 40).
+func merchPageWindow(pages, cur int) []int {
+	if pages <= 1 {
+		return []int{1}
+	}
+	if pages <= 7 {
+		out := make([]int, pages)
+		for i := range out {
+			out[i] = i + 1
+		}
+		return out
+	}
+	set := map[int]bool{1: true, 2: true, pages - 1: true, pages: true}
+	for p := cur - 1; p <= cur+1; p++ {
+		if p >= 1 && p <= pages {
+			set[p] = true
+		}
+	}
+	nums := make([]int, 0, len(set))
+	for p := range set {
+		nums = append(nums, p)
+	}
+	sort.Ints(nums)
+	out := make([]int, 0, len(nums)+2)
+	for i, p := range nums {
+		if i > 0 && p-nums[i-1] > 1 {
+			out = append(out, -1)
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
 func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
-	hh := sessionFromContext(r.Context()).Household
-	// D82b (mock): the per-merchant Total spent column. Same counting rule
-	// as the dashboard: class 'expense', non-void, and pending txns only
-	// when they are not sync-pending.
-	const spendJoin = `LEFT JOIN (SELECT merchant_id, SUM(total_amount) AS tot
+	sess := sessionFromContext(r.Context())
+	hh := sess.Household
+	ctx := r.Context()
+	qp := r.URL.Query()
+
+	// D82c: the table machinery. All list state lives in the URL -
+	// search (?q=, the txns filter bar's own convention), sort
+	// (?sort=&dir=), pagination (?page=&per=), and the archived toggle
+	// (?arch=0 hides archived rows; the default shows them).
+
+	q := strings.TrimSpace(qp.Get("q"))
+	if len(q) > 100 {
+		q = q[:100]
+	}
+	sortKey := "name"
+	if _, ok := merchSortCols[qp.Get("sort")]; ok {
+		sortKey = qp.Get("sort")
+	}
+	dir := "asc"
+	if qp.Get("dir") == "desc" {
+		dir = "desc"
+	}
+	if sortKey == "total" && qp.Get("dir") == "" {
+		dir = "desc" // spend-first is the useful reading of total
+	}
+	per := 25
+	perExplicit := false
+	switch qp.Get("per") {
+	case "25", "50", "75", "100":
+		per, _ = strconv.Atoi(qp.Get("per"))
+		perExplicit = true
+	}
+	archHidden := qp.Get("arch") == "0"
+	page, _ := strconv.Atoi(qp.Get("page"))
+	if page < 1 {
+		page = 1
+	}
+
+	// The rows-per-page preference (user decision 2026-12-16: PER USER):
+	// an explicit ?per= wins and is persisted (only when it differs from
+	// the stored value, so steady-state requests never write); otherwise
+	// the stored preference, else 25.
+	var savedPer *int
+	if err := a.Pool.QueryRow(ctx,
+		`SELECT merchant_page_size FROM household_identity_pref
+		 WHERE user_id = $1 AND household_id = $2`, sess.UserID, hh).Scan(&savedPer); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		http.Error(w, "load page-size preference: "+err.Error(), 500)
+		return
+	}
+	if !perExplicit && savedPer != nil && merchPerOption(*savedPer) {
+		per = *savedPer
+	}
+	if perExplicit && (savedPer == nil || *savedPer != per) {
+		// First or changed explicit choice: persist it (idempotent
+		// upsert). A failure is not fatal - the list renders in the
+		// requested size either way.
+		a.Pool.Exec(ctx,
+			`INSERT INTO household_identity_pref (user_id, household_id, merchant_page_size)
+			 VALUES ($1, $2, $3)
+			 ON CONFLICT (user_id, household_id)
+			 DO UPDATE SET merchant_page_size = EXCLUDED.merchant_page_size`,
+			sess.UserID, hh, per)
+	}
+
+	where := ` WHERE m.household_id = $1`
+	args := []any{hh}
+	if archHidden {
+		where += ` AND m.is_active`
+	}
+	if q != "" {
+		where += ` AND m.name ILIKE $2`
+		args = append(args, "%"+q+"%")
+	}
+
+	var total int
+	if err := a.Pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM merchant m`+where, args...).Scan(&total); err != nil {
+		http.Error(w, "count merchants: "+err.Error(), 500)
+		return
+	}
+	pages := (total + per - 1) / per
+	if pages < 1 {
+		pages = 1
+	}
+	if page > pages {
+		page = pages
+	}
+
+	// The per-merchant Total spent (D82b): the dashboard's exact counting
+	// rule - class 'expense', non-void, pending txns only when they are
+	// not sync-pending.
+	const spendJoin = ` LEFT JOIN (SELECT merchant_id, SUM(total_amount) AS tot
 		FROM "transaction" WHERE household_id = $1
 		  AND record_status <> 'void' AND NOT (is_synced AND record_status = 'pending')
 		  AND class = 'expense' GROUP BY merchant_id) sp ON sp.merchant_id = m.id`
-	rows, err := a.Pool.Query(r.Context(),
-		fmt.Sprintf(`SELECT %s, COALESCE(sp.tot, 0) FROM merchant m LEFT JOIN category c ON c.id = m.default_category_id
-			%s
-			WHERE m.household_id = $1 ORDER BY m.name`, merchantSelect, spendJoin), hh)
+	orderExpr := fmt.Sprintf(merchSortCols[sortKey], dir)
+	rows, err := a.Pool.Query(ctx,
+		fmt.Sprintf(`SELECT %s, COALESCE(sp.tot, 0) FROM merchant m
+			LEFT JOIN category c ON c.id = m.default_category_id
+			%s%s ORDER BY %s LIMIT %d OFFSET %d`,
+			merchantSelect, spendJoin, where, orderExpr, per, (page-1)*per), args...)
 	if err != nil {
 		http.Error(w, "list merchants: "+err.Error(), 500)
 		return
@@ -61,24 +307,100 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, m)
 	}
-	// D82b (mock): the standard template - the page fills the content pane
-	// (Bleed) and the + New merchant button moves from the in-card page-head
-	// into the shared header row (the .pane-head-action slot), the
-	// Categories/Accounts pattern.
-	data := map[string]any{
-		"Title":        "Merchants",
-		"Flash":        flashFrom(r),
-		"Section":      "merchants",
-		"Bleed":        true,
-		"PaneSubtitle": "The faces behind the receipts.",
-		"List":         list,
+
+	showFrom, showTo := 0, 0
+	if total > 0 {
+		showFrom = (page-1)*per + 1
+		showTo = page * per
+		if showTo > total {
+			showTo = total
+		}
 	}
+
+	// Header links: the active column toggles direction on click; the
+	// others jump to their default direction (total = spend-first desc).
+	var sortLinks []merchSortLink
+	for _, sc := range merchSortLabels {
+		key, label := sc[0], sc[1]
+		d := "asc"
+		if key == "total" {
+			d = "desc"
+		}
+		active := key == sortKey
+		linkDir := d
+		href := merchPageURL(key, d, q, per, archHidden, 1)
+		if active {
+			linkDir = dir
+			href = merchPageURL(key, toggleDir(dir), q, per, archHidden, 1)
+		}
+		sortLinks = append(sortLinks, merchSortLink{
+			Key: key, Label: label, Href: href, Dir: linkDir, Active: active,
+		})
+	}
+
+	// The numbered strip (windowed with ellipses - see merchPageWindow).
+	var pageRefs []merchPageRef
+	for _, n := range merchPageWindow(pages, page) {
+		ref := merchPageRef{Num: n, Ellipsis: n == -1}
+		if n == page {
+			ref.Current = true
+		}
+		if !ref.Ellipsis && !ref.Current {
+			ref.URL = merchPageURL(sortKey, dir, q, per, archHidden, n)
+		}
+		pageRefs = append(pageRefs, ref)
+	}
+	prevURL, nextURL := "", ""
+	if page > 1 {
+		prevURL = merchPageURL(sortKey, dir, q, per, archHidden, page-1)
+	}
+	if page < pages {
+		nextURL = merchPageURL(sortKey, dir, q, per, archHidden, page+1)
+	}
+
+	data := map[string]any{
+		"Title":         "Merchants",
+		"Flash":         flashFrom(r),
+		"Section":       "merchants",
+		"Bleed":         true,
+		"PaneSubtitle":  "The faces behind the receipts.",
+		"List":          list,
+		"Q":             q,
+		"Sort":          sortKey,
+		"Dir":           dir,
+		"Per":           per,
+		"Page":          page,
+		"Pages":         pages,
+		"Total":         total,
+		"ShowFrom":      showFrom,
+		"ShowTo":        showTo,
+		"ArchShown":     !archHidden,
+		"ArchToggleURL": merchPageURL(sortKey, dir, q, per, !archHidden, 1),
+		"PerSelectURL":  merchPageBaseURL(sortKey, dir, q, archHidden),
+		"QStateURL":     merchStateURL(sortKey, dir, per, archHidden),
+		"Sorts":         sortLinks,
+		"PerOptions":    merchPerOptions,
+		"PageWindow":    pageRefs,
+		"PrevURL":       prevURL,
+		"NextURL":       nextURL,
+	}
+	// D82b: the standard template - bleed pane + the + New merchant
+	// button in the shared header row (.pane-head-action).
 	var headAction bytes.Buffer
 	if err := a.Tmpl.ExecuteTemplate(&headAction, "headActionMerchant", data); err != nil {
 		http.Error(w, "render head action: "+err.Error(), 500)
 		return
 	}
 	data["HeadActionHTML"] = template.HTML(headAction.String())
+
+	// D82c: in-page swap (HTMX live search / sort / page / toggle / rows)
+	// returns just the window body; a normal load renders the same data
+	// in the layout.
+	if inPage(r) {
+		data["Session"] = sess
+		a.renderFragment(w, r, http.StatusOK, "merch_body", data)
+		return
+	}
 	a.render(w, r, 200, "reference_merchants.html", data)
 }
 
