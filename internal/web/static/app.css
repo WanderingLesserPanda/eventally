@@ -1924,6 +1924,12 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
      <=760px. The relative nudge stays layout-neutral (head height 74.9px,
      measured). */
   .mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 11.39px; }
+  /* D63g (2026-12-16, categories round, user-approved mockup): horizontal
+     divider between the stacked parent list and the detail section below
+     it - same 1.5px var(--line) weight as the desktop .cat-toolbar
+     border-bottom (the mobile layout lost the toolbar's line when the
+     panes stack). */
+  .cat-detail::before { content: ''; display: block; height: 1.5px; background: var(--line); margin: 8px 0; }
 }
 /* D80b item 2 (item 2): the plus glyph carries ~2.9px of whitespace inside
    its 14px sprite box, so the button's left ink gap (20.5px) read wider than
