@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -584,7 +585,12 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 	a.redirectRef(w, r, "/merchants", "Merchant saved.")
 }
 
-func (a *App) handleMerchantDelete(w http.ResponseWriter, r *http.Request) {
+// setMerchantActive toggles merchant.is_active (Archive = false, Unarchive =
+// true; the D82d reversible pair). It keeps all history either way. In-page
+// clients (the row's confirm-modal fetch, D82f) get JSON {ok,msg} and re-swap
+// #merch-body + toast the message; a plain form POST (no JS) falls back to the
+// redirect + flash path, so the control stays usable without a browser.
+func (a *App) setMerchantActive(w http.ResponseWriter, r *http.Request, active bool) {
 	id, ok := pathID(r)
 	if !ok {
 		http.Error(w, "bad id", 400)
@@ -593,27 +599,31 @@ func (a *App) handleMerchantDelete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	hh := sessionFromContext(ctx).Household
 	if _, err := a.Pool.Exec(ctx,
-		`UPDATE merchant SET is_active = false WHERE id = $1 AND household_id = $2`, id, hh); err != nil {
-		http.Error(w, "deactivate merchant: "+err.Error(), 500)
+		`UPDATE merchant SET is_active = $1 WHERE id = $2 AND household_id = $3`,
+		active, id, hh); err != nil {
+		http.Error(w, "update merchant: "+err.Error(), 500)
 		return
 	}
-	a.redirectRef(w, r, "/merchants", "Merchant deactivated — history keeps its reference.")
+	msg := "Merchant deactivated — history keeps its reference."
+	if active {
+		msg = "Merchant unarchived."
+	}
+	if inPage(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "msg": msg})
+		return
+	}
+	a.redirectRef(w, r, "/merchants", msg)
+}
+
+// handleMerchantDelete soft-inactivates a merchant (the row's Archive button).
+func (a *App) handleMerchantDelete(w http.ResponseWriter, r *http.Request) {
+	a.setMerchantActive(w, r, false)
 }
 
 // handleMerchantActivate restores an archived merchant (the D82d inverse of
 // handleMerchantDelete - the row's Unarchive button).
 func (a *App) handleMerchantActivate(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(r)
-	if !ok {
-		http.Error(w, "bad id", 400)
-		return
-	}
-	ctx := r.Context()
-	hh := sessionFromContext(ctx).Household
-	if _, err := a.Pool.Exec(ctx,
-		`UPDATE merchant SET is_active = true WHERE id = $1 AND household_id = $2`, id, hh); err != nil {
-		http.Error(w, "activate merchant: "+err.Error(), 500)
-		return
-	}
-	a.redirectRef(w, r, "/merchants", "Merchant unarchived.")
+	a.setMerchantActive(w, r, true)
 }

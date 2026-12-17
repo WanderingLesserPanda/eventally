@@ -1006,14 +1006,53 @@ form > .row-act:hover { color: var(--accent); }
   .merchants td.m-country { flex: 1 1 100%; order: 3; font-size: 0.75rem; padding: 0.25rem 0.75rem 0; }
   .merchants .m-dash { display: none; }
   .merchants td.m-country:has(> .m-dash) { display: none; }
-  .merchants td.m-actions { flex: 1 1 100%; order: 4; display: flex; justify-content: space-between; align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem 0.65rem; }
-  .merchants .m-arch-mobile { display: inline-block; }
+  /* D82f: flex-end (was space-between) so the button cluster hugs the right
+     edge even when the row has no Archived tag (active rows) - a lone child
+     under space-between sat flush left. The tag keeps the left slot via its
+     own auto margin (see .m-arch-mobile). */
+  .merchants td.m-actions { flex: 1 1 100%; order: 4; display: flex; justify-content: flex-end; align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem 0.65rem; }
+  .merchants .m-arch-mobile { display: inline-block; margin-right: auto; }
   .merchants .m-arch-desktop { display: none; }
   .merchants .m-btns { display: flex; align-items: center; gap: 0.5rem; }
   .merchants td.m-actions form { display: inline; margin: 0; }
   .merchants td.m-actions .btn { font-size: 0.75rem; font-weight: 500; padding: 0.5rem 0.9rem; border-radius: 7px; }
   .merchants .acct-window { max-height: calc(100vh - 184px); }
 }
+
+/* D82f (2026-12-17): the archive/unarchive result toast - a Salesforce-style
+   dismissible toast. position:fixed so it floats at the top of the page
+   without displacing any element; it auto-dismisses (5s, set in the page JS)
+   and its x closes early. Success look: the theme's --ok green left accent +
+   a circle-check icon, the message, and a right-side x. The container is a
+   top-centred column that takes no pointer events (only the toast does). The
+   [hidden] rule lets the confirm backdrop hide despite .hh-modal-backdrop's
+   display:flex (the UA [hidden] rule loses to a class). */
+.merch-act-backdrop[hidden] { display: none !important; }
+.merch-toasts {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  pointer-events: none; width: max-content; max-width: calc(100vw - 2rem);
+}
+.merch-toast {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 0.55rem;
+  background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--ok);
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(28, 36, 48, 0.18);
+  padding: 0.6rem 0.6rem 0.6rem 0.8rem; max-width: min(92vw, 22rem);
+  opacity: 0; transform: translateY(-8px);
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+}
+.merch-toast.in { opacity: 1; transform: translateY(0); }
+.merch-toast.out { opacity: 0; transform: translateY(-8px); }
+.merch-toast .ic { color: var(--ok); flex: none; }
+.merch-toast-msg { font-size: 0.85rem; color: var(--ink); }
+.merch-toast-x {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; margin: 0; padding: 0; border: none; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.merch-toast-x:hover { background: var(--bg); color: var(--ink); }
+@media (max-width: 760px) { .merch-toasts { top: 58px; } } /* clear the 50px sticky app bar */
 
 /* D82c (2026-12-16): the merchants table machinery - the search toolbar
    (pinned to the top of the window's scroll area so it stays reachable
@@ -1042,6 +1081,11 @@ form > .row-act:hover { color: var(--accent); }
 .merch-search .merch-search-in {
   font: inherit; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: 8px;
+  /* D82f: margin-top 0 - the global input rule (label->control 0.25rem)
+     leaks in; with no label here it makes the flex wrapper 4px taller and
+     bottom-aligns the input, so the icon/clear (centred in the wrapper)
+     sit 2px above the text. Hug the input so wrapper centre = text centre. */
+  margin-top: 0;
   padding: 0.32rem 0.6rem 0.32rem 2.15rem; flex: 1 1 auto; min-width: 140px; max-width: 340px;
 }
 .merch-search-in::placeholder { font-style: italic; color: var(--muted); }

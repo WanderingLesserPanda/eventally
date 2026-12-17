@@ -21,6 +21,127 @@
   </div>
 </div>
 </div>
+
+<!-- D82f (2026-12-17): the Archive/Unarchive confirm modal + the result toast.
+     They live OUTSIDE #merch-body so HTMX's innerHTML swaps never wipe them.
+     Plain JS (no framework) with event delegation on the stable #merch-body
+     node - swapped-in rows carry data-merch-* but no listeners to re-init.
+     The row <form> is the no-JS fallback (plain POST -> redirect + flash). -->
+<div class="hh-modal-backdrop merch-act-backdrop" id="merchActBackdrop" hidden>
+  <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-labelledby="merchActTitle">
+    <h3 id="merchActTitle">Archive merchant?</h3>
+    <p class="cat-arch-body" id="merchActBody"></p>
+    <div class="cat-arch-actions">
+      <button type="button" class="btn" id="merchActCancel">Cancel</button>
+      <button type="button" class="btn cat-arch-confirm" id="merchActOk">Archive</button>
+    </div>
+  </div>
+</div>
+<div class="merch-toasts" id="merchToasts" aria-live="polite"></div>
+<script>
+(function () {
+  var body = document.getElementById('merch-body');
+  var backdrop = document.getElementById('merchActBackdrop');
+  if (!body || !backdrop) return;
+  var titleEl = document.getElementById('merchActTitle');
+  var bodyEl = document.getElementById('merchActBody');
+  var okBtn = document.getElementById('merchActOk');
+  var cancelBtn = document.getElementById('merchActCancel');
+  var toasts = document.getElementById('merchToasts');
+  var pending = null;      // { act: 'deactivate'|'activate', id, name }
+  var toastTimer = null;
+  var TOAST_MS = 5000;     // the Salesforce toast auto-dismiss default
+
+  function csrf() {
+    var f = document.querySelector('input[name="csrf"]');
+    return f ? f.value : '';
+  }
+
+  function openConfirm(act, id, name) {
+    pending = { act: act, id: id, name: name };
+    var archive = act === 'deactivate';
+    titleEl.textContent = archive ? 'Archive merchant?' : 'Unarchive merchant?';
+    bodyEl.textContent = archive
+      ? 'Archive "' + name + '"? It stays in history.'
+      : 'Unarchive "' + name + '"? It returns to the active list.';
+    okBtn.textContent = archive ? 'Archive' : 'Unarchive';
+    backdrop.hidden = false;
+    cancelBtn.focus();
+  }
+
+  function closeConfirm() {
+    pending = null;
+    backdrop.hidden = true;
+  }
+
+  // The Salesforce-style result toast: floats at the top (position:fixed, so it
+  // displaces nothing), auto-dismisses after TOAST_MS, and its x dismisses
+  // early. Success look: green left accent + circle-check (theme --ok).
+  function showToast(msg) {
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    toasts.innerHTML = '';
+    var t = document.createElement('div');
+    t.className = 'merch-toast';
+    t.setAttribute('role', 'status');
+    t.innerHTML =
+      '<svg class="ic" width="18" height="18" aria-hidden="true"><use href="/static/lucide/lucide.svg#circle-check"/></svg>' +
+      '<span class="merch-toast-msg"></span>' +
+      '<button type="button" class="merch-toast-x" aria-label="Dismiss">' +
+      '<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#x"/></svg></button>';
+    t.querySelector('.merch-toast-msg').textContent = msg;
+    toasts.appendChild(t);
+    requestAnimationFrame(function () { t.classList.add('in'); });
+    toastTimer = setTimeout(function () { dismissToast(t); }, TOAST_MS);
+    t.querySelector('.merch-toast-x').addEventListener('click', function () { dismissToast(t); });
+  }
+
+  function dismissToast(t) {
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    t.classList.remove('in');
+    t.classList.add('out');
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 220);
+  }
+
+  function doConfirm() {
+    if (!pending) return;
+    var p = pending;
+    var url = '/merchants/' + p.id + '/' + p.act;
+    closeConfirm();
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf(), 'X-Requested-With': 'fetch' },
+      body: 'csrf=' + encodeURIComponent(csrf()),
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        return { ok: r.ok && !!(j && j.ok), msg: (j && j.msg) || '' };
+      });
+    }).then(function (res) {
+      if (!res.ok) { window.location.href = '/merchants'; return; }
+      // Re-swap the list in place. Every view state (q/sort/dir/page/per/arch)
+      // is in the URL, so re-fetching it re-renders with the new is_active.
+      fetch(window.location.href, { headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { return r.text(); })
+        .then(function (html) { body.innerHTML = html; });
+      showToast(res.msg);
+    }).catch(function () { window.location.href = '/merchants'; });
+  }
+
+  // Delegated on the stable #merch-body node: its innerHTML is swapped by
+  // HTMX (search/sort/page/toggle), but the node itself is never replaced, so
+  // this listener survives every swap and reaches newly-swapped buttons.
+  body.addEventListener('click', function (e) {
+    var b = (e.target && e.target.closest) ? e.target.closest('button[data-merch-act]') : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openConfirm(b.getAttribute('data-merch-act'), b.getAttribute('data-merch-id'), b.getAttribute('data-merch-name'));
+  });
+  cancelBtn.addEventListener('click', closeConfirm);
+  okBtn.addEventListener('click', doConfirm);
+  backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeConfirm(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !backdrop.hidden) closeConfirm(); });
+})();
+</script>
 {{end}}
 
 {{define "merch_body"}}
@@ -73,16 +194,19 @@
       <span class="m-btns">
       <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
       {{if .Active}}
+      <!-- D82f: the button is intercepted by the page's confirm modal (the
+           #merch-body delegated listener reads data-merch-*); without JS the
+           form still POSTs plain (onsubmit confirm -> redirect + flash). -->
       <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
             onsubmit="return confirm('Archive {{.Name}}? It stays in history.')">
         {{template "csrf" $r}}
-        <button class="btn btn-danger small">Archive</button>
+        <button class="btn btn-danger small" data-merch-act="deactivate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Archive</button>
       </form>
       {{else}}
       <form method="post" action="/merchants/{{.ID}}/activate" style="display:inline"
             onsubmit="return confirm('Unarchive {{.Name}}? It returns to the active list.')">
         {{template "csrf" $r}}
-        <button class="btn small">Unarchive</button>
+        <button class="btn small" data-merch-act="activate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Unarchive</button>
       </form>
       {{end}}
       </span>

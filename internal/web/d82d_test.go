@@ -53,7 +53,10 @@ func TestD82dShape(t *testing.T) {
 	if !strings.Contains(tpl, `action="/merchants/{{.ID}}/activate"`) {
 		t.Errorf("D82d: archived rows must offer the /activate endpoint")
 	}
-	if !strings.Contains(tpl, `<button class="btn small">Unarchive</button>`) {
+	// D82f wrapped the button in data-merch-* (the confirm-modal hook), so the
+	// bare <button class="btn small"> no longer matches; the Unarchive label
+	// (plus the /activate action above) is what D82d pinned.
+	if !strings.Contains(tpl, `>Unarchive</button>`) {
 		t.Errorf("D82d: the Unarchive button must replace Archive on archived rows")
 	}
 	if !strings.Contains(tpl, "Unarchive {{.Name}}?") {
@@ -65,7 +68,10 @@ func TestD82dShape(t *testing.T) {
 	if !strings.Contains(goSrc, "func (a *App) handleMerchantActivate(") {
 		t.Errorf("D82d: the activate handler must exist")
 	}
-	if !strings.Contains(goSrc, `UPDATE merchant SET is_active = true WHERE id = $1 AND household_id = $2`) {
+	// D82f parameterised is_active ($1) in the shared setMerchantActive toggle,
+	// so the literal `= true` no longer matches; the household scoping is what
+	// D82d pinned.
+	if !strings.Contains(goSrc, `UPDATE merchant SET is_active = $1 WHERE id = $2 AND household_id = $3`) {
 		t.Errorf("D82d: the handler must restore is_active (household-scoped)")
 	}
 	if !strings.Contains(webGo, `"/merchants/{id}/activate"`) {
