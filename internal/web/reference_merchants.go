@@ -604,7 +604,7 @@ func (a *App) setMerchantActive(w http.ResponseWriter, r *http.Request, active b
 		http.Error(w, "update merchant: "+err.Error(), 500)
 		return
 	}
-	msg := "Merchant deactivated — history keeps its reference."
+	msg := "Merchant successfully deactivated. Existing records keep their reference."
 	if active {
 		msg = "Merchant unarchived."
 	}
