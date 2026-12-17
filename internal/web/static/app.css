@@ -1160,6 +1160,22 @@ th .th-sort {
 }
 th .th-sort:hover { color: var(--accent); }
 th .th-sort.active { color: var(--accent); font-weight: 600; }
+/* D85 (2026-12-17, user request): the header row stays put while the rows
+   scroll - the Categories sub-table pattern (D61). The window is the scroll
+   container (D82c: the toolbar sticks to its top edge, the pager to its
+   bottom), so the header pins BELOW the sticky toolbar: the toolbar is
+   44px tall and sits 16px above the scroll port (top:-16px bleeds through
+   the window's 16px padding), occupying -16..+28 relative to the port -
+   top:28px lands the header row exactly under the toolbar's bottom edge.
+   Re-derive the offset if the toolbar's height or bleed changes. The
+   var(--band) peach is the app's table-header tone (the sub-table, D61)
+   and makes the pinned header opaque - the rows scrolling beneath it
+   cannot show through. At <=760px the header row is display:none (the
+   stacked rows), so the pin only ever engages on desktop. */
+.merchants th {
+  position: sticky; top: 28px; z-index: 1;
+  background: var(--band);
+}
 .merch-pager {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
   margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
