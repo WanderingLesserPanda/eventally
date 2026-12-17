@@ -1,19 +1,26 @@
 {{define "page/reference_merchants"}}
 <!-- D82b (2026-12-16): the standard template - the list lives in the
      full-bleed white window (.acct-page > .acct-window) and the + New
-     merchant button sits in the shared header row (.pane-head-action).
+     Merchant button sits in the shared header row (.pane-head-action).
      D82c (2026-12-16): the table machinery - debounced live search
      (the txns ?q= convention, 350ms), sortable columns, a numbered page
      strip (windowed with ellipses), the per-user rows-per-page
      preference (25/50/75/100), an archived show/hide switch (default:
-     shown), and Archive naming (the app's established term). All list
-     state lives in the URL (?q=&sort=&dir=&page=&per=&arch=0): HTMX
-     swaps #merch-body (the whole window content, toolbar included -
-     the toolbar's controls carry stateful URLs that must stay fresh)
-     in place, no reloads. The search input carries an id so HTMX
-     restores focus to it after each swap (the id-based focus rule).
-     The same URLs render full pages; plain <a>/<form> fallbacks keep
-     every control usable without JS. -->
+     shown), and Archive naming (the app's established term). HTMX swaps
+     #merch-body (the whole window content, toolbar included - the
+     toolbar's controls carry stateful URLs that must stay fresh) in
+     place, no reloads. The search input carries an id so HTMX restores
+     focus to it after each swap (the id-based focus rule).
+     D83 (2026-12-17): the view state moved from the URL to the client -
+     the address bar stays /merchants: every control's href is the bare
+     /merchants and hx-push-url is gone; the server honours the state
+     query params only for in-page requests (a plain navigation renders
+     the default view, so a link can neither show nor steer the state).
+     Stateful URLs exist only in the hx-get requests, and the re-swaps
+     (row actions, the form modal's save) rebuild the state URL from the
+     swapped DOM (listStateURL). The form opens as a modal (the
+     Categories cat_form pattern); its full page remains the no-JS
+     fallback every control's href points at. -->
 <div class="acct-page merchants">
 <div class="acct-window">
   <div id="merch-body" class="merch-body">
@@ -37,6 +44,17 @@
     </div>
   </div>
 </div>
+<!-- D83 (2026-12-17): the new/edit merchant form as a modal (the Categories
+     cat_form pattern, user-directed): openMerchForm() fetches the merch_form
+     fragment in by id and reveals the shell only once the form has arrived
+     (the D54 fetch -> inject -> show order). The host is empty until then;
+     the form's full page (reference_merchant_form.html) remains the no-JS
+     fallback the button's href points at. -->
+<div class="hh-modal-backdrop merch-form-backdrop" id="merchFormBackdrop" hidden>
+  <div class="hh-modal cat-form-modal" role="dialog" aria-modal="true" aria-label="Merchant form">
+    <div id="merch-form-host"></div>
+  </div>
+</div>
 <div class="merch-toasts" id="merchToasts" aria-live="polite"></div>
 <script>
 (function () {
@@ -51,6 +69,39 @@
   var pending = null;      // { act: 'deactivate'|'activate', id, name }
   var toastTimer = null;
   var TOAST_MS = 5000;     // the Salesforce toast auto-dismiss default
+
+  var formBackdrop = document.getElementById('merchFormBackdrop');
+  var formHost = document.getElementById('merch-form-host');
+
+  // D83: view state is client-side (the address bar stays /merchants), so the
+  // list re-swap rebuilds the state URL from the swapped DOM: the toolbar's
+  // hidden state inputs + the query field + the current page number.
+  function listStateURL() {
+    var f = body.querySelector('.merch-search');
+    if (!f) return '/merchants';
+    var g = function (n) { var i = f.querySelector('input[name="' + n + '"]'); return i ? i.value : ''; };
+    var u = '/merchants?sort=' + encodeURIComponent(g('sort') || 'name') +
+      '&dir=' + encodeURIComponent(g('dir') || 'asc') + '&per=' + encodeURIComponent(g('per') || '25');
+    var qv = g('q');
+    if (qv) u += '&q=' + encodeURIComponent(qv);
+    if (f.querySelector('input[name="arch"]')) u += '&arch=0';
+    var cur = body.querySelector('.merch-page-cur');
+    if (cur) u += '&page=' + parseInt(cur.textContent, 10);
+    return u;
+  }
+  function reswapList() {
+    // Re-swap through htmx's own pipeline (htmx.ajax), not a raw innerHTML:
+    // htmx only re-initializes the htmx attributes of content that IT
+    // swapped - a raw body.innerHTML = html leaves the freshly inserted
+    // anchor controls (sort links, the archived switch, the pager) without
+    // htmx listeners, so their next click navigates the full page instead
+    // of swapping in place. The catch keeps the raw-swap fallback.
+    return htmx.ajax('GET', listStateURL(), { target: '#merch-body' }).catch(function () {
+      return fetch(listStateURL(), { headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { return r.text(); })
+        .then(function (html) { body.innerHTML = html; });
+    });
+  }
 
   function csrf() {
     var f = document.querySelector('input[name="csrf"]');
@@ -117,19 +168,79 @@
       });
     }).then(function (res) {
       if (!res.ok) { window.location.href = '/merchants'; return; }
-      // Re-swap the list in place. Every view state (q/sort/dir/page/per/arch)
-      // is in the URL, so re-fetching it re-renders with the new is_active.
-      fetch(window.location.href, { headers: { 'X-Requested-With': 'fetch' } })
-        .then(function (r) { return r.text(); })
-        .then(function (html) { body.innerHTML = html; });
+      // Re-swap the list in place. D83: the address bar no longer carries the
+      // view state, so reswapList() rebuilds the state URL from the DOM (the
+      // old window.location.href re-fetch would have lost every filter).
+      reswapList();
       showToast(res.msg);
     }).catch(function () { window.location.href = '/merchants'; });
   }
 
+  // D83: the new/edit form modal (the Categories cat_form pattern).
+  // openMerchForm fetches the merch_form fragment, injects it, THEN reveals
+  // the shell (the D54 order - no empty window flash); the form submits by
+  // fetch with the CSRF token + X-Requested-With. A JSON answer (success)
+  // closes the modal, re-swaps the list and toasts the server message; an
+  // HTML answer is the re-rendered form (a validation error) re-injected in
+  // place with its name field refocused.
+  function closeMerchForm() { formBackdrop.hidden = true; }
+  function wireMerchForm(form) {
+    if (!form) return;
+    form.onsubmit = function (e) { e.preventDefault(); return submitMerchForm(form); };
+    var cancel = form.querySelector('a[href="/merchants"]');
+    if (cancel) cancel.onclick = function (e) { e.preventDefault(); closeMerchForm(); };
+  }
+  function submitMerchForm(form) {
+    var data = new URLSearchParams(new FormData(form)).toString();
+    fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf(), 'X-Requested-With': 'fetch' },
+      body: data,
+    }).then(function (r) {
+      var ct = r.headers.get('Content-Type') || '';
+      if (!r.ok) { alert('Save failed (HTTP ' + r.status + ')'); return; }
+      if (ct.indexOf('application/json') !== -1) {
+        return r.json().then(function (j) {
+          closeMerchForm();
+          reswapList();
+          if (j && j.msg) showToast(j.msg);
+        });
+      }
+      return r.text().then(function (html) {
+        formHost.innerHTML = html;
+        wireMerchForm(formHost.querySelector('form'));
+        var nameIn = formHost.querySelector('input[name="name"]');
+        if (nameIn) nameIn.focus();
+      });
+    }).catch(function () { alert('Save failed (network).'); });
+  }
+  function openMerchForm(mode, id) {
+    var url = mode === 'edit' ? '/merchants/' + encodeURIComponent(id) : '/merchants/new';
+    fetch(url, { headers: { 'X-Requested-With': 'fetch' } }).then(function (r) {
+      if (!r.ok) { alert('Request failed (HTTP ' + r.status + ')'); return ''; }
+      return r.text();
+    }).then(function (html) {
+      if (!html) return;
+      formHost.innerHTML = html;
+      wireMerchForm(formHost.querySelector('form'));
+      formBackdrop.hidden = false;
+      var nameIn = formHost.querySelector('input[name="name"]');
+      if (nameIn) nameIn.focus();
+    });
+  }
+
   // Delegated on the stable #merch-body node: its innerHTML is swapped by
-  // HTMX (search/sort/page/toggle), but the node itself is never replaced, so
-  // this listener survives every swap and reaches newly-swapped buttons.
+  // HTMX (search/sort/page/toggle) and by reswapList, but the node itself is
+  // never replaced, so this listener survives every swap and reaches the
+  // newly-swapped row controls (the Edit link opens the form modal, D83).
   body.addEventListener('click', function (e) {
+    var ed = (e.target && e.target.closest) ? e.target.closest('a[data-merch-edit]') : null;
+    if (ed) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMerchForm('edit', ed.getAttribute('data-merch-edit'));
+      return;
+    }
     var b = (e.target && e.target.closest) ? e.target.closest('button[data-merch-act]') : null;
     if (!b) return;
     e.preventDefault();
@@ -139,7 +250,46 @@
   cancelBtn.addEventListener('click', closeConfirm);
   okBtn.addEventListener('click', doConfirm);
   backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeConfirm(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !backdrop.hidden) closeConfirm(); });
+  // The header's + New Merchant button lives in the layout (outside the swap
+  // region, rendered once per page load) - a direct listener reaches it.
+  var newBtn = document.querySelector('a[data-merch-new]');
+  if (newBtn) newBtn.addEventListener('click', function (e) { e.preventDefault(); openMerchForm('new', 0); });
+  if (formBackdrop) formBackdrop.addEventListener('click', function (e) { if (e.target === formBackdrop) closeMerchForm(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!formBackdrop.hidden) { closeMerchForm(); return; }
+    if (!backdrop.hidden) closeConfirm();
+  });
+  // D83: the Show Archived switch's slide. A CSS transition (transform on the
+  // knob, background on the track) fires only when an element CHANGES state -
+  // but the toggle re-swaps #merch-body, so the switch is re-created already
+  // in its final state and the slide would never play. After each swap, when
+  // the switch's state changed since the last render, pin the knob + track to
+  // the OLD position inline, force a reflow, then release: the CSS transition
+  // animates from the pinned (old) state to the class-defined (new) state. The
+  // toggle itself stays in-page (no reload - the standard for filters).
+  var lastArch = null;
+  (function () {
+    var sw0 = body.querySelector('.merch-arch .switch');
+    if (sw0) lastArch = sw0.classList.contains('on') ? 'on' : 'off';
+  })();
+  body.addEventListener('htmx:afterSwap', function () {
+    var sw = body.querySelector('.merch-arch .switch');
+    if (!sw) return;
+    var cur = sw.classList.contains('on') ? 'on' : 'off';
+    if (lastArch !== null && cur !== lastArch) {
+      var knob = sw.querySelector('.knob');
+      var rootStyle = getComputedStyle(document.documentElement);
+      if (knob) knob.style.transform = cur === 'on' ? 'translateX(0)' : 'translateX(18px)';
+      sw.style.background = cur === 'on' ? rootStyle.getPropertyValue('--line').trim() : rootStyle.getPropertyValue('--ok').trim();
+      void sw.offsetWidth; // reflow: the transition now has a start state
+      requestAnimationFrame(function () {
+        if (knob) knob.style.transform = '';
+        sw.style.background = '';
+      });
+    }
+    lastArch = cur;
+  });
 })();
 </script>
 {{end}}
@@ -162,9 +312,13 @@
   </form>
   <label class="merch-arch">
     <span>Show Archived</span>
-    <a class="switch{{if .ArchShown}} on{{end}}" href="{{.ArchToggleURL}}" role="switch"
+    <!-- D83: the href is the bare /merchants (the plain navigation renders
+         the default view - the link can neither show nor steer the state);
+         the stateful URL rides the htmx request only (in-page, no address
+         bar). hx-push-url is gone: the address bar stays /merchants. -->
+    <a class="switch{{if .ArchShown}} on{{end}}" href="/merchants" role="switch"
        aria-checked="{{if .ArchShown}}true{{else}}false{{end}}"
-       hx-get="{{.ArchToggleURL}}" hx-target="#merch-body" hx-push-url="true"><span class="knob"></span></a>
+       hx-get="{{.ArchToggleURL}}" hx-target="#merch-body"><span class="knob"></span></a>
   </label>
 </div>
 {{if .Total}}
@@ -172,8 +326,8 @@
 <table>
   <tr>
     {{range .Sorts}}
-    <th class="{{if eq .Key "total"}}money{{end}}"><a class="th-sort{{if .Active}} active{{end}}" href="{{.Href}}"
-        hx-get="{{.Href}}" hx-target="#merch-body" hx-push-url="true">{{.Label}}{{if and .Active (eq .Dir "asc")}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-up"/></svg>{{else if .Active}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-down"/></svg>{{end}}</a></th>
+    <th class="{{if eq .Key "total"}}money{{end}}"><a class="th-sort{{if .Active}} active{{end}}" href="/merchants"
+        hx-get="{{.Href}}" hx-target="#merch-body">{{.Label}}{{if and .Active (eq .Dir "asc")}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-up"/></svg>{{else if .Active}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-down"/></svg>{{end}}</a></th>
     {{end}}
     <th></th>
   </tr>
@@ -192,7 +346,7 @@
     <td class="row-actions m-actions">
       {{if not .Active}}<span class="tag m-arch-mobile">Archived</span>{{end}}
       <span class="m-btns">
-      <a class="btn small" href="/merchants/{{.ID}}">Edit</a>
+      <a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>
       {{if .Active}}
       <!-- D82f: the button is intercepted by the page's confirm modal (the
            #merch-body delegated listener reads data-merch-*); without JS the
@@ -217,20 +371,20 @@
 <div class="merch-pager">
   <span class="merch-showing">Showing {{.ShowFrom}}-{{.ShowTo}} of {{.Total}}</span>
   <span class="merch-per">Rows
-    <select name="per" hx-get="{{.PerSelectURL}}" hx-trigger="change" hx-target="#merch-body" hx-push-url="true">
+    <select name="per" hx-get="{{.PerSelectURL}}" hx-trigger="change" hx-target="#merch-body">
       {{range $p := .PerOptions}}<option value="{{$p}}" {{if eq $p $.Per}}selected{{end}}>{{$p}}</option>{{end}}
     </select>
   </span>
   <span class="merch-pages">
-    {{if .PrevURL}}<a class="merch-nav" href="{{.PrevURL}}" aria-label="Previous page"
-        hx-get="{{.PrevURL}}" hx-target="#merch-body" hx-push-url="true"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></span>{{end}}
+    {{if .PrevURL}}<a class="merch-nav" href="/merchants" aria-label="Previous page"
+        hx-get="{{.PrevURL}}" hx-target="#merch-body"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-left"/></svg></span>{{end}}
     {{range .PageWindow}}
       {{if .Ellipsis}}<span class="merch-ellipsis">&hellip;</span>
       {{else if .Current}}<span class="merch-page-cur" aria-current="page">{{.Num}}</span>
-      {{else}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#merch-body" hx-push-url="true">{{.Num}}</a>{{end}}
+      {{else}}<a href="/merchants" hx-get="{{.URL}}" hx-target="#merch-body">{{.Num}}</a>{{end}}
     {{end}}
-    {{if .NextURL}}<a class="merch-nav" href="{{.NextURL}}" aria-label="Next page"
-        hx-get="{{.NextURL}}" hx-target="#merch-body" hx-push-url="true"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></span>{{end}}
+    {{if .NextURL}}<a class="merch-nav" href="/merchants" aria-label="Next page"
+        hx-get="{{.NextURL}}" hx-target="#merch-body"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></a>{{else}}<span class="merch-nav merch-nav-disabled" aria-hidden="true"><svg class="ic" width="16" height="16"><use href="/static/lucide/lucide.svg#chevron-right"/></svg></span>{{end}}
   </span>
 </div>
 {{else}}
@@ -239,5 +393,5 @@
 {{end}}
 
 {{define "headActionMerchant"}}
-<a class="btn-primary" href="/merchants/new"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>New merchant</span></span></a>
+<a class="btn-primary" href="/merchants/new" data-merch-new=""><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>New Merchant</span></span></a>
 {{end}}

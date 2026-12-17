@@ -1028,6 +1028,9 @@ form > .row-act:hover { color: var(--accent); }
    [hidden] rule lets the confirm backdrop hide despite .hh-modal-backdrop's
    display:flex (the UA [hidden] rule loses to a class). */
 .merch-act-backdrop[hidden] { display: none !important; }
+/* D83: same [hidden] trick for the form modal's shell (the UA [hidden] rule
+   loses to .hh-modal-backdrop's display:flex). */
+.merch-form-backdrop[hidden] { display: none !important; }
 .merch-toasts {
   position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
   z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
@@ -1068,7 +1071,12 @@ form > .row-act:hover { color: var(--accent); }
   position: sticky; top: -16px; z-index: 2;
   background: var(--card); padding: 8px 0 0; margin-top: -8px;
 }
-.merch-search { position: relative; display: flex; align-items: center; flex: 1 1 auto; }
+/* D83: the wrapper is capped at the input's former max-width - the clear
+   (x) is positioned absolutely at the wrapper's right edge, so without the
+   cap the x floats out beside the (narrower) input, next to the Show
+   Archived switch, on wide windows. The input now fills the capped
+   wrapper; its min-width keeps it usable on narrow screens. */
+.merch-search { position: relative; display: flex; align-items: center; flex: 1 1 auto; max-width: 340px; }
 .merch-search-ic {
   position: absolute; left: 0.6rem; display: inline-flex; align-items: center;
   color: var(--muted); pointer-events: none;
@@ -1086,7 +1094,7 @@ form > .row-act:hover { color: var(--accent); }
      bottom-aligns the input, so the icon/clear (centred in the wrapper)
      sit 2px above the text. Hug the input so wrapper centre = text centre. */
   margin-top: 0;
-  padding: 0.32rem 0.6rem 0.32rem 2.15rem; flex: 1 1 auto; min-width: 140px; max-width: 340px;
+  padding: 0.32rem 0.6rem 0.32rem 2.15rem; flex: 1 1 auto; min-width: 140px;
 }
 .merch-search-in::placeholder { font-style: italic; color: var(--muted); }
 /* D82d: the clear (×) control - the functional right-edge slot the icon
@@ -1116,21 +1124,26 @@ form > .row-act:hover { color: var(--accent); }
 /* The archived show/hide switch (user request 2026-12-16, iOS-switch
    baseline): the ON state uses the theme's --ok sea green (the palette's
    existing success colour, warm-toned against the terracotta accent);
-   OFF is the theme's line cream. */
+   OFF is the theme's line cream.
+   D83 (2026-12-17): the knob slides via a transform transition (compositor-
+   friendly, the light approach - no keyframes or JS animation); the page's
+   JS replays the slide after each swap when the state changed, because the
+   toggle's HTMX swap re-creates the switch already in its final state (a
+   transition only fires on a state CHANGE of a live element). */
 .switch {
   position: relative; display: inline-block; flex: 0 0 auto;
   width: 40px; height: 22px; border-radius: 11px;
   background: var(--line); text-decoration: none;
-  transition: background 0.15s ease;
+  transition: background 0.18s ease;
 }
 .switch .knob {
   position: absolute; top: 2px; left: 2px;
   width: 18px; height: 18px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 2px rgba(28, 36, 48, 0.25);
-  transition: left 0.15s ease;
+  transform: translateX(0); transition: transform 0.18s ease;
 }
 .switch.on { background: var(--ok); }
-.switch.on .knob { left: 20px; }
+.switch.on .knob { transform: translateX(18px); }
 .merch-count-row { margin-bottom: 0.5rem; }
 .merch-count { font-size: 0.8rem; color: var(--muted); }
 /* Sortable headers: plain links, the active column in the accent with
@@ -1453,8 +1466,32 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 .cats { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
 /* 2026-11-30: 1.5px rule (was 1px; a first 2px revision read a bit thick
    to the user, revised to 1.5px) so it survives sub-pixel anti-aliasing
-   at browser zoom-out, matching the vertical divider's 1.5px width. */
-.cat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 0.7rem; margin-bottom: 0.9rem; }
+   at browser zoom-out.
+   D84 (2026-12-17, user feedback A/B/C): at non-integer device pixel
+   ratios (125%/150% scaling, mobile emulation) the page's divider lines
+   read as different weights - the horizontal line under the tabs and the
+   vertical pane divider in screenshot A, the toolbar line and the D63g
+   mobile strip in screenshot B; at integer DPRs they matched (screenshot
+   C). Measured at DPR 1.25, two 1.5px background strips of the same
+   colour rasterize to different profiles depending on WHERE each lands in
+   the device-pixel grid: the toolbar strip spread (28, 37, 28) over three
+   rows, the pane divider (19, 28) over two - the rasterizer's sub-pixel
+   grid-fitting reshapes fills under ~2 device px in a position-dependent
+   way, so no CSS width can make 1.5px lines position-stable at fractional
+   DPR. The fix keeps the approved 1.5px visual weight but draws it as a
+   2px band at 75% alpha (2 device px or more at every common DPR, above
+   the grid-fit range, with an honest, position-stable coverage and a
+   constant total ink of 1.5px worth): the profile is (0.75, 0.75, ...)
+   at DPR 1/1.5/2 and the total ink never changes at DPR 1.25. All three
+   lines on the page (this strip, .cat-div-v, the mobile .cat-detail::before
+   strip) use the same band, so they render identically at any DPR. The
+   zoom-out survival from 2026-11-30 is preserved: at 80% zoom on a 1x
+   monitor the band is 1.6 device px at 75% alpha = 1.2 ink, exactly the
+   current 1.5px solid line's 1.2. The .cat-div-v junction stays seamless:
+   the strip's top edge touches the line's bottom edge (no overlap, so the
+   alpha can't double-darken the junction). */
+.cat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; position: relative; padding-bottom: 0.7rem; margin-bottom: 0.9rem; }
+.cat-toolbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: color-mix(in srgb, var(--line) 75%, transparent); }
 .cat-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 /* D51 (2026-12-02, fb screenshot B): the Add Category button must stay a
    single line and keep hugging the right edge. The actions group never
@@ -1535,12 +1572,15 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
    invisibility (user report: gone at 80% zoom on a 1x-density monitor,
    at 60% on a HiDPI laptop); at 1.5px it keeps a full-strength device
    pixel down to ~65% zoom (1.2 device px at 80%, ~1.35 at 60% on a
-   1.5x panel). The toolbar rule below is 1.5px to match. D38 feedback
+   1.5x panel). Since D84 (2026-12-17) the toolbar line and this divider
+   are drawn as the same 2px-at-75%-alpha band (the 1.5px visual weight,
+   position-stable at any DPR - see the .cat-toolbar comment), so both
+   dividers render identically at any screen scaling. D38 feedback
    r3: the negative top margin runs the line UP through the toolbar's
    margin-bottom so its top edge meets the horizontal rule under the tabs
    exactly - seamless junction (reference: the user's To-be Categories
    image, verified at 0px gap). */
-.cat-div-v { flex: 0 0 1.5px; background: var(--line); margin: -0.9rem 1.2rem 0 0; } /* D62: left margin 0 - the left pane now extends out to the divider (its right gutter provides the gap) */
+.cat-div-v { flex: 0 0 2px; background: color-mix(in srgb, var(--line) 75%, transparent); margin: -0.9rem 1.2rem 0 0; } /* D62: left margin 0 - the left pane now extends out to the divider (its right gutter provides the gap) */
 .cat-detail { flex: 1 1 auto; min-width: 0; }
 .cat-list { list-style: none; margin: 0; padding: 0; }
 .cat-row {
@@ -2171,10 +2211,11 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
   .mainpane:has(> main.container-bleed) .pane-head-action { position: relative; top: 11.39px; }
   /* D63g (2026-12-16, categories round, user-approved mockup): horizontal
      divider between the stacked parent list and the detail section below
-     it - same 1.5px var(--line) weight as the desktop .cat-toolbar
-     border-bottom (the mobile layout lost the toolbar's line when the
-     panes stack). */
-  .cat-detail::before { content: ''; display: block; height: 1.5px; background: var(--line); margin: 8px 0; }
+     it - since D84 (2026-12-17) the same 2px-at-75%-alpha band as the
+     desktop .cat-toolbar line and .cat-div-v (the mobile layout lost the
+     toolbar's line when the panes stack; all three lines share one band,
+     so they render identically at any DPR). */
+  .cat-detail::before { content: ''; display: block; height: 2px; background: color-mix(in srgb, var(--line) 75%, transparent); margin: 8px 0; }
 }
 /* D80b item 2 (item 2): the plus glyph carries ~2.9px of whitespace inside
    its 14px sprite box, so the button's left ink gap (20.5px) read wider than

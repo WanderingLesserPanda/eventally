@@ -55,8 +55,11 @@ func TestD82cShape(t *testing.T) {
 			t.Errorf("D82c: the %q column (%s) must be a sortable column", col.label, col.key)
 		}
 	}
-	if !strings.Contains(tpl, `class="th-sort{{if .Active}} active{{end}}" href="{{.Href}}"`) {
-		t.Errorf("D82c: the column headers must be sort links (th-sort, state in the URL)")
+	// D83 re-pin: the sort link's stateful URL now rides the hx-get request
+	// only (the address bar stays /merchants, so the href is the bare path -
+	// a plain navigation renders the default view).
+	if !strings.Contains(tpl, `class="th-sort{{if .Active}} active{{end}}" href="/merchants"`) {
+		t.Errorf("D82c: the column headers must be sort links (th-sort, D83: state in the hx-get request, bare href)")
 	}
 	if !strings.Contains(tpl, `lucide.svg#arrow-up"`) || !strings.Contains(tpl, `lucide.svg#arrow-down"`) {
 		t.Errorf("D82c: the active sort column must show its direction arrow (lucide arrow-up/arrow-down)")

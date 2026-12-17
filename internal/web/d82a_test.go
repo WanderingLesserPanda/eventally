@@ -27,8 +27,10 @@ func TestD82aShape(t *testing.T) {
 		t.Errorf("D82a: the name cell should render the plain name")
 	}
 	// The explicit Edit button stays (the only path to the form).
-	if !strings.Contains(s, `<a class="btn small" href="/merchants/{{.ID}}">Edit</a>`) {
-		t.Errorf("D82a: the row's Edit button must remain")
+	// D83 re-pin: it gained data-merch-edit (opens the form modal in-page;
+	// the href stays the no-JS fallback page).
+	if !strings.Contains(s, `<a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
+		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook)")
 	}
 	// The deactivate form stays.
 	if !strings.Contains(s, `action="/merchants/{{.ID}}/deactivate"`) {

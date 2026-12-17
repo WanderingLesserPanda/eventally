@@ -62,8 +62,10 @@ func TestD82bShape(t *testing.T) {
 	if strings.Contains(tpl, `<a href="/merchants/{{.ID}}">{{.Name}}</a>`) {
 		t.Errorf("D82a: the merchant name must not be a link")
 	}
-	if !strings.Contains(tpl, `<a class="btn small" href="/merchants/{{.ID}}">Edit</a>`) {
-		t.Errorf("D82a: the row's Edit button must remain")
+	// D83 re-pin: the Edit link gained data-merch-edit (it opens the form
+	// modal in-page; the href stays the no-JS fallback page).
+	if !strings.Contains(tpl, `<a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
+		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook)")
 	}
 
 	// The struct carries the computed total.

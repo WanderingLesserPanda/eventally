@@ -161,12 +161,23 @@ func TestD38Shape(t *testing.T) {
 	// thick to the user) so the line keeps a full-strength device pixel
 	// at the user's zoom levels, where a 1px line anti-aliases into
 	// invisibility; the toolbar rule matches at 1.5px.
-	if !hasRule(css, ".cat-div-v", "flex: 0 0 1.5px") {
-		t.Errorf("fb2: .cat-div-v must be flex: 0 0 1.5px (a shrinkable item collapses to 0)")
+	// D84 (2026-12-17, user feedback A/B/C): the 1.5px width itself caused
+	// the inconsistency the user reported - at non-integer DPRs the
+	// rasterizer's sub-pixel grid-fitting reshapes 1.5px fills
+	// position-dependently, so the horizontal and vertical dividers read as
+	// different weights (and a CSS border vs a background strip added a
+	// second, mechanism-level difference). Superseded: every divider line
+	// on the page is now the same 2px band at 75% alpha - the approved
+	// 1.5px visual weight (2 x 0.75 = 1.5), but position-stable at any DPR
+	// (2 device px or more at every common DPR, above the grid-fit range).
+	if !hasRule(css, ".cat-div-v", "flex: 0 0 2px") {
+		t.Errorf("fb2: .cat-div-v must be flex: 0 0 2px (a shrinkable item collapses to 0; D84 band)")
 	}
-	// 2026-11-30: the horizontal rule under the toolbar is 1.5px to match.
-	if !hasRule(css, ".cat-toolbar", "border-bottom: 1.5px solid var(--line)") {
-		t.Errorf("fb2: .cat-toolbar must keep the 1.5px horizontal rule")
+	// D84: the horizontal rule under the toolbar is the same 2px-at-75%-alpha
+	// band (drawn as a background strip, not a border).
+	if !hasRule(css, ".cat-toolbar", "position: relative") ||
+		!strings.Contains(css, `.cat-toolbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: color-mix(in srgb, var(--line) 75%, transparent); }`) {
+		t.Errorf("fb2: .cat-toolbar must keep the horizontal rule (D84: the 2px band as a background strip)")
 	}
 	// The left pane is capped so it does not get too wide on large monitors.
 	// D62 grew the cap by 2 x the gutter (the pane extends into the card's

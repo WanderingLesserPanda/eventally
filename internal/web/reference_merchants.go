@@ -237,6 +237,17 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 		page = 1
 	}
 
+	// D83 (2026-12-17): view state is client-side. A plain navigation (a typed
+	// or shared /merchants link, back/forward, a no-JS control) renders the
+	// DEFAULT view: the address bar never shows the state and a link cannot
+	// steer it. In-page requests (the HTMX controls, the form modal's fetch
+	// re-swap) carry the state as query params and are honoured.
+	if !inPage(r) {
+		q, sortKey, dir = "", "name", "asc"
+		per, perExplicit = 25, false
+		archHidden, page = false, 1
+	}
+
 	// The rows-per-page preference (user decision 2026-12-16: PER USER):
 	// an explicit ?per= wins and is persisted (only when it differs from
 	// the stored value, so steady-state requests never write); otherwise
@@ -440,13 +451,23 @@ func (a *App) categoryOptionsForMerchants(ctx context.Context, hh int64) []Categ
 	return out
 }
 
+// renderMerchantForm renders the new/edit form. D83: in-page clients (the
+// form modal's fetch) get the bare merch_form fragment - the Categories
+// cat_form pattern; a plain browser (no JS) gets the full page, whose form
+// still submits by full-page POST.
 func (a *App) renderMerchantForm(w http.ResponseWriter, r *http.Request, f MerchantForm) {
-	a.render(w, r, http.StatusOK, "reference_merchant_form.html", map[string]any{
+	data := map[string]any{
 		"Title":   "Merchant form",
 		"Section": "merchants",
 		"F":       f,
 		"Editing": f.ID > 0,
-	})
+	}
+	if inPage(r) {
+		data["Session"] = sessionFromContext(r.Context())
+		a.renderFragment(w, r, http.StatusOK, "merch_form", data)
+		return
+	}
+	a.render(w, r, http.StatusOK, "reference_merchant_form.html", data)
 }
 
 func (a *App) parseMerchantForm(r *http.Request, f MerchantForm) MerchantForm {
@@ -512,7 +533,17 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 		a.renderMerchantForm(w, r, f)
 		return
 	}
-	a.redirectRef(w, r, "/merchants", "Merchant created.")
+	// D83: in-page (the form modal) clients get JSON {ok,msg} and toast it -
+	// the old redirect + ?msg= flash (banner displaced the table, the message
+	// rode the link) is the no-JS fallback only.
+	msg := "Merchant created."
+	if inPage(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "msg": msg})
+		return
+	}
+	a.redirectRef(w, r, "/merchants", msg)
 }
 
 func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
@@ -582,7 +613,16 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 		a.renderMerchantForm(w, r, f)
 		return
 	}
-	a.redirectRef(w, r, "/merchants", "Merchant saved.")
+	// D83: in-page (the form modal) clients get JSON {ok,msg} and toast it;
+	// the redirect + ?msg= flash is the no-JS fallback only.
+	msg := "Merchant saved."
+	if inPage(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "msg": msg})
+		return
+	}
+	a.redirectRef(w, r, "/merchants", msg)
 }
 
 // setMerchantActive toggles merchant.is_active (Archive = false, Unarchive =

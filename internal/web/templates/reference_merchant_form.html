@@ -1,6 +1,23 @@
 {{define "page/reference_merchant_form"}}
+<!-- D83 (2026-12-17): the no-JS fallback. With JavaScript the form opens as
+     a modal on the Merchants list page (the D83 form modal, the Categories
+     cat_form pattern); a plain browser navigates here instead and the same
+     form submits by full-page POST -> redirect. -->
 <div class="card">
-  <h1>{{if .Editing}}Edit merchant{{else}}New merchant{{end}}</h1>
+  {{template "merch_form" .}}
+</div>
+{{end}}
+
+<!-- merch_form: the new/edit merchant form, shared by the full page (above)
+     and the in-page modal (D83): the server renders it as a fragment for
+     in-page clients (X-Requested-With: fetch); the modal submits by fetch -
+     a JSON answer (success) closes it, re-swaps the list and toasts the
+     server message; an HTML answer is the re-rendered form (validation
+     error) re-injected in place. The .cat-form wrapper reuses the Categories
+     form look (the user-directed "same modal window approach"). -->
+{{define "merch_form"}}
+<div class="cat-form">
+  <h3 class="cat-form-title">{{if .Editing}}Edit Merchant{{else}}New Merchant{{end}}</h3>
   {{if .F.Err}}<div class="error">{{.F.Err}}</div>{{end}}
   <form method="post" action="{{if .Editing}}/merchants/{{.F.ID}}{{else}}/merchants{{end}}">
     {{template "csrf" .}}

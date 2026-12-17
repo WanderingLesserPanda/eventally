@@ -21,7 +21,9 @@ func TestD63gShape(t *testing.T) {
 	}
 	css := string(b)
 
-	const rule = ".cat-detail::before { content: ''; display: block; height: 1.5px; background: var(--line); margin: 8px 0; }"
+	// D84 (2026-12-17): the rule moved from 1.5px solid to the shared
+	// 2px-at-75%-alpha band (see the .cat-toolbar comment in app.css).
+	const rule = ".cat-detail::before { content: ''; display: block; height: 2px; background: color-mix(in srgb, var(--line) 75%, transparent); margin: 8px 0; }"
 	count := strings.Count(css, rule)
 	if count != 1 {
 		t.Fatalf("D63g: the divider rule must occur exactly once (mobile-only), got %d", count)

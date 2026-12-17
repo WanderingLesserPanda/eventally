@@ -58,8 +58,11 @@ func TestD82fShape(t *testing.T) {
 	if !strings.Contains(tpl, `X-CSRF-Token`) || !strings.Contains(tpl, `X-Requested-With': 'fetch'`) {
 		t.Errorf("D82f: the confirm must POST in-page with the CSRF token")
 	}
-	if !strings.Contains(tpl, `window.location.href`) || !strings.Contains(tpl, `body.innerHTML = html`) {
-		t.Errorf("D82f: after the action the list must re-swap in place (re-fetch the current URL)")
+	// D83 re-pin: the re-swap rebuilds the state URL from the swapped DOM
+	// (the address bar no longer carries the view state), so the old
+	// window.location re-fetch is gone; the in-place innerHTML swap stays.
+	if !strings.Contains(tpl, `reswapList()`) || !strings.Contains(tpl, `body.innerHTML = html`) {
+		t.Errorf("D82f: after the action the list must re-swap in place (D83: via listStateURL, not window.location)")
 	}
 
 	// 2. The Salesforce-style dismissible toast (floating, non-displacing,
