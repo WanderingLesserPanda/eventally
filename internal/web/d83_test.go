@@ -126,6 +126,18 @@ func TestD83Shape(t *testing.T) {
 		}
 	}
 
+	// D83a: the Show Archived switch sits on the toolbar's right edge. D83's
+	//    wrapper cap stopped the search form from growing into the free
+	//    space, so the switch no longer lands right of it by flow; the auto
+	//    margin pins it (and right-aligns it on its own line when the
+	//    toolbar wraps).
+	if m := strings.Index(css, ".merch-arch {"); m != -1 {
+		end := strings.Index(css[m:], "\n}")
+		if end == -1 || !strings.Contains(css[m:m+end], "margin-left: auto") {
+			t.Errorf("D83a: the .merch-arch switch must be pinned to the toolbar's right edge (margin-left: auto)")
+		}
+	}
+
 	// 6. The switch slide: a transform transition (not left), and the
 	//    after-swap replay (the toggle itself stays in-page).
 	for _, want := range []string{

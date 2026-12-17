@@ -1120,6 +1120,12 @@ form > .row-act:hover { color: var(--accent); }
   display: inline-flex; align-items: center; gap: 0.45rem;
   font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none;
   white-space: nowrap;
+  /* D83a: pinned to the toolbar's right edge - D83's max-width cap stopped
+     the search form from growing into the free space, so this label no
+     longer lands right of it by flow (it sat beside the search bar). The
+     auto margin absorbs the slack at every width (and right-aligns it on
+     its own line when the toolbar wraps). */
+  margin-left: auto;
 }
 /* The archived show/hide switch (user request 2026-12-16, iOS-switch
    baseline): the ON state uses the theme's --ok sea green (the palette's
