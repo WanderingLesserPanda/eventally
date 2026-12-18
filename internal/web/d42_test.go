@@ -194,8 +194,11 @@ func TestD42ArchiveConfirm(t *testing.T) {
 
 	for _, want := range []string{
 		`class="hh-modal cat-arch-modal"`,
-		`aria-label="Archive category"`,
-		"Archive category?",
+		// D87 (2026-12-17): the heading + aria-label are bound (archTitle())
+		// because the modal now gates unarchive as well - the static
+		// 'Archive category?' markup is gone (pinned in d87_test.go).
+		`x-bind:aria-label="archTitle()"`,
+		`x-text="archTitle()"`,
 		`x-text="archBody()"`,
 		`cat-arch-confirm`,
 		`@click="doArchive()"`,

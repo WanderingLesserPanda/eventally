@@ -39,14 +39,17 @@
   <!-- D42 B3 (fb 05 item 17): the archive confirm is the app's own modal -
        the browser confirm() is gone from BOTH archive paths (the sub-table
        row and the Edit-modal footer button). Cancel dismisses; Archive runs
-       the same POST + refresh the confirm() used to gate. -->
+       the same POST + refresh the confirm() used to gate.
+       D87 (2026-12-17): the modal now gates UNARCHIVE as well (the D82f
+       merchants pattern) - the title, body, and confirm label switch on the
+       archConfirm mode; the endpoint switch lives in doArchive(). -->
   <div x-show="archConfirm" x-cloak x-transition:enter-start="modal-anim-enter-start" x-transition:enter-end="modal-anim-enter-end" x-transition:leave-start="modal-anim-leave-start" x-transition:leave-end="modal-anim-leave-end" class="hh-modal-backdrop" @click.self="cancelArchive()">
-    <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-label="Archive category">
-      <h3>Archive category?</h3>
+    <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" x-bind:aria-label="archTitle()">
+      <h3 x-text="archTitle()"></h3>
       <p class="cat-arch-body" x-text="archBody()"></p>
       <div class="cat-arch-actions">
         <button type="button" class="btn" @click="cancelArchive()">Cancel</button>
-        <button type="button" class="btn cat-arch-confirm" @click="doArchive()">Archive</button>
+        <button type="button" class="btn cat-arch-confirm" @click="doArchive()" x-text="archConfirm && archConfirm.mode === 'unarchive' ? 'Unarchive' : 'Archive'">Archive</button>
       </div>
     </div>
   </div>
@@ -122,7 +125,7 @@
     <td class="money"><span class="mn">{{if .HasBudget}}{{money .Budget}}{{if eq .BudgetMode "part_of_parent"}} <span class="muted small">(of parent)</span>{{end}}{{else}}-{{end}}</span></td>
     <td class="cat-op">
       <a class="btn-link small" href="/settings/categories/{{.ID}}" @click.prevent="openForm('edit', {{.ID}}, 0)">Edit</a>
-      {{if .Active}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="archiveSub($event, {{.ID}})">Archive</button>{{else}}<button type="button" class="btn-link small" @click="unarchiveSub({{.ID}})">Unarchive</button>{{end}}
+      {{if .Active}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="archiveSub($event, {{.ID}})">Archive</button>{{else}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="unarchiveSub($event, {{.ID}})">Unarchive</button>{{end}}
       <svg class="ic cat-grip" width="24" height="24" title="Reorder" tabindex="0" role="button"
          aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"><use href="/static/lucide/lucide.svg#grip-vertical"/></svg>
     </td>

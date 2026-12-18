@@ -59,9 +59,12 @@ func TestD86Shape(t *testing.T) {
 		}
 	}
 	// Every reported operation toasts the SERVER's message; the form save
-	// parses the JSON body for it.
-	if got := strings.Count(layout, `this.toast(d && d.msg)`); got != 4 {
-		t.Errorf("D86: want 4 post-based call sites toasting (archive fromModal + sub, unarchive fromModal + sub), got %d", got)
+	// parses the JSON body for it. D87: the unarchive paths no longer POST
+	// directly - they ask through the confirm modal, so the only direct
+	// post->toast call sites are doArchive's two refresh branches (which
+	// serve BOTH archive and unarchive).
+	if got := strings.Count(layout, `this.toast(d && d.msg)`); got != 2 {
+		t.Errorf("D86/D87: want 2 post-based call sites toasting (doArchive fromModal + sub), got %d", got)
 	}
 	if !strings.Contains(layout, `this.toast(data && data.msg)`) {
 		t.Errorf("D86: the form save must toast the server's msg from the JSON body")

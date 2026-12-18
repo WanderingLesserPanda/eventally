@@ -558,10 +558,21 @@ document.addEventListener('alpine:init', () => {
     // { id, name, count, fromModal }; count is the top-level row's
     // direct-subcategory count (read from the left pane's .cat-count) or null
     // for a subcategory row (the body then carries no count phrase).
+    // D87 (2026-12-17): + mode ('archive' | 'unarchive') - BOTH actions now
+    // run through this modal (the D82f merchants pattern: one modal, the
+    // title/body/button label switch). Supersedes Q11 (2026-11-21):
+    // "Unarchive = plain link, no confirm."
     archConfirm: null,
+    archTitle() {
+      const a = this.archConfirm;
+      return a && a.mode === 'unarchive' ? 'Unarchive category?' : 'Archive category?';
+    },
     archBody() {
       const a = this.archConfirm;
       if (!a) return '';
+      if (a.mode === 'unarchive') {
+        return 'This will return "' + a.name + '" to the active lists.';
+      }
       const count = (a.count !== null && a.count > 0) ? ' and its ' + a.count + (a.count === 1 ? ' subcategory' : ' subcategories') : '';
       return 'This will hide "' + a.name + '"' + count + ' from active lists. You can restore it later from Archived.';
     },
@@ -573,17 +584,23 @@ document.addEventListener('alpine:init', () => {
         const c = el ? parseInt(el.textContent, 10) : NaN;
         if (!Number.isNaN(c)) count = c;
       }
-      this.archConfirm = { id: String(id), name: name, count: count, fromModal: fromModal };
+      this.archConfirm = { id: String(id), name: name, count: count, fromModal: fromModal, mode: 'archive' };
+    },
+    // D87: the unarchive ask - the count is irrelevant to the restore body,
+    // so no left-pane lookup.
+    askUnarchive(id, name, fromModal) {
+      this.archConfirm = { id: String(id), name: name, count: null, fromModal: fromModal, mode: 'unarchive' };
     },
     cancelArchive() { this.archConfirm = null; },
     // The confirm runs the same POST + refresh the browser confirm() used to
     // gate: the modal-footer path closes the form and re-fetches both panes;
-    // the sub-table path refreshes the detail only.
+    // the sub-table path refreshes the detail only. D87: the endpoint
+    // follows the mode (both answer JSON {ok,msg} -> the D86 toast).
     async doArchive() {
       const a = this.archConfirm;
       if (!a) return;
       this.archConfirm = null;
-      const done = () => this.post('/settings/categories/' + a.id + '/archive');
+      const done = () => this.post('/settings/categories/' + a.id + '/' + (a.mode === 'unarchive' ? 'unarchive' : 'archive'));
       if (a.fromModal) return done().then(d => { this.toast(d && d.msg); this.closeForm(); return this.reswap(); });
       return done().then(d => { this.toast(d && d.msg); return this.loadDetail(this.selected); });
     },
@@ -1006,13 +1023,17 @@ document.addEventListener('alpine:init', () => {
       await this.reswap();
     },
     // Sub archive / unarchive: only the detail pane's sub-table changes.
-    // D42 B3 (fb 05 item 17): archiving asks through the app's own modal
-    // (askArchive -> archConfirm); unarchive stays immediate.
+    // D42 B3 (fb 05 item 17) + D87 (2026-12-17): BOTH archiving and
+    // unarchive ask through the app's own modal (askArchive / askUnarchive
+    // -> archConfirm); Q11's immediate unarchive is gone.
     archiveSub(evt, id) {
       const name = evt.target.dataset.name || '';
       this.askArchive(id, name, false);
     },
-    unarchiveSub(id) { return this.post('/settings/categories/' + id + '/unarchive').then(d => { this.toast(d && d.msg); return this.loadDetail(this.selected); }); },
+    unarchiveSub(evt, id) {
+      const name = evt.target.dataset.name || '';
+      this.askUnarchive(id, name, false);
+    },
     // Archive / unarchive from the Edit modal. D41: available in BOTH edit
     // states (top-level and subcategory); the sub-table's inline per-row
     // control stays as a second path (user instruction 2026-11-28). D42 B3:
@@ -1026,7 +1047,7 @@ document.addEventListener('alpine:init', () => {
     },
     unarchiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
-      return this.post('/settings/categories/' + id + '/unarchive').then(d => { this.toast(d && d.msg); this.closeForm(); return this.reswap(); });
+      this.askUnarchive(id, name, true);
     },
     // Re-fetch the left pane for the active class and the detail for the
     // currently selected category, re-applying the selection.
