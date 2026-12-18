@@ -36,7 +36,7 @@
      The row <form> is the no-JS fallback (plain POST -> redirect + flash). -->
 <div class="hh-modal-backdrop merch-act-backdrop" id="merchActBackdrop" hidden>
   <div class="hh-modal cat-arch-modal" role="dialog" aria-modal="true" aria-labelledby="merchActTitle">
-    <h3 id="merchActTitle">Archive merchant?</h3>
+    <h3 id="merchActTitle">Archive Merchant?</h3>
     <p class="cat-arch-body" id="merchActBody"></p>
     <div class="cat-arch-actions">
       <button type="button" class="btn" id="merchActCancel">Cancel</button>
@@ -111,9 +111,9 @@
   function openConfirm(act, id, name) {
     pending = { act: act, id: id, name: name };
     var archive = act === 'deactivate';
-    titleEl.textContent = archive ? 'Archive merchant?' : 'Unarchive merchant?';
+    titleEl.textContent = archive ? 'Archive Merchant?' : 'Unarchive Merchant?';
     bodyEl.textContent = archive
-      ? 'Archive "' + name + '"? It stays in history.'
+      ? 'This will hide "' + name + '" from the active list. Existing records are unchanged, and you can unarchive it later.'
       : 'Unarchive "' + name + '"? It returns to the active list.';
     okBtn.textContent = archive ? 'Archive' : 'Unarchive';
     backdrop.hidden = false;
@@ -352,7 +352,7 @@
            #merch-body delegated listener reads data-merch-*); without JS the
            form still POSTs plain (onsubmit confirm -> redirect + flash). -->
       <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
-            onsubmit="return confirm('Archive {{.Name}}? It stays in history.')">
+            onsubmit="return confirm('This will hide {{.Name}} from the active list. Existing records are unchanged, and you can unarchive it later.')">
         {{template "csrf" $r}}
         <button class="btn btn-danger small" data-merch-act="deactivate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Archive</button>
       </form>

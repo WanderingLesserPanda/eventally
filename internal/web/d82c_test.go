@@ -108,7 +108,9 @@ func TestD82cShape(t *testing.T) {
 	if !strings.Contains(tpl, `>Archive</button>`) {
 		t.Errorf("D82c: the row action must read Archive")
 	}
-	if !strings.Contains(tpl, `confirm('Archive {{.Name}}? It stays in history.')`) {
+	if !strings.Contains(tpl, `confirm('This will hide {{.Name}} from the active list. Existing records are unchanged, and you can unarchive it later.')`) {
+		// D82fb (2026-12-18): the fallback confirm mirrors the modal body
+		// (option A wording) instead of 'It stays in history.'.
 		t.Errorf("D82c: the confirm dialog must use the Archive wording")
 	}
 	if !strings.Contains(tpl, `<span class="tag m-arch-desktop">Archived</span>`) {

@@ -48,7 +48,7 @@ func TestD87Shape(t *testing.T) {
 		`mode: 'archive'`,
 		`mode: 'unarchive'`,
 		`archTitle() {`,
-		`'Unarchive category?'`,
+		`'Unarchive Category?'`,
 		`'This will return "' + a.name + '" to the active lists.'`,
 		`askUnarchive(id, name, fromModal) {`,
 		`const done = () => this.post('/settings/categories/' + a.id + '/' + (a.mode === 'unarchive' ? 'unarchive' : 'archive'));`,
