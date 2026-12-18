@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -372,12 +373,14 @@ func (a *App) renderCategoryFormError(w http.ResponseWriter, r *http.Request, f 
 	a.renderCategoryForm(w, r, f)
 }
 
-// categoryFormOK is the in-page success reply: the modal closes and re-fetches
-// the changed panes.
-func categoryFormOK(w http.ResponseWriter) {
+// categoryFormOK is the in-page success reply: the modal closes, re-fetches
+// the changed panes, and toasts the server's message (D86 - the message
+// lives server-side, the same standing rule as the merchants form: the
+// client never composes it).
+func categoryFormOK(w http.ResponseWriter, msg string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`{"ok":true}`))
+	_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "msg": msg})
 }
 
 func (a *App) parseCategoryForm(r *http.Request, f CategoryForm) CategoryForm {
@@ -573,11 +576,12 @@ func (a *App) handleCategoryCreate(w http.ResponseWriter, r *http.Request) {
 		a.renderCategoryFormError(w, r, f, false)
 		return
 	}
+	msg := "Category created."
 	if inPage(r) {
-		categoryFormOK(w)
+		categoryFormOK(w, msg)
 		return
 	}
-	a.redirectRef(w, r, "/settings/categories", "Category created.")
+	a.redirectRef(w, r, "/settings/categories", msg)
 }
 
 func (a *App) handleCategoryEdit(w http.ResponseWriter, r *http.Request) {
@@ -650,11 +654,12 @@ func (a *App) handleCategoryEdit(w http.ResponseWriter, r *http.Request) {
 		a.renderCategoryFormError(w, r, f, true)
 		return
 	}
+	msg := "Category saved."
 	if inPage(r) {
-		categoryFormOK(w)
+		categoryFormOK(w, msg)
 		return
 	}
-	a.redirectRef(w, r, "/settings/categories", "Category saved.")
+	a.redirectRef(w, r, "/settings/categories", msg)
 }
 
 func (a *App) handleCategoryDelete(w http.ResponseWriter, r *http.Request) {
@@ -743,9 +748,15 @@ func (a *App) setCatActive(w http.ResponseWriter, r *http.Request, active bool) 
 		http.Error(w, tag+" category: "+err.Error(), 500)
 		return
 	}
+	// D86: the in-page client toasts the server's message (the merchants
+	// toggle precedent); the no-JS path keeps the plain JSON ack.
+	msg := "Category archived."
+	if active {
+		msg = "Category unarchived."
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`{"ok":true}`))
+	_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "msg": msg})
 }
 
 // handleCategoryArchive soft-inactivates a category (the old "Deactivate").

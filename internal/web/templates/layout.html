@@ -584,8 +584,8 @@ document.addEventListener('alpine:init', () => {
       if (!a) return;
       this.archConfirm = null;
       const done = () => this.post('/settings/categories/' + a.id + '/archive');
-      if (a.fromModal) return done().then(() => { this.closeForm(); return this.reswap(); });
-      return done().then(() => this.loadDetail(this.selected));
+      if (a.fromModal) return done().then(d => { this.toast(d && d.msg); this.closeForm(); return this.reswap(); });
+      return done().then(d => { this.toast(d && d.msg); return this.loadDetail(this.selected); });
     },
     async openForm(mode, id, parent) {
       const url = (mode === 'edit')
@@ -625,8 +625,12 @@ document.addEventListener('alpine:init', () => {
       if (!r.ok) { alert('Save failed (HTTP ' + r.status + ')'); return; }
       const ct = r.headers.get('Content-Type') || '';
       if (ct.includes('application/json')) {
+        // D86: the server's message toasts (create / save) after the panes
+        // refresh; the modal closes either way.
+        const data = await r.json().catch(() => ({}));
         this.closeForm();
         await this.reswap();
+        this.toast(data && data.msg);
       } else {
         // re-rendered form (validation error): re-inject and re-wire
         const host = this.formHost();
@@ -637,7 +641,10 @@ document.addEventListener('alpine:init', () => {
     },
     // A mutation POST (archive / unarchive / sort). CSRF rides in the body; on
     // success the caller re-fetches the changed pane(s). params merges into the
-    // body (the Save Sort POST sends class/level/parent_id/ids).
+    // body (the Save Sort POST sends class/level/parent_id/ids). D86:
+    // resolves to the parsed JSON body ({ok,msg}) so the caller can toast the
+    // server's message; the sort endpoint answers without a msg and stays
+    // silent.
     post(url, params = {}) {
       const body = new URLSearchParams(Object.assign({ csrf: this.csrf }, params)).toString();
       return fetch(url, {
@@ -646,8 +653,39 @@ document.addEventListener('alpine:init', () => {
         body,
       }).then(r => {
         if (!r.ok) { alert('Action failed (HTTP ' + r.status + ')'); throw new Error('HTTP ' + r.status); }
-        return r;
+        return r.json().catch(() => ({}));
       });
+    },
+    // --- D86: the result toasts (create / save / archive / unarchive) - the
+    //     D82f Salesforce-style mechanism (top-centred, 5s auto-dismiss, x
+    //     closes early), cat- prefixed. The message is the server's (the JSON
+    //     {ok,msg} body) - never composed client-side. A new toast replaces
+    //     the pending one.
+    toastTimer: null,
+    toast(msg) {
+      const toasts = document.getElementById('catToasts');
+      if (!toasts || !msg) return;
+      if (this.toastTimer) { clearTimeout(this.toastTimer); this.toastTimer = null; }
+      toasts.innerHTML = '';
+      const t = document.createElement('div');
+      t.className = 'cat-toast';
+      t.setAttribute('role', 'status');
+      t.innerHTML =
+        '<svg class="ic" width="18" height="18" aria-hidden="true"><use href="/static/lucide/lucide.svg#circle-check"/></svg>' +
+        '<span class="cat-toast-msg"></span>' +
+        '<button type="button" class="cat-toast-x" aria-label="Dismiss">' +
+        '<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#x"/></svg></button>';
+      t.querySelector('.cat-toast-msg').textContent = msg;
+      toasts.appendChild(t);
+      requestAnimationFrame(() => { t.classList.add('in'); });
+      this.toastTimer = setTimeout(() => this.dismissToast(t), 5000);
+      t.querySelector('.cat-toast-x').addEventListener('click', () => this.dismissToast(t));
+    },
+    dismissToast(t) {
+      if (this.toastTimer) { clearTimeout(this.toastTimer); this.toastTimer = null; }
+      t.classList.remove('in');
+      t.classList.add('out');
+      setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 220);
     },
     // --- Save Sort (drag preview, staged commit) ---
     leftIDs() { return Array.from(document.querySelectorAll('#cat-pane .cat-row')).map(r => r.dataset.id); },
@@ -974,7 +1012,7 @@ document.addEventListener('alpine:init', () => {
       const name = evt.target.dataset.name || '';
       this.askArchive(id, name, false);
     },
-    unarchiveSub(id) { return this.post('/settings/categories/' + id + '/unarchive').then(() => this.loadDetail(this.selected)); },
+    unarchiveSub(id) { return this.post('/settings/categories/' + id + '/unarchive').then(d => { this.toast(d && d.msg); return this.loadDetail(this.selected); }); },
     // Archive / unarchive from the Edit modal. D41: available in BOTH edit
     // states (top-level and subcategory); the sub-table's inline per-row
     // control stays as a second path (user instruction 2026-11-28). D42 B3:
@@ -988,7 +1026,7 @@ document.addEventListener('alpine:init', () => {
     },
     unarchiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
-      return this.post('/settings/categories/' + id + '/unarchive').then(() => { this.closeForm(); return this.reswap(); });
+      return this.post('/settings/categories/' + id + '/unarchive').then(d => { this.toast(d && d.msg); this.closeForm(); return this.reswap(); });
     },
     // Re-fetch the left pane for the active class and the detail for the
     // currently selected category, re-applying the selection.

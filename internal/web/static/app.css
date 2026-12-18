@@ -1026,17 +1026,19 @@ form > .row-act:hover { color: var(--accent); }
    a circle-check icon, the message, and a right-side x. The container is a
    top-centred column that takes no pointer events (only the toast does). The
    [hidden] rule lets the confirm backdrop hide despite .hh-modal-backdrop's
-   display:flex (the UA [hidden] rule loses to a class). */
+   display:flex (the UA [hidden] rule loses to a class). D86 (2026-12-17):
+   the same look serves the Categories page toasts - the cat- prefixed
+   selectors are grouped with the merch ones below (one styling source). */
 .merch-act-backdrop[hidden] { display: none !important; }
 /* D83: same [hidden] trick for the form modal's shell (the UA [hidden] rule
    loses to .hh-modal-backdrop's display:flex). */
 .merch-form-backdrop[hidden] { display: none !important; }
-.merch-toasts {
+.merch-toasts, .cat-toasts {
   position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
   z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
   pointer-events: none; width: max-content; max-width: calc(100vw - 2rem);
 }
-.merch-toast {
+.merch-toast, .cat-toast {
   pointer-events: auto;
   display: flex; align-items: center; gap: 0.55rem;
   background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--ok);
@@ -1045,17 +1047,17 @@ form > .row-act:hover { color: var(--accent); }
   opacity: 0; transform: translateY(-8px);
   transition: opacity 0.18s ease-out, transform 0.18s ease-out;
 }
-.merch-toast.in { opacity: 1; transform: translateY(0); }
-.merch-toast.out { opacity: 0; transform: translateY(-8px); }
-.merch-toast .ic { color: var(--ok); flex: none; }
-.merch-toast-msg { font-size: 0.85rem; color: var(--ink); }
-.merch-toast-x {
+.merch-toast.in, .cat-toast.in { opacity: 1; transform: translateY(0); }
+.merch-toast.out, .cat-toast.out { opacity: 0; transform: translateY(-8px); }
+.merch-toast .ic, .cat-toast .ic { color: var(--ok); flex: none; }
+.merch-toast-msg, .cat-toast-msg { font-size: 0.85rem; color: var(--ink); }
+.merch-toast-x, .cat-toast-x {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 22px; height: 22px; margin: 0; padding: 0; border: none; border-radius: 6px;
   background: none; color: var(--muted); cursor: pointer;
 }
-.merch-toast-x:hover { background: var(--bg); color: var(--ink); }
-@media (max-width: 760px) { .merch-toasts { top: 58px; } } /* clear the 50px sticky app bar */
+.merch-toast-x:hover, .cat-toast-x:hover { background: var(--bg); color: var(--ink); }
+@media (max-width: 760px) { .merch-toasts, .cat-toasts { top: 58px; } } /* clear the 50px sticky app bar */
 
 /* D82c (2026-12-16): the merchants table machinery - the search toolbar
    (pinned to the top of the window's scroll area so it stays reachable

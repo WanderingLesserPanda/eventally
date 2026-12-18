@@ -77,9 +77,11 @@ func TestD82fShape(t *testing.T) {
 			t.Errorf("D82f: template missing %q", want)
 		}
 	}
-	if !strings.Contains(css, ".merch-toasts {") || !strings.Contains(css, "position: fixed") {
+	if !strings.Contains(css, ".merch-toasts, .cat-toasts {") || !strings.Contains(css, "position: fixed") {
 		t.Errorf("D82f: the toast must float (position:fixed) so it displaces nothing")
 	}
+	// D86: the selector is grouped with the cat- variant (the Categories
+	// toasts reuse this exact rule - one styling source).
 	if !strings.Contains(css, "z-index: 50") {
 		t.Errorf("D82f: the toast must float above the content (z-index)")
 	}
