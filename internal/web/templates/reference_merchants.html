@@ -67,6 +67,7 @@
   var cancelBtn = document.getElementById('merchActCancel');
   var toasts = document.getElementById('merchToasts');
   var pending = null;      // { act: 'deactivate'|'activate', id, name }
+  var lastTrigger = null;  // D88: the control that opened a modal (focus return)
   var toastTimer = null;
   var TOAST_MS = 5000;     // the Salesforce toast auto-dismiss default
 
@@ -120,9 +121,18 @@
     cancelBtn.focus();
   }
 
+  // D88: when a modal closes, focus returns to the control that opened it
+  // (W3C APG dialog pattern). After a confirmed action the trigger's row has
+  // been re-swapped and the element is gone - then focus is left where the
+  // browser puts it.
+  function returnFocus(el) {
+    if (el && el.isConnected) el.focus();
+  }
   function closeConfirm() {
     pending = null;
     backdrop.hidden = true;
+    returnFocus(lastTrigger);
+    lastTrigger = null;
   }
 
   // The Salesforce-style result toast: floats at the top (position:fixed, so it
@@ -183,7 +193,11 @@
   // closes the modal, re-swaps the list and toasts the server message; an
   // HTML answer is the re-rendered form (a validation error) re-injected in
   // place with its name field refocused.
-  function closeMerchForm() { formBackdrop.hidden = true; }
+  function closeMerchForm() {
+    formBackdrop.hidden = true;
+    returnFocus(lastTrigger);
+    lastTrigger = null;
+  }
   function wireMerchForm(form) {
     if (!form) return;
     form.onsubmit = function (e) { e.preventDefault(); return submitMerchForm(form); };
@@ -226,6 +240,10 @@
       formBackdrop.hidden = false;
       var nameIn = formHost.querySelector('input[name="name"]');
       if (nameIn) nameIn.focus();
+    }).catch(function () {
+      // D88: a network-level fetch failure used to die silently (unhandled
+      // rejection - the modal never opened and no message showed).
+      showToast("Couldn't load the form. Please try again.");
     });
   }
 
@@ -236,8 +254,13 @@
   body.addEventListener('click', function (e) {
     var ed = (e.target && e.target.closest) ? e.target.closest('a[data-merch-edit]') : null;
     if (ed) {
+      // D88: intercept only a plain left click. A modified click (Cmd/Ctrl/
+      // Shift/Alt) falls through to the browser, which opens the real href
+      // in a new tab (the Turbo/pjax/htmx interceptor contract).
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       e.stopPropagation();
+      lastTrigger = ed;
       openMerchForm('edit', ed.getAttribute('data-merch-edit'));
       return;
     }
@@ -245,6 +268,7 @@
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
+    lastTrigger = b;
     openConfirm(b.getAttribute('data-merch-act'), b.getAttribute('data-merch-id'), b.getAttribute('data-merch-name'));
   });
   cancelBtn.addEventListener('click', closeConfirm);
@@ -253,7 +277,13 @@
   // The header's + New Merchant button lives in the layout (outside the swap
   // region, rendered once per page load) - a direct listener reaches it.
   var newBtn = document.querySelector('a[data-merch-new]');
-  if (newBtn) newBtn.addEventListener('click', function (e) { e.preventDefault(); openMerchForm('new', 0); });
+  if (newBtn) newBtn.addEventListener('click', function (e) {
+    // D88: same plain-left-click-only contract as the delegated listener.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    lastTrigger = newBtn;
+    openMerchForm('new', 0);
+  });
   if (formBackdrop) formBackdrop.addEventListener('click', function (e) { if (e.target === formBackdrop) closeMerchForm(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;

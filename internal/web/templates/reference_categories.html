@@ -48,7 +48,7 @@
       <h3 x-text="archTitle()"></h3>
       <p class="cat-arch-body" x-text="archBody()"></p>
       <div class="cat-arch-actions">
-        <button type="button" class="btn" @click="cancelArchive()">Cancel</button>
+        <button type="button" class="btn" id="catArchCancel" @click="cancelArchive()">Cancel</button>
         <button type="button" class="btn cat-arch-confirm" @click="doArchive()" x-text="archConfirm && archConfirm.mode === 'unarchive' ? 'Unarchive' : 'Archive'">Archive</button>
       </div>
     </div>
@@ -98,7 +98,7 @@
     <span class="cat-detail-name">{{$d.Cat.Name}}</span>
     {{catIcon $d.Cat.Icon $d.Cat.Colour}}
   </div>
-  <a class="btn-link" href="/settings/categories/{{$d.Cat.ID}}" @click.prevent="openForm('edit', {{$d.Cat.ID}}, 0)">Edit Category</a>
+  <a class="btn-link" href="/settings/categories/{{$d.Cat.ID}}" @click="guardClick($event, () => openForm('edit', {{$d.Cat.ID}}, 0))">Edit Category</a>
 </div>
 
 <div class="cat-total">
@@ -124,7 +124,7 @@
     <td class="cat-cell-name"><span class="cn">{{catIcon .Icon .Colour}}<span class="cn-name">{{.Name}}</span>{{if not .Active}}<span class="tag">Archived</span>{{end}}</span></td>
     <td class="money"><span class="mn">{{if .HasBudget}}{{money .Budget}}{{if eq .BudgetMode "part_of_parent"}} <span class="muted small">(of parent)</span>{{end}}{{else}}-{{end}}</span></td>
     <td class="cat-op">
-      <a class="btn-link small" href="/settings/categories/{{.ID}}" @click.prevent="openForm('edit', {{.ID}}, 0)">Edit</a>
+      <a class="btn-link small" href="/settings/categories/{{.ID}}" @click="guardClick($event, () => openForm('edit', {{.ID}}, 0))">Edit</a>
       {{if .Active}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="archiveSub($event, {{.ID}})">Archive</button>{{else}}<button type="button" class="btn-link small" data-name="{{.Name}}" @click="unarchiveSub($event, {{.ID}})">Unarchive</button>{{end}}
       <svg class="ic cat-grip" width="24" height="24" title="Reorder" tabindex="0" role="button"
          aria-roledescription="Reorder" @pointerdown="gripDown($event)" @keydown="gripKey($event)"><use href="/static/lucide/lucide.svg#grip-vertical"/></svg>
@@ -137,7 +137,7 @@
 </table>
 </div>
 </div>
-<a class="cat-add-sub btn-link" href="/settings/categories/new?parent={{$d.Cat.ID}}" @click.prevent="openForm('new', 0, {{$d.Cat.ID}})"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Subcategory</span></a>
+<a class="cat-add-sub btn-link" href="/settings/categories/new?parent={{$d.Cat.ID}}" @click="guardClick($event, () => openForm('new', 0, {{$d.Cat.ID}}))"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Subcategory</span></a>
 {{else}}
 <p class="cat-empty">Please add a category first.</p>
 {{end}}
@@ -152,5 +152,5 @@
      move together). The catsPage scope root moved to .mainpane (the layout's
      MainPaneXData field), so this header button shares openForm(). -->
 {{define "headActionCategory"}}
-<a class="btn-primary" href="/settings/categories/new" @click.prevent="openForm('new', 0, 0)"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Category</span></span></a>
+<a class="btn-primary" href="/settings/categories/new" @click="guardClick($event, () => openForm('new', 0, 0))"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="/static/lucide/lucide.svg#plus"/></svg><span>Add Category</span></span></a>
 {{end}}

@@ -517,6 +517,14 @@ document.addEventListener('alpine:init', () => {
       pubPane();
       new ResizeObserver(pubPane).observe(pane);
       new MutationObserver(pubPane).observe(pane, { childList: true });
+      // D88: Escape closes the topmost open modal (W3C APG). The archive
+      // confirm can sit OVER the form modal (the modal-footer Archive button),
+      // so it wins the Esc; the form closes on the next one.
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (this.archConfirm) { this.cancelArchive(); return; }
+        if (this.formOpen) this.closeForm();
+      });
     },
     pane() { return document.getElementById('cat-pane'); },
     detail() { return document.getElementById('cat-detail'); },
@@ -552,8 +560,16 @@ document.addEventListener('alpine:init', () => {
     //     on a validation error, and on success closes the modal + re-fetches
     //     the panes. The D32 icon picker inside the form opens as a second modal.
     formOpen: false,
+    // D88: the control that opened the form modal (Edit/Add link or button).
+    // closeForm() returns focus to it (W3C APG) if it still exists.
+    formTrigger: null,
     formHost() { return document.getElementById('cat-form-host'); },
-    closeForm() { this.formOpen = false; },
+    closeForm() {
+      this.formOpen = false;
+      const t = this.formTrigger;
+      this.formTrigger = null;
+      if (t && t.isConnected) t.focus();
+    },
     // D42 B3 (fb 05 item 17): the archive confirm modal. archConfirm holds
     // { id, name, count, fromModal }; count is the top-level row's
     // direct-subcategory count (read from the left pane's .cat-count) or null
@@ -563,6 +579,7 @@ document.addEventListener('alpine:init', () => {
     // title/body/button label switch). Supersedes Q11 (2026-11-21):
     // "Unarchive = plain link, no confirm."
     archConfirm: null,
+    archTrigger: null, // D88: the control that asked (focus return on cancel)
     archTitle() {
       const a = this.archConfirm;
       return a && a.mode === 'unarchive' ? 'Unarchive Category?' : 'Archive Category?';
@@ -585,13 +602,44 @@ document.addEventListener('alpine:init', () => {
         if (!Number.isNaN(c)) count = c;
       }
       this.archConfirm = { id: String(id), name: name, count: count, fromModal: fromModal, mode: 'archive' };
+      this.focusArchCancel();
     },
     // D87: the unarchive ask - the count is irrelevant to the restore body,
     // so no left-pane lookup.
     askUnarchive(id, name, fromModal) {
       this.archConfirm = { id: String(id), name: name, count: null, fromModal: fromModal, mode: 'unarchive' };
+      this.focusArchCancel();
     },
-    cancelArchive() { this.archConfirm = null; },
+    // D88: focus an element once its modal is actually VISIBLE. The
+    // categories modals use x-show + x-transition: Alpine defers the
+    // un-hide to its own frame, so a single requestAnimationFrame can still
+    // see the element display:none and .focus() is a silent no-op (focus
+    // then stays on the trigger). Poll a few frames until the element has a
+    // layout box. (The merchants modals toggle the `hidden` attribute
+    // synchronously and focus directly.)
+    focusWhenVisible(el) {
+      if (!el) return;
+      const tick = (n) => {
+        if (!el.isConnected) return;
+        if (el.getClientRects().length > 0) {
+          el.focus();
+        } else if (n > 0) {
+          requestAnimationFrame(() => tick(n - 1));
+        }
+      };
+      requestAnimationFrame(() => tick(10));
+    },
+    // D88: focus the confirm's Cancel button (W3C APG: a dialog opens with
+    // focus inside it; for a financial action the least destructive control).
+    focusArchCancel() {
+      this.focusWhenVisible(document.getElementById('catArchCancel'));
+    },
+    cancelArchive() {
+      this.archConfirm = null;
+      const t = this.archTrigger;
+      this.archTrigger = null;
+      if (t && t.isConnected) t.focus();
+    },
     // The confirm runs the same POST + refresh the browser confirm() used to
     // gate: the modal-footer path closes the form and re-fetches both panes;
     // the sub-table path refreshes the detail only. D87: the endpoint
@@ -604,6 +652,16 @@ document.addEventListener('alpine:init', () => {
       if (a.fromModal) return done().then(d => { this.toast(d && d.msg); this.closeForm(); return this.reswap(); });
       return done().then(d => { this.toast(d && d.msg); return this.loadDetail(this.selected); });
     },
+    // D88: intercept only a plain left click. A modified click (Cmd/Ctrl/
+    // Shift/Alt or a non-primary button) is left to the browser - it opens
+    // the real href in a new tab (the Turbo/pjax/htmx interceptor contract).
+    // Also records the trigger for the modal's focus return.
+    guardClick(evt, fn) {
+      if (evt.button !== 0 || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) return;
+      evt.preventDefault();
+      this.formTrigger = evt.target;
+      fn();
+    },
     async openForm(mode, id, parent) {
       const url = (mode === 'edit')
         ? '/settings/categories/' + encodeURIComponent(id)
@@ -615,7 +673,16 @@ document.addEventListener('alpine:init', () => {
       const host = this.formHost();
       const modal = document.querySelector('.cat-form-modal');
       let html;
-      try { html = await this.fetchText(url); } catch (e) { return; }
+      try {
+        html = await this.fetchText(url);
+      } catch (e) {
+        // D88: fetchText already alerted an HTTP error; a network-level
+        // failure used to die silently here - toast it.
+        if (!(e instanceof Error && /^HTTP/.test(e.message || ''))) {
+          this.toast("Couldn't load the form. Please try again.");
+        }
+        return;
+      }
       host.innerHTML = html;
       // D42 item 8: the subcategory modals (a [name="parent_id"] control is
       // present only when the form is for a subcategory) get the wider card.
@@ -623,12 +690,17 @@ document.addEventListener('alpine:init', () => {
       if (window.Alpine) window.Alpine.initTree(host); // init the nested iconPicker x-data deterministically
       this.wireForm(host.querySelector('form'));
       this.formOpen = true;
+      // D88: move focus into the dialog (W3C APG) once the backdrop is
+      // visible (x-transition defers the un-hide).
+      this.focusWhenVisible(host.querySelector('input[name="name"]'));
     },
     // In the modal the injected form submits by fetch and Cancel closes it; in
     // the full page the same form submits normally (no listener attached).
     wireForm(form) {
       if (!form) return;
-      form.onsubmit = (e) => { e.preventDefault(); return this.submitForm(form); };
+      // D88: a network-level submit failure used to die as an unhandled
+      // rejection - toast it instead.
+      form.onsubmit = (e) => { e.preventDefault(); return this.submitForm(form).catch(() => this.toast('Save failed. Please try again.')); };
       const cancel = form.querySelector('a[href="/settings/categories"]');
       if (cancel) cancel.onclick = (e) => { e.preventDefault(); this.closeForm(); };
     },
@@ -1028,10 +1100,12 @@ document.addEventListener('alpine:init', () => {
     // -> archConfirm); Q11's immediate unarchive is gone.
     archiveSub(evt, id) {
       const name = evt.target.dataset.name || '';
+      this.archTrigger = evt.target; // D88: focus return on cancel
       this.askArchive(id, name, false);
     },
     unarchiveSub(evt, id) {
       const name = evt.target.dataset.name || '';
+      this.archTrigger = evt.target; // D88: focus return on cancel
       this.askUnarchive(id, name, false);
     },
     // Archive / unarchive from the Edit modal. D41: available in BOTH edit
@@ -1043,10 +1117,12 @@ document.addEventListener('alpine:init', () => {
     // button whose inner spans could otherwise absorb the click.
     archiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
+      this.archTrigger = evt.currentTarget; // D88: focus return on cancel
       this.askArchive(id, name, true);
     },
     unarchiveFromModal(evt, id) {
       const name = evt.currentTarget.dataset.name || '';
+      this.archTrigger = evt.currentTarget; // D88: focus return on cancel
       this.askUnarchive(id, name, true);
     },
     // Re-fetch the left pane for the active class and the detail for the
