@@ -970,6 +970,19 @@ form > .row-act:hover { color: var(--accent); }
    here) and styles the pill proper. */
 .merchants .merch-pill svg { display: none; }
 .merchants .m-arch-mobile { display: none; }
+/* D82fc (2026-12-19): row action buttons (Edit / Archive / Unarchive) -
+   the text is flex-centred on its natural line box so it sits optically in
+   the border, and the <a> (Edit) and the <button> (Archive/Unarchive)
+   render at the SAME height. Without this the button's inherited 1.5
+   line-height gave it a ~4.4px taller border than the anchor, and the
+   extra leading made the glyphs read as sitting off-centre. line-height:1
+   measured worse (strut shorter than the font's natural line, ink ~1.2px
+   high at 13.6px); 1.2 keeps the natural 16px line and the bias sub-pixel.
+   The mobile block's font/padding rules still win inside the media query
+   (equal specificity, later source order). */
+.merchants td.m-actions .btn {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
+}
 /* D82e (2026-12-16): the hybrid row (user review of the shipped D82b
    stack: the category and country came back on mobile). Line 1: name
    left + total right, one line. Line 2: the category pill - the picked
