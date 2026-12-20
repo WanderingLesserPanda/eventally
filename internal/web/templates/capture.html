@@ -20,7 +20,8 @@
       </select>
     </label>
     <label>Merchant
-      <input type="text" name="merchant" list="capture-merchants"
+      <!-- D89: same 200-char cap as the merchant form (this field can auto-create). -->
+      <input type="text" name="merchant" list="capture-merchants" maxlength="200"
              value="{{.F.Merch}}" placeholder="Pick a known merchant or type a new one">
       <datalist id="capture-merchants">
         {{range .F.Merchants}}

@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/WanderingLesserPanda/eventally/internal/money"
 	"github.com/jackc/pgx/v5"
@@ -470,12 +471,23 @@ func (a *App) renderMerchantForm(w http.ResponseWriter, r *http.Request, f Merch
 	a.render(w, r, http.StatusOK, "reference_merchant_form.html", data)
 }
 
+// D89 (2026-12-20): merchant names are capped at 200 characters. App-level
+// only - the column stays TEXT (no migration): the cap covers every real
+// merchant name (longest registered company names run ~141-160 chars) while
+// stopping paste accidents. Counted in runes so non-Latin names get the full
+// 200. The merchant form and the quick-capture field both enforce it.
+const MerchantNameMax = 200
+
 func (a *App) parseMerchantForm(r *http.Request, f MerchantForm) MerchantForm {
 	f.Name = strings.TrimSpace(r.FormValue("name"))
 	f.Country = strings.TrimSpace(r.FormValue("country"))
 	f.Notes = strings.TrimSpace(r.FormValue("notes"))
 	if f.Name == "" {
 		f.Err = "Name is required."
+		return f
+	}
+	if utf8.RuneCountInString(f.Name) > MerchantNameMax {
+		f.Err = "Name must be at most 200 characters."
 		return f
 	}
 	if cid, err := formInt(r, "category_id", 0, 1<<31); err != nil {

@@ -1,0 +1,235 @@
+package web
+
+// D89 (2026-12-20): the merchant Name column stopped growing with the
+// longest name in the page (the user's "expands exponentially" report).
+// Four changes, all app-level (no migration, the column stays TEXT):
+//  1. The desktop table switches to table-layout:fixed + a <colgroup> with
+//     stable column shares (Name 30 / Category 24 / Country 15 / Total 12 /
+//     Actions 19 %) - the Categories sub-table concept.
+//  2. Name, Default category and Country ellipsize inside their share (the
+//     Categories .cn/.cn-name pattern).
+//  3. Merchant names are capped at 200 characters (MerchantNameMax): the
+//     form handler and the quick-capture field reject longer input, and
+//     both inputs carry maxlength="200".
+//  4. Names over 30 chars carry a full-name hover bubble (the D59
+//     count-tip recipe, opening below - no edge flip needed because the
+//     pager keeps rows clear of the window's bottom edge) - the template
+//     renders it conditionally, so short names have no bubble in the DOM.
+//
+// The DB-backed tests skip unless EVENTALLY_TEST_DSN is set.
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+func TestD89Shape(t *testing.T) {
+	merch := shapeRead(t, "templates/reference_merchants.html")
+	mform := shapeRead(t, "templates/reference_merchant_form.html")
+	capture := shapeRead(t, "templates/capture.html")
+	css := shapeRead(t, "static/app.css")
+	gom := shapeRead(t, "reference_merchants.go")
+	goc := shapeRead(t, "capture.go")
+
+	// 1. The fixed layout + the five column shares.
+	for _, want := range []string{
+		`.merchants table { width: 100%; table-layout: fixed; }`,
+		`.merchants col.c-name { width: 30%; }`,
+		`.merchants col.c-cat { width: 24%; }`,
+		`.merchants col.c-country { width: 15%; }`,
+		`.merchants col.c-total { width: 12%; }`,
+		`.merchants col.c-actions { width: 19%; }`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89: app.css missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		`<col class="c-name">`,
+		`<col class="c-cat">`,
+		`<col class="c-country">`,
+		`<col class="c-total">`,
+		`<col class="c-actions">`,
+	} {
+		if !strings.Contains(merch, want) {
+			t.Errorf("D89: merchants template missing colgroup col %q", want)
+		}
+	}
+
+	// 2. The ellipsis wrappers (the Categories .cn pattern).
+	for _, want := range []string{
+		`<span class="mn">`,
+		`<span class="mn-text">{{.Name}}</span>`,
+		`<span class="mc-text">{{.Country}}</span>`,
+	} {
+		if !strings.Contains(merch, want) {
+			t.Errorf("D89: merchants template missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		`.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
+		`.merchants td.m-name .tag { flex: none; }`,
+		`.merchants .mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
+		`.merchants .mc-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89: app.css missing %q", want)
+		}
+	}
+	// Mobile keeps WRAPPING (the full name stays visible; touch has no
+	// hover for the bubble).
+	for _, want := range []string{
+		`.merchants .mn { display: block; max-width: 100%; }`,
+		`.merchants .mn-text { display: block; overflow: visible; text-overflow: clip; white-space: normal; }`,
+		`.merchants .mc-text { display: inline; overflow: visible; text-overflow: clip; white-space: normal; }`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89: app.css missing mobile override %q", want)
+		}
+	}
+
+	// 3. The 200-char cap: constant + both handlers + both inputs.
+	if !strings.Contains(gom, "const MerchantNameMax = 200") {
+		t.Error("D89: reference_merchants.go missing `const MerchantNameMax = 200`")
+	}
+	if !strings.Contains(gom, "utf8.RuneCountInString(f.Name) > MerchantNameMax") {
+		t.Error("D89: the form handler must enforce the cap")
+	}
+	if !strings.Contains(gom, `"Name must be at most 200 characters."`) {
+		t.Error("D89: the form cap error message changed")
+	}
+	if !strings.Contains(goc, "utf8.RuneCountInString(merchName) > MerchantNameMax") {
+		t.Error("D89: the quick-capture handler must enforce the cap")
+	}
+	if !strings.Contains(goc, `"Merchant name must be at most 200 characters."`) {
+		t.Error("D89: the capture cap error message changed")
+	}
+	if !strings.Contains(mform, `name="name" value="{{.F.Name}}" required maxlength="200"`) {
+		t.Error("D89: the merchant form name input is missing maxlength=200")
+	}
+	if !strings.Contains(capture, `name="merchant" list="capture-merchants" maxlength="200"`) {
+		t.Error("D89: the capture merchant input is missing maxlength=200")
+	}
+
+	// 4. The full-name bubble: rendered only over the 30-char gate, the
+	//    D59 count-tip recipe (constant metrics at rest, shown on hover),
+	//    opening below the name - the pager keeps every row clear of the
+	//    window's bottom edge, so no edge flip is needed. The native title
+	//    attribute is deliberately NOT used.
+	if !strings.Contains(merch, `{{if gt (len .Name) 30}}<span class="m-name-tip" aria-hidden="true">{{.Name}}</span>{{end}}`) {
+		t.Error("D89: the conditional full-name bubble is missing")
+	}
+	for _, want := range []string{
+		`.merchants .m-name-tip { position: absolute; top: 100%; left: 0; margin-top: 9px; padding: 4px 8px;`,
+		`background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25;`,
+		`.mn:hover .m-name-tip { opacity: 1; visibility: visible; transform: translateY(0);`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89: app.css missing %q", want)
+		}
+	}
+	if strings.Contains(merch, `title="`) {
+		t.Error("D89: the merchant rows must not use the native title attribute")
+	}
+}
+
+// TestD89NameCap: the cap behaviour. 201 runes is rejected (no row
+// created); exactly 200 runes is accepted. Skipped without a test DSN.
+func TestD89NameCap(t *testing.T) {
+	if os.Getenv("EVENTALLY_TEST_DSN") == "" {
+		t.Skip("EVENTALLY_TEST_DSN not set")
+	}
+	a, pool := d30App(t)
+	ctx := context.Background()
+	hh := d30Household(t, pool, "D89 Cap")
+	owner := d30User(t, pool, hh, "d89capowner", "")
+	d30Membership(t, pool, owner, hh, "owner")
+	sess := d37Session(t, a, hh, owner)
+
+	long := strings.Repeat("L", MerchantNameMax+1)
+	if utf8.RuneCountInString(long) != MerchantNameMax+1 {
+		t.Fatalf("test name is %d runes, want %d", utf8.RuneCountInString(long), MerchantNameMax+1)
+	}
+	rec := httptest.NewRecorder()
+	a.handleMerchantCreate(rec, d30Req(t, ctx, sess, "/merchants", 0,
+		url.Values{"name": {long}, "country": {"MY"}}))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("over-cap create: status %d, want 200 (re-rendered form): %s", rec.Code, rec.Body.String()[:min(200, rec.Body.Len())])
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "Name must be at most 200 characters.") {
+		t.Fatalf("over-cap create: the cap error is missing: %s", body[:min(300, len(body))])
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM merchant WHERE household_id = $1 AND name = $2`, hh, long).Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 0 {
+		t.Fatal("an over-cap name must not be inserted")
+	}
+
+	exact := strings.Repeat("M", MerchantNameMax)
+	rec2 := httptest.NewRecorder()
+	a.handleMerchantCreate(rec2, d30Req(t, ctx, sess, "/merchants", 0,
+		url.Values{"name": {exact}, "country": {"MY"}}))
+	if rec2.Code != http.StatusSeeOther {
+		t.Fatalf("exactly-200 create: status %d, want 303: %s", rec2.Code, rec2.Body.String()[:min(200, rec2.Body.Len())])
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM merchant WHERE household_id = $1 AND name = $2`, hh, exact).Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 1 {
+		t.Fatal("an exactly-200-rune name must be accepted")
+	}
+}
+
+// TestD89ListRender: the list carries the fixed layout, the conditional
+// bubble (only the long name), and the wrap-ready name wrapper. Skipped
+// without a test DSN.
+func TestD89ListRender(t *testing.T) {
+	if os.Getenv("EVENTALLY_TEST_DSN") == "" {
+		t.Skip("EVENTALLY_TEST_DSN not set")
+	}
+	a, pool := d30App(t)
+	hh := d30Household(t, pool, "D89 Render")
+	owner := d30User(t, pool, hh, "d89renderowner", "")
+	d30Membership(t, pool, owner, hh, "owner")
+	sess := d37Session(t, a, hh, owner)
+
+	// A 60-char real-world shape (the longest DAX company name, 57).
+	longName := "Muenchener Rueckversicherungs Gesellschaft in Muenchen AG"
+	if utf8.RuneCountInString(longName) <= 30 {
+		t.Fatalf("test name is %d runes, want over 30", utf8.RuneCountInString(longName))
+	}
+	d72Merchant(t, pool, hh, longName, 0)
+	d72Merchant(t, pool, hh, "D89 Short Shop", 0)
+
+	rec := d37GET(t, a, sess, "/merchants")
+	body := d37Body(t, rec)
+
+	for _, want := range []string{
+		`<colgroup>`,
+		`<col class="c-name">`,
+		`<span class="mn">`,
+		`<span class="mn-text">` + longName + `</span>`,
+		`<span class="m-name-tip" aria-hidden="true">` + longName + `</span>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("list render missing %q", want)
+		}
+	}
+	if got := strings.Count(body, `class="m-name-tip"`); got != 1 {
+		t.Fatalf("exactly one row (the long name) may carry the bubble, found %d", got)
+	}
+	shortRow := body[strings.Index(body, `mn-text">D89 Short Shop`):]
+	shortCell := shortRow[strings.Index(shortRow, `mn-text`):strings.Index(shortRow, "</tr>")]
+	if strings.Contains(shortCell, "m-name-tip") {
+		t.Fatal("the short name must not carry a bubble")
+	}
+}

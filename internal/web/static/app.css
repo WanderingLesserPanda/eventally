@@ -983,6 +983,48 @@ form > .row-act:hover { color: var(--accent); }
 .merchants td.m-actions .btn {
   display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
 }
+/* D89 (2026-12-20): the Name column grew with the LONGEST name in the page
+   (table-layout: auto sizes columns to content). Fixed layout + a
+   <colgroup> gives each column a stable share of the window (the Categories
+   sub-table concept: .cat-subtable's 45% name column); Name/Category/
+   Country then ellipsize inside their share. The split (measured against
+   the D82fc button widths and money figures at 1280-1440 windows): Name
+   30% (~38 chars at a 1100px window), Category 24%, Country 15% (~20
+   chars), Total 12% (money), Actions 19% (guarantees the widest Edit +
+   Unarchive pair, ~170px). The mobile block below ignores the shares: its
+   rows flex-stack and the name WRAPS (full name visible, no hover). */
+.merchants table { width: 100%; table-layout: fixed; }
+.merchants col.c-name { width: 30%; }
+.merchants col.c-cat { width: 24%; }
+.merchants col.c-country { width: 15%; }
+.merchants col.c-total { width: 12%; }
+.merchants col.c-actions { width: 19%; }
+/* The name cell: an inline-flex wrapper (the Categories .cn pattern) so the
+   name text ellipsizes while the Archived tag keeps its own space. Short
+   names stay natural width (flex: 0 1 auto - the tag hugs the name); long
+   ones shrink to the cell's remaining width and clip with an ellipsis. */
+.merchants td.m-name { min-width: 0; }
+.merchants .mn { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; position: relative; }
+.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.merchants td.m-name .tag { flex: none; }
+/* Category + country ellipsize the same way. The desktop pill is chromeless
+   but still inline-flex (icon slot hidden) so .mp-name is a flex item and
+   the ellipsis applies; on mobile the same name rule sits under the
+   tinted-pill chrome. */
+.merchants td.m-cat { min-width: 0; overflow: hidden; white-space: nowrap; }
+.merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; }
+.merchants .mp-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.merchants td.m-country { min-width: 0; }
+.merchants .mc-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The full-name bubble - D59's count-tip recipe, anchored on the name:
+   the box carries its final metrics at rest (padding/font are constant, so
+   the D63d flip JS can measure the real box on mouseover), hidden with
+   opacity + visibility; absolute, so it never contributes to row height.
+   Shown on .mn:hover, caret via ::before. Rendered only for names over 30
+   chars (the template gate) - short names have no bubble in the DOM at all. */
+.merchants .m-name-tip { position: absolute; top: 100%; left: 0; margin-top: 9px; padding: 4px 8px; background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s; z-index: 5; }
+.mn:hover .m-name-tip { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.15s ease, transform 0.15s ease; }
+.merchants .m-name-tip::before { content: ""; position: absolute; bottom: 100%; left: 14px; border: 4px solid transparent; border-bottom-color: var(--tip); }
 /* D82e (2026-12-16): the hybrid row (user review of the shipped D82b
    stack: the category and country came back on mobile). Line 1: name
    left + total right, one line. Line 2: the category pill - the picked
@@ -1009,6 +1051,12 @@ form > .row-act:hover { color: var(--accent); }
   .merchants tr:first-child { display: none; }
   .merchants td { display: block; border: 0; padding: 0; }
   .merchants td.m-name { flex: 1 1 auto; order: 1; font-weight: 600; font-size: 0.875rem; padding: 0.65rem 0.75rem 0; }
+  /* D89: the desktop nowrap/ellipsis is desktop-only - on mobile the name
+     line WRAPS to the full width (the full name stays visible; touch has no
+     hover for the bubble). */
+  .merchants .mn { display: block; max-width: 100%; }
+  .merchants .mn-text { display: block; overflow: visible; text-overflow: clip; white-space: normal; }
+  .merchants .mc-text { display: inline; overflow: visible; text-overflow: clip; white-space: normal; }
   .merchants td.m-total { flex: 0 0 auto; order: 1; font-weight: 600; font-size: 0.875rem; text-align: right; padding: 0.65rem 0.75rem 0; }
   .merchants td.m-cat { flex: 1 1 100%; order: 2; display: flex; align-items: center; min-height: 2.1rem; min-width: 0; padding: 0.4rem 0.75rem 0; }
   .merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.6rem 0.2rem 0.45rem; font-size: 0.75rem; line-height: 1.2; }

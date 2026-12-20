@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/WanderingLesserPanda/eventally/internal/money"
 	"github.com/WanderingLesserPanda/eventally/internal/split"
@@ -131,6 +132,13 @@ func (a *App) capturePOST(w http.ResponseWriter, r *http.Request) {
 	}
 	if !isDateStr(dateStr) {
 		fail("Date is required (YYYY-MM-DD).")
+		return
+	}
+	// D89: the free-text merchant field can auto-create a merchant, so the
+	// same 200-character cap as the merchant form applies here (otherwise a
+	// pasted bank-statement description could mint an absurdly long name).
+	if utf8.RuneCountInString(merchName) > MerchantNameMax {
+		fail("Merchant name must be at most 200 characters.")
 		return
 	}
 	if cardID <= 0 {

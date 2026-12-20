@@ -23,7 +23,9 @@
     {{template "csrf" .}}
     <div class="form-grid">
       <label>Name *
-        <input type="text" name="name" value="{{.F.Name}}" required>
+        <!-- D89: the 200-char cap (app-level; the server checks it in
+             parseMerchantForm). See MerchantNameMax in reference_merchants.go. -->
+        <input type="text" name="name" value="{{.F.Name}}" required maxlength="200">
       </label>
       <label>Default category
         <select name="category_id">

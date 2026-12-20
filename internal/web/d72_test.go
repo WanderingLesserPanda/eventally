@@ -63,7 +63,11 @@ func TestD72MerchantEditPage(t *testing.T) {
 	} {
 		rec := d37GET(t, a, sess, "/merchants/"+strconv.FormatInt(tc.id, 10))
 		body := d37Body(t, rec)
-		if !strings.Contains(body, "Edit merchant") {
+		if !strings.Contains(body, "Edit Merchant") {
+			// D89 re-pinned: D83+D84 replaced the page <h1>Edit merchant</h1>
+			// with the modal title <h3>Edit Merchant</h3> and this pin was
+			// never updated (latent since b4da44d - CI runs container tests,
+			// not the Go suite, so it stayed red unnoticed).
 			t.Fatalf("%s: edit page status %d: %s", tc.label, rec.Code, body[:min(300, len(body))])
 		}
 		if !strings.Contains(body, "name=\"name\" value=\""+tc.merch+"\"") {
