@@ -273,11 +273,31 @@
   });
   cancelBtn.addEventListener('click', closeConfirm);
   okBtn.addEventListener('click', doConfirm);
-  // D89: the full-name bubble (rendered only for names over 30 chars) opens
-  // below the name, the D59 count-tip recipe. No edge flip is needed here:
-  // the pager after the table keeps every row at least ~80px clear of the
-  // window's bottom clip edge, so the ~30px bubble always fits below (it
-  // floats over the pager while open, like the D59 tips over rows).
+  // D89a: the full-name bubble (rendered only for names over 30 chars) wraps
+  // at 40ch, so on long names it is tall enough to run past the window's
+  // bottom clip edge on the last row - the D63d pattern: on mouseover the
+  // rendered box (constant metrics at rest) is measured against the
+  // .acct-window bottom and .tip-flip is added when the space below is
+  // insufficient (the .mn.tip-flip CSS rules re-anchor it above, caret
+  // down). Delegated on the stable #merch-body so rows swapped in by
+  // search/sort/page carry the behaviour; the class is dropped on mouseout
+  // so it can never go stale.
+  var win = body.parentElement; // the .acct-window scroll container
+  body.addEventListener('mouseover', function (e) {
+    var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
+    if (!n || !win) return;
+    var tip = n.querySelector('.m-name-tip');
+    if (!tip) return;
+    var cs = getComputedStyle(tip);
+    var needed = parseFloat(cs.marginTop) + tip.offsetHeight;
+    var below = win.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom;
+    n.classList.toggle('tip-flip', below < needed);
+  });
+  body.addEventListener('mouseout', function (e) {
+    var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
+    if (!n || (e.relatedTarget && n.contains(e.relatedTarget))) return;
+    n.classList.remove('tip-flip');
+  });
   backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeConfirm(); });
   // The header's + New Merchant button lives in the layout (outside the swap
   // region, rendered once per page load) - a direct listener reaches it.

@@ -12,9 +12,12 @@ package web
 //     form handler and the quick-capture field reject longer input, and
 //     both inputs carry maxlength="200".
 //  4. Names over 30 chars carry a full-name hover bubble (the D59
-//     count-tip recipe, opening below - no edge flip needed because the
-//     pager keeps rows clear of the window's bottom edge) - the template
-//     renders it conditionally, so short names have no bubble in the DOM.
+//     count-tip recipe) - the template renders it conditionally, so short
+//     names have no bubble in the DOM. D89a (2026-12-20, user-approved
+//     after the three-panel mockup): the bubble WRAPS at 40ch instead of
+//     running one line as wide as the name, and the D63d edge flip is
+//     re-added - a wrapped bubble is tall enough to run past the pager's
+//     clearance on the last row, where it re-anchors above the name.
 //
 // The DB-backed tests skip unless EVENTALLY_TEST_DSN is set.
 
@@ -118,20 +121,35 @@ func TestD89Shape(t *testing.T) {
 	}
 
 	// 4. The full-name bubble: rendered only over the 30-char gate, the
-	//    D59 count-tip recipe (constant metrics at rest, shown on hover),
-	//    opening below the name - the pager keeps every row clear of the
-	//    window's bottom edge, so no edge flip is needed. The native title
-	//    attribute is deliberately NOT used.
+	//    D59 count-tip recipe (constant metrics at rest, shown on hover).
+	//    D89a: it wraps at 40ch (a 200-char paste becomes a compact tall
+	//    box, not a bar across the table), and the D63d flip re-anchors it
+	//    above the name when the space below the last row is insufficient.
+	//    The native title attribute is deliberately NOT used.
 	if !strings.Contains(merch, `{{if gt (len .Name) 30}}<span class="m-name-tip" aria-hidden="true">{{.Name}}</span>{{end}}`) {
 		t.Error("D89: the conditional full-name bubble is missing")
 	}
 	for _, want := range []string{
 		`.merchants .m-name-tip { position: absolute; top: 100%; left: 0; margin-top: 9px; padding: 4px 8px;`,
 		`background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25;`,
+		`white-space: normal; width: max-content; max-width: 40ch;`,
 		`.mn:hover .m-name-tip { opacity: 1; visibility: visible; transform: translateY(0);`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89: app.css missing %q", want)
+		}
+	}
+	// D89a: the flip re-anchors the wrapped bubble above the name on the
+	// last row (measured per hover, class dropped on mouseout), caret down.
+	for _, want := range []string{
+		`.mn.tip-flip .m-name-tip { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 9px;`,
+		`.mn.tip-flip .m-name-tip::before { bottom: auto; top: 100%;`,
+		`var win = body.parentElement; // the .acct-window scroll container`,
+		`n.classList.toggle('tip-flip', below < needed);`,
+		`n.classList.remove('tip-flip');`,
+	} {
+		if !strings.Contains(merch, want) && !strings.Contains(css, want) {
+			t.Errorf("D89a: the flip (CSS or template JS) is missing %q", want)
 		}
 	}
 	if strings.Contains(merch, `title="`) {
