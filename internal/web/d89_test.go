@@ -18,6 +18,12 @@ package web
 //     running one line as wide as the name, and the D63d edge flip is
 //     re-added - a wrapped bubble is tall enough to run past the pager's
 //     clearance on the last row, where it re-anchors above the name.
+//     D89b (2026-12-21, user-reported via the Penpot Feedback shot): an
+//     UNBROKEN name (no spaces) had no break points at all, so it punched
+//     straight through the bubble's right edge. The bubble and the mobile
+//     name/category lines now carry overflow-wrap: anywhere - the MDN
+//     best practice for fixed-size boxes: it breaks a word only when the
+//     word cannot fit on its own line, so ordinary names are unaffected.
 //
 // The DB-backed tests skip unless EVENTALLY_TEST_DSN is set.
 
@@ -89,8 +95,8 @@ func TestD89Shape(t *testing.T) {
 	// hover for the bubble).
 	for _, want := range []string{
 		`.merchants .mn { display: block; max-width: 100%; }`,
-		`.merchants .mn-text { display: block; overflow: visible; text-overflow: clip; white-space: normal; }`,
-		`.merchants .mc-text { display: inline; overflow: visible; text-overflow: clip; white-space: normal; }`,
+		`.merchants .mn-text { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }`,
+		`.merchants .mc-text { display: inline; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89: app.css missing mobile override %q", want)
@@ -132,7 +138,7 @@ func TestD89Shape(t *testing.T) {
 	for _, want := range []string{
 		`.merchants .m-name-tip { position: absolute; top: 100%; left: 0; margin-top: 9px; padding: 4px 8px;`,
 		`background: var(--tip); color: var(--bg); border-radius: 6px; font-size: 0.69rem; font-weight: 400; line-height: 1.25;`,
-		`white-space: normal; width: max-content; max-width: 40ch;`,
+		`white-space: normal; width: max-content; max-width: 40ch; overflow-wrap: anywhere;`,
 		`.mn:hover .m-name-tip { opacity: 1; visibility: visible; transform: translateY(0);`,
 	} {
 		if !strings.Contains(css, want) {
