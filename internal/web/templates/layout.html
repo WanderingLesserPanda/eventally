@@ -426,6 +426,7 @@ document.addEventListener('alpine:init', () => {
     cpIcon: '',
     kbCol: 'p', kbIdx: 0,
     root: null,
+    cpScrollEl: null, cpScroll: null,  // D90a: clipping-panel scroll tracking
     cpInit() {
       // this.$el is context-dependent inside methods (it resolves to the
       // element of the directive that called them - a row, not the x-data
@@ -489,6 +490,7 @@ document.addEventListener('alpine:init', () => {
         window.removeEventListener('resize', this.cpResize);
         this.cpResize = null;
       }
+      this.cpTrackScroll(null);
       const f = this.root.querySelector('.cp-field');
       if (f) f.focus({ preventScroll: true });
     },
@@ -528,8 +530,14 @@ document.addEventListener('alpine:init', () => {
       }
     },
     // D89e #5: the popup anchors at the field's own width; it opens below
-    // and flips above only when below would run off the window (the cPlace
-    // pattern, window bounds only - the mobile sheet is pure CSS).
+    // and flips above when below would run off. D90a: the fit is bounded
+    // by the NEAREST CLIPPING ANCESTOR (the modal panel's rounded edge),
+    // not just the window - the window can have more room than the panel,
+    // and the panel used to slice the menu's rows mid-text. When NEITHER
+    // side has the full height, the columns shrink to the roomier side so
+    // the menu always renders whole (its own border + radius visible)
+    // and its internal scrollbars carry the overflow. The mobile sheet
+    // (position: fixed) is viewport-anchored - window bounds only.
     cpPlace() {
       const menu = this.root.querySelector('.cat-pick-menu');
       const field = this.root.querySelector('.cp-field');
@@ -539,18 +547,66 @@ document.addEventListener('alpine:init', () => {
         menu.style.setProperty('display', 'block', 'important');
         menu.style.visibility = 'hidden';
       }
+      // Reset any previous shrink before measuring the natural height.
+      const cols = this.root.querySelectorAll('.cp-col');
+      cols.forEach(c => c.style.removeProperty('max-height'));
       const h = menu.getBoundingClientRect().height;
       const fr = field.getBoundingClientRect();
-      const roomBelow = window.innerHeight - fr.bottom;
-      const roomAbove = fr.top;
+      let roomBelow = window.innerHeight - fr.bottom;
+      let roomAbove = fr.top;
+      let clipEl = null;
+      if (getComputedStyle(menu).position !== 'fixed') {
+        clipEl = this.cpClipAncestor(field);
+        if (clipEl) {
+          const cr = clipEl.getBoundingClientRect();
+          roomBelow = Math.min(roomBelow, cr.bottom - fr.bottom);
+          roomAbove = Math.min(roomAbove, fr.top - cr.top);
+        }
+      }
       let up;
+      let cap = null;
       if (h + 12 <= roomBelow) up = false;
       else if (h + 12 <= roomAbove) up = true;
-      else up = roomAbove >= roomBelow;
+      else {
+        up = roomAbove >= roomBelow;
+        const search = this.root.querySelector('.cp-search');
+        const searchH = search ? search.getBoundingClientRect().height : 0;
+        cap = Math.max(60, Math.floor(Math.max(roomBelow, roomAbove) - 12 - searchH));
+      }
+      cols.forEach(c => { if (cap) c.style.maxHeight = cap + 'px'; });
       menu.classList.toggle('cp-up', up);
+      this.cpTrackScroll(clipEl);
       if (wasHidden) {
         menu.style.removeProperty('display');
         menu.style.removeProperty('visibility');
+      }
+    },
+    // The nearest ancestor whose overflow clips the menu (the modal
+    // panel: overflow-y auto + a max-height). null = nothing clips it
+    // (full-page form; the window is the bound).
+    cpClipAncestor(el) {
+      let a = el ? el.parentElement : null;
+      while (a && a !== document.body) {
+        const ov = getComputedStyle(a).overflowY;
+        if (ov === 'hidden' || ov === 'scroll' || ov === 'auto') return a;
+        a = a.parentElement;
+      }
+      return null;
+    },
+    // While the menu is open, re-place when the clipping panel scrolls
+    // (the field and the panel edge move relative to each other) - the
+    // cPlace listener lifecycle: held only while open, so it cannot leak.
+    cpTrackScroll(clipEl) {
+      if (this.cpScrollEl === clipEl) return;
+      if (this.cpScrollEl && this.cpScroll) {
+        this.cpScrollEl.removeEventListener('scroll', this.cpScroll);
+      }
+      this.cpScrollEl = clipEl;
+      if (clipEl) {
+        this.cpScroll = () => { if (this.open) this.cpPlace(); };
+        clipEl.addEventListener('scroll', this.cpScroll, { passive: true });
+      } else {
+        this.cpScroll = null;
       }
     },
     // ---- keyboard (delegated on the menu container) ----
