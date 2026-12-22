@@ -23,10 +23,10 @@ package web
 //  7. The rows-per-page picklist height matches the app's standard control
 //     inset, so it no longer reads shorter than the pager's page numbers.
 //
-// The DB-backed test skips unless EVENTALLY_TEST_DSN is set (testDSN).
+// (The D89c DB-backed picker test was superseded by TestD90CatGroups in
+// d90_test.go; it skips unless EVENTALLY_TEST_DSN is set, as before.)
 
 import (
-	"context"
 	"strings"
 	"testing"
 )
@@ -120,13 +120,16 @@ func TestD89cShape(t *testing.T) {
 	if !strings.Contains(css, "padding: 0.45rem 0.6rem;") {
 		t.Error("D89c: the .merch-per select should carry the standard control padding")
 	}
-	// 6: sub-only picker, the Subcategory table's order, the current value
-	// kept offerable.
+	// 6 (D90 superseded, 2026-12-22): the D89c sub-only flat list was
+	// replaced by the two-column picklist's nested groups (parents for
+	// navigation, subs for selection - the D89c ordering contract and the
+	// saved-value offerability rule survive and are re-pinned in
+	// d90_test.go).
 	for _, want := range []string{
-		"JOIN category p ON p.id = c.parent_id",
-		"ORDER BY c.transaction_class, p.sort_order, p.name, c.sort_order, c.name",
+		"parent_id IS NULL",
+		"ORDER BY transaction_class, sort_order, name",
 		"hh, current int64",
-		"out = append([]Category{c}, out...)",
+		"groups = append(groups, g)",
 	} {
 		if !strings.Contains(gom, want) {
 			t.Errorf("D89c: reference_merchants.go missing %q", want)
@@ -134,80 +137,11 @@ func TestD89cShape(t *testing.T) {
 	}
 }
 
-// TestD89cCategoryOptions is the DB-backed half of item 6: the picker lists
-// subcategories only, parents grouped in their display order (class, then
-// top-level sort_order, then name), each parent's subs in the user's
-// Subcategory-table sort order (sort_order, then name), archived subs
-// excluded, and a parent that is the current selection kept offerable.
-func TestD89cCategoryOptions(t *testing.T) {
-	a, pool := d30App(t)
-	ctx := context.Background()
-	hh := d30Household(t, pool, "D89c cats")
-	cat := func(name, class string, parent int64, order int, active bool) int64 {
-		t.Helper()
-		var pid any
-		if parent > 0 {
-			pid = parent
-		}
-		var id int64
-		err := pool.QueryRow(ctx,
-			`INSERT INTO category (household_id, name, parent_id, transaction_class, sort_order, is_active)
-			 VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-			hh, name, pid, class, order, active).Scan(&id)
-		if err != nil {
-			t.Fatalf("category %q: %v", name, err)
-		}
-		return id
-	}
-	pA := cat("D89c PA", "expense", 0, 0, true)
-	pB := cat("D89c PB", "expense", 0, 1, true)
-	sA1 := cat("D89c SA1", "expense", pA, 0, true)
-	sA2 := cat("D89c SA2", "expense", pA, 1, true)
-	sArch := cat("D89c SArch", "expense", pA, 2, false) // archived: excluded
-	sB1 := cat("D89c SB1", "expense", pB, 0, true)
-	pC := cat("D89c PC", "income", 0, 0, true)
-	sC1 := cat("D89c SC1", "income", pC, 0, true)
-	sC2 := cat("D89c SC2", "income", pC, 1, true)
-
-	want := []int64{sA1, sA2, sB1, sC1, sC2}
-	got := a.categoryOptionsForMerchants(ctx, hh, 0)
-	if len(got) != len(want) {
-		t.Fatalf("picker: %d options, want %d: %v", len(got), len(want), names(got))
-	}
-	for i := range want {
-		if got[i].ID != want[i] {
-			t.Fatalf("picker[%d] = %d, want %d", i, got[i].ID, want[i])
-		}
-	}
-	for _, c := range got {
-		for _, p := range []int64{pA, pB, pC} {
-			if c.ID == p {
-				t.Errorf("picker must not offer parent categories (offered %d)", p)
-			}
-		}
-	}
-	if sArch != 0 {
-		for _, c := range got {
-			if c.ID == sArch {
-				t.Error("archived subcategory should not be offered")
-			}
-		}
-	}
-	// A pre-D89c default pointing at a parent stays offerable (first), so
-	// the edit form never silently drops it.
-	got = a.categoryOptionsForMerchants(ctx, hh, pA)
-	if len(got) != len(want)+1 || got[0].ID != pA {
-		t.Fatalf("picker with current parent: %d options, first %d; want %d, first %d",
-			len(got), firstID(got), len(want)+1, pA)
-	}
-}
-
-func firstID(c []Category) int64 {
-	if len(c) == 0 {
-		return 0
-	}
-	return c[0].ID
-}
+// TestD89cCategoryOptions - SUPERSEDED 2026-12-22 by TestD90CatGroups
+// (d90_test.go): the D89c sub-only flat picker was replaced by the D90
+// two-column picklist (parents for navigation, subs for selection, the
+// D89c ordering contract and saved-value offerability rule re-pinned
+// there).
 
 func names(c []Category) []string {
 	out := make([]string, 0, len(c))

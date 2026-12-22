@@ -395,6 +395,236 @@ document.addEventListener('alpine:init', () => {
 // on the shell (x-data on .shell), so the bar button and the aside class
 // share one instance. Drawer links are plain <a> tags: the tap navigates and
 // the reload resets the state - no per-link handlers needed.
+// D90 (2026-12-22): the merchant form's category picklist (ezbk's Category
+// Picklist concept, user-approved). One field storing the selected
+// category, displayed as the ezbk breadcrumb "Parent > Sub" with the
+// selection's icon chip. Decision A: subs only are selectable - parents are
+// navigation only (reveal their subs, never auto-selected - the D89c
+// policy, deliberately without ezbk's auto-select-first-sub side-effect),
+// and "-- None --" is the first TAPABLE row (a real clear affordance where
+// ezbk's "None" is display-only placeholder text). Decision D: desktop = a
+// 1:1 two-column popup anchored at the field's own width (D89e #5); mobile
+// (<=760px) = the same menu as a bottom sheet (ebzk's
+// TwoColumnListItemSelectionSheet split). Each column scrolls independently
+// (310px, ezbk's value). Search is fully client-side with ezbk's semantics:
+// a parent matches on its own name OR any of its subs; a name-matching
+// parent shows all its subs; the right column shows the ACTIVE parent's
+// matching subs. Keyboard: the field opens on Enter/Space (native button)
+// or ArrowDown; in the menu, Up/Down move within a column, Right moves from
+// the active parent to its subs, Left back, Enter activates the focused row
+// (a native <button> click), Esc closes and returns focus to the field. The
+// value rides the hidden input (the form's POST wiring is unchanged); the
+// server renders the field's first paint (cpInit reads it back into
+// reactive state).
+document.addEventListener('alpine:init', () => {
+  Alpine.data('catPick', (value, activeParent) => ({
+    open: false,
+    q: '',
+    value,             // the selected category id (0 = -- None --)
+    activeParent,      // the parent whose subs the right column shows
+    cpText: '',
+    cpIcon: '',
+    kbCol: 'p', kbIdx: 0,
+    root: null,
+    cpInit() {
+      // this.$el is context-dependent inside methods (it resolves to the
+      // element of the directive that called them - a row, not the x-data
+      // root), so capture the root once here, where x-init runs on the
+      // .cat-pick element itself.
+      this.root = this.$el && this.$el.classList && this.$el.classList.contains('cat-pick')
+        ? this.$el : this.$el.closest('.cat-pick');
+      const f = this.root.querySelector('.cp-field');
+      if (!f) return;
+      const t = f.querySelector('.cp-nm');
+      const i = f.querySelector('.cp-ic');
+      if (t) this.cpText = t.textContent.trim() || '-- None --';
+      if (i) this.cpIcon = i.innerHTML.trim();
+    },
+    colRows(col) {
+      const wrap = col === 'p' ? '.cp-parents' : '.cp-subs';
+      return [...this.root.querySelectorAll(wrap + ' .cp-row')].filter(r => !r.classList.contains('cp-none'));
+    },
+    // Per-row x-show binding, ezbk's filter semantics (see above). Rows
+    // carry their own names in data-name (server-rendered, HTML-escaped) -
+    // no client-side copies of the names.
+    cpRowVisible(r) {
+      const q = (this.q || '').trim().toLowerCase();
+      if (r.classList.contains('cp-sub')) {
+        if (r.dataset.parent !== String(this.activeParent)) return false;
+        if (!q) return true;
+        const p = this.root.querySelector('.cp-parents .cp-row[data-parent="' + r.dataset.parent + '"]');
+        const pn = p ? (p.dataset.name || '').toLowerCase() : '';
+        return pn.includes(q) || (r.dataset.name || '').toLowerCase().includes(q);
+      }
+      if (!q) return true;
+      if ((r.dataset.name || '').toLowerCase().includes(q)) return true;
+      return this.colRows('s').some(s => s.dataset.parent === r.dataset.parent
+        && (s.dataset.name || '').toLowerCase().includes(q));
+    },
+    visCol(col) {
+      return this.colRows(col).filter(r => this.cpRowVisible(r));
+    },
+    cpToggle() {
+      if (this.open) { this.cpClose(); return; }
+      this.open = true;
+      this.q = '';
+      this.cpPlace();
+      this.cpFocusSearch();
+      // Re-decide the flip on window resize while open (the cPlace pattern -
+      // the listener is held only while open, so it can never leak).
+      this.cpResize = () => { if (this.open) this.cpPlace(); };
+      window.addEventListener('resize', this.cpResize);
+    },
+    // ezbk opens with the search focused.
+    cpFocusSearch() {
+      const s = this.root.querySelector('.cp-search input');
+      if (s) setTimeout(() => s.focus(), 0);
+    },
+    cpClose() {
+      if (!this.open) return;
+      this.open = false;
+      this.q = '';
+      this.cpKbClear();
+      if (this.cpResize) {
+        window.removeEventListener('resize', this.cpResize);
+        this.cpResize = null;
+      }
+      const f = this.root.querySelector('.cp-field');
+      if (f) f.focus({ preventScroll: true });
+    },
+    // Parent tap = navigation only (D90 decision A): reveal the subs,
+    // never change the value.
+    cpParent(id) {
+      this.activeParent = id;
+      this.cpKbSet('p', this.kbIdxOfParent(id));
+    },
+    cpSub(id) {
+      this.value = id;
+      this.cpSetDisplay(id);
+      this.cpClose();
+    },
+    cpNone() {
+      this.value = 0;
+      this.cpSetDisplay(0);
+      this.cpClose();
+    },
+    // The field's display ("-- None --", "Parent > Sub" or the bare legacy
+    // parent name + the selection's chip), read back from the rows.
+    cpSetDisplay(id) {
+      if (!id) { this.cpText = '-- None --'; this.cpIcon = ''; return; }
+      const s = this.root.querySelector('.cp-subs .cp-row[data-sub="' + id + '"]');
+      if (s) {
+        const p = this.root.querySelector('.cp-parents .cp-row[data-parent="' + s.dataset.parent + '"]');
+        this.cpText = p ? p.dataset.name + ' > ' + s.dataset.name : s.dataset.name;
+        const ic = s.querySelector('.cp-ic');
+        this.cpIcon = ic ? ic.innerHTML.trim() : '';
+        return;
+      }
+      const p2 = this.root.querySelector('.cp-parents .cp-row[data-parent="' + id + '"]');
+      if (p2) {
+        this.cpText = p2.dataset.name;
+        const ic = p2.querySelector('.cp-ic');
+        this.cpIcon = ic ? ic.innerHTML.trim() : '';
+      }
+    },
+    // D89e #5: the popup anchors at the field's own width; it opens below
+    // and flips above only when below would run off the window (the cPlace
+    // pattern, window bounds only - the mobile sheet is pure CSS).
+    cpPlace() {
+      const menu = this.root.querySelector('.cat-pick-menu');
+      const field = this.root.querySelector('.cp-field');
+      if (!menu || !field) return;
+      const wasHidden = getComputedStyle(menu).display === 'none';
+      if (wasHidden) {
+        menu.style.setProperty('display', 'block', 'important');
+        menu.style.visibility = 'hidden';
+      }
+      const h = menu.getBoundingClientRect().height;
+      const fr = field.getBoundingClientRect();
+      const roomBelow = window.innerHeight - fr.bottom;
+      const roomAbove = fr.top;
+      let up;
+      if (h + 12 <= roomBelow) up = false;
+      else if (h + 12 <= roomAbove) up = true;
+      else up = roomAbove >= roomBelow;
+      menu.classList.toggle('cp-up', up);
+      if (wasHidden) {
+        menu.style.removeProperty('display');
+        menu.style.removeProperty('visibility');
+      }
+    },
+    // ---- keyboard (delegated on the menu container) ----
+    cpKbClear() {
+      this.root.querySelectorAll('.cp-row.kb').forEach(r => r.classList.remove('kb'));
+    },
+    cpKbSet(col, idx) {
+      this.kbCol = col;
+      const rows = this.visCol(col);
+      if (!rows.length) { this.kbIdx = 0; this.cpKbClear(); return; }
+      this.kbIdx = Math.max(0, Math.min(idx, rows.length - 1));
+      this.cpKbClear();
+      const r = rows[this.kbIdx];
+      r.classList.add('kb');
+      r.focus({ preventScroll: true });
+      r.scrollIntoView({ block: 'nearest' });
+    },
+    // ArrowDown on the field: open and start the row navigation.
+    cpNavOpen() {
+      if (this.open) return;
+      this.open = true;
+      this.q = '';
+      this.cpPlace();
+      this.cpKbSet('p', 0);
+    },
+    kbIdxOfParent(id) {
+      const i = this.visCol('p').findIndex(r => r.dataset.parent === String(id));
+      return i < 0 ? 0 : i;
+    },
+    // Esc on the field itself: only the picklist's own Escape closes the
+    // picklist; when it is already closed the Esc falls through to the
+    // page-level modal handler (which closes the form) - unchanged behaviour.
+    cpFieldEsc(e) {
+      if (!this.open) return;
+      e.stopPropagation();
+      this.cpClose();
+    },
+    cpKey(e) {
+      if (!this.open) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        // Swallow the Esc so the page-level modal handler (which closes the
+        // whole form on Escape) does not fire: the picklist is the innermost
+        // open layer and Esc closes only it.
+        e.stopPropagation();
+        this.cpClose();
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (e.target.closest('.cp-search')) this.cpKbSet('p', 0);
+        else this.cpKbSet(this.kbCol, this.kbIdx + 1);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        if (e.target.closest('.cp-search')) return;
+        e.preventDefault();
+        if (this.kbIdx > 0) this.cpKbSet(this.kbCol, this.kbIdx - 1);
+        else if (this.kbCol === 's') this.cpKbSet('p', this.kbIdxOfParent(this.activeParent));
+        return;
+      }
+      if (e.key === 'ArrowRight' && this.kbCol === 'p') {
+        if (!this.visCol('s').length) return;
+        e.preventDefault();
+        this.cpKbSet('s', 0);
+        return;
+      }
+      if (e.key === 'ArrowLeft' && this.kbCol === 's') {
+        e.preventDefault();
+        this.cpKbSet('p', this.kbIdxOfParent(this.activeParent));
+      }
+    },
+  }));
+});
 document.addEventListener('alpine:init', () => {
   Alpine.data('mNav', () => ({ navOpen: false }));
 });

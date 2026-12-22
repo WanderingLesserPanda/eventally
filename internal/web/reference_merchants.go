@@ -425,59 +425,144 @@ func (a *App) listMerchants(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 200, "reference_merchants.html", data)
 }
 
-type MerchantForm struct {
-	Merchant
-	CategoryOptions []Category
-	Err             string
+// MerchantCatGroup is one parent (top-level) category of the merchant
+// form's category picklist (D90), with its active subcategories nested.
+type MerchantCatGroup struct {
+	Category
+	Subs []Category
 }
 
-// categoryOptionsForMerchants returns the subcategories for the
-// default-category picker. D89c (2026-12-22): the picker is limited to
-// SUBCATEGORIES (the parent category is a budget envelope, not a posting
-// target), grouped by parent in the parents' own display order (class,
-// then the top-level reordering's sort_order, then name) and within each
-// parent in the Subcategory table's sort order (the user's reordering
-// sort_order, then name) - that is the point of the reorder feature. The
-// optional current selection is kept offerable even when it is not a
-// subcategory (a pre-D89c default pointing at a parent), so an edit form
-// never silently drops the merchant's saved value.
-func (a *App) categoryOptionsForMerchants(ctx context.Context, hh, current int64) []Category {
+// MerchantForm - D90 (2026-12-22) supersedes the D89c CategoryOptions flat
+// sub-only list: CatGroups is the picklist's left column (every active
+// top-level category, in display order) with its active subs nested for the
+// right column; Legacy is the saved value when it is no longer in CatGroups
+// (archived, or any other unoffered value) - kept offerable so an edit form
+// never silently drops the merchant's saved default (the D89c fallback rule,
+// re-pinned for D90). ActiveParent is the parent whose subs the right column
+// opens on; CatText/CatIcon are the field's server-rendered display (the
+// page must paint its first frame without JS).
+type MerchantForm struct {
+	Merchant
+	CatGroups    []MerchantCatGroup
+	Legacy       Category
+	ActiveParent int64
+	CatText      string
+	CatIcon      template.HTML
+	Err          string
+}
+
+// merchantCatGroups builds the D90 picklist data. Parents: every ACTIVE
+// top-level category in display order (transaction_class, then the
+// top-level reordering's sort_order, then name). Each parent carries its
+// ACTIVE subs in the Subcategory table's order (the user's reordering
+// sort_order, then name) - the D89c ordering contract, re-pinned: D90 shows
+// the parents for navigation and the subs for selection (parents remain
+// non-selectable - D89c policy: "the parent category is a budget envelope,
+// not a posting target"). Offerability of a pre-D89c default pointing at a
+// parent moves from a prepended flat entry to the left column itself (the
+// parent's own row, so activeParent opens on it); an ARCHIVED saved value -
+// or any other value not in the groups - is the lone Legacy row, offered
+// exactly as D89c did. Subs of an archived parent are no longer offered (a
+// sub is only reachable through its parent in the two-column layout; the
+// Categories page governs re-parenting).
+func (a *App) merchantCatGroups(ctx context.Context, hh, current int64) ([]MerchantCatGroup, Category, int64) {
+	var parents []Category
 	rows, err := a.Pool.Query(ctx,
-		`SELECT c.id, c.name
-		 FROM category c
-		 JOIN category p ON p.id = c.parent_id
-		 WHERE c.household_id = $1 AND c.is_active
-		 ORDER BY c.transaction_class, p.sort_order, p.name, c.sort_order, c.name`, hh)
+		`SELECT id, name, COALESCE(icon, ''), COALESCE(colour, '')
+		 FROM category
+		 WHERE household_id = $1 AND is_active AND parent_id IS NULL
+		 ORDER BY transaction_class, sort_order, name`, hh)
 	if err != nil {
-		return nil
+		return nil, Category{}, 0
 	}
-	defer rows.Close()
-	var out []Category
 	for rows.Next() {
-		var c Category
-		if err := rows.Scan(&c.ID, &c.Name); err != nil {
-			continue
+		var p Category
+		if err := rows.Scan(&p.ID, &p.Name, &p.Icon, &p.Colour); err == nil {
+			parents = append(parents, p)
 		}
-		out = append(out, c)
 	}
-	if current > 0 {
-		inList := false
-		for _, c := range out {
-			if c.ID == current {
-				inList = true
+	rows.Close()
+
+	byParent := map[int64][]Category{}
+	rows, err = a.Pool.Query(ctx,
+		`SELECT id, parent_id, name, COALESCE(icon, ''), COALESCE(colour, '')
+		 FROM category
+		 WHERE household_id = $1 AND is_active AND parent_id IS NOT NULL
+		 ORDER BY sort_order, name`, hh)
+	if err == nil {
+		for rows.Next() {
+			var c Category
+			var pid int64
+			if err := rows.Scan(&c.ID, &pid, &c.Name, &c.Icon, &c.Colour); err == nil {
+				byParent[pid] = append(byParent[pid], c)
+			}
+		}
+		rows.Close()
+	}
+
+	var groups []MerchantCatGroup
+	var activeParent int64
+	for _, p := range parents {
+		g := MerchantCatGroup{Category: p, Subs: byParent[p.ID]}
+		if current == p.ID {
+			activeParent = p.ID
+		}
+		groups = append(groups, g)
+	}
+	if current > 0 && activeParent == 0 {
+		for _, g := range groups {
+			for _, s := range g.Subs {
+				if s.ID == current {
+					activeParent = g.ID
+					break
+				}
+			}
+			if activeParent != 0 {
 				break
 			}
 		}
-		if !inList {
-			var c Category
-			if err := a.Pool.QueryRow(ctx,
-				`SELECT id, name FROM category WHERE id = $1 AND household_id = $2`,
-				current, hh).Scan(&c.ID, &c.Name); err == nil {
-				out = append([]Category{c}, out...)
-			}
+	}
+	var legacy Category
+	if current > 0 && activeParent == 0 {
+		if err := a.Pool.QueryRow(ctx,
+			`SELECT id, name, COALESCE(icon, ''), COALESCE(colour, '')
+			 FROM category WHERE id = $1 AND household_id = $2`,
+			current, hh).Scan(&legacy.ID, &legacy.Name, &legacy.Icon, &legacy.Colour); err == nil {
+			legacy.ID = current
 		}
 	}
-	return out
+	return groups, legacy, activeParent
+}
+
+// merchantCatDisplay is the picklist field's server-rendered display: the
+// ezbk-style breadcrumb "Parent > Sub" for a sub selection, the bare parent
+// name for a pre-D89c default pointing at a parent, or "-- None --" - plus
+// the selection's icon chip.
+func merchantCatDisplay(groups []MerchantCatGroup, legacy Category, current int64) (string, template.HTML) {
+	if current == 0 {
+		return "-- None --", ""
+	}
+	for _, g := range groups {
+		for _, s := range g.Subs {
+			if s.ID == current {
+				return g.Name + " > " + s.Name, catIcon(s.Icon, s.Colour)
+			}
+		}
+		if g.ID == current {
+			return g.Name, catIcon(g.Icon, g.Colour)
+		}
+	}
+	if legacy.ID == current {
+		return legacy.Name, catIcon(legacy.Icon, legacy.Colour)
+	}
+	return "-- None --", ""
+}
+
+// populateMerchantCat fills the D90 picklist state for the merchant form -
+// the create and the edit form, including every error re-render path.
+func (a *App) populateMerchantCat(ctx context.Context, hh int64, f *MerchantForm) {
+	f.CatGroups, f.Legacy, f.ActiveParent = a.merchantCatGroups(ctx, hh, f.CategoryID)
+	f.CatText, f.CatIcon = merchantCatDisplay(f.CatGroups, f.Legacy, f.CategoryID)
 }
 
 // renderMerchantForm renders the new/edit form. D83: in-page clients (the
@@ -531,7 +616,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		hh := sessionFromContext(r.Context()).Household
 		f := MerchantForm{}
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
+		a.populateMerchantCat(r.Context(), hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -550,7 +635,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if f.Err != "" {
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
+		a.populateMerchantCat(r.Context(), hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -569,7 +654,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "create merchant: "+err.Error(), 500)
 			return
 		}
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
+		a.populateMerchantCat(r.Context(), hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -611,7 +696,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodGet {
 		f := MerchantForm{Merchant: cur}
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
+		a.populateMerchantCat(ctx, hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -630,7 +715,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if f.Err != "" {
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
+		a.populateMerchantCat(ctx, hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -649,7 +734,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "update merchant: "+err.Error(), 500)
 			return
 		}
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
+		a.populateMerchantCat(ctx, hh, &f)
 		a.renderMerchantForm(w, r, f)
 		return
 	}

@@ -22,16 +22,93 @@
   <form method="post" action="{{if .Editing}}/merchants/{{.F.ID}}{{else}}/merchants{{end}}">
     {{template "csrf" .}}
     <div class="form-grid">
-      <label>Name *
+      <label>Name <span class="req">*</span>
+        <!-- D89e #2: the required asterisk reuses the category form's
+             pattern (D46 A3: .cat-form .req, the system red). -->
         <!-- D89: the 200-char cap (app-level; the server checks it in
              parseMerchantForm). See MerchantNameMax in reference_merchants.go. -->
         <input type="text" name="name" value="{{.F.Name}}" required maxlength="200">
       </label>
-      <label>Default category
-        <select name="category_id">
-          <option value="">— none —</option>
-          {{range .F.CategoryOptions}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.CategoryID)}}selected{{end}}>{{.Name}}</option>{{end}}
-        </select>
+      <label>Default Category
+        <!-- D89e #1: title case (form only - the list column header
+             already reads all caps via the generic th rule). -->
+        <!-- D90 (2026-12-22): the two-column category picklist (ezbk's
+             Category Picklist concept, user-approved design) replaces
+             D89c's native sub-only <select>: the left column is every
+             active parent (navigation only - parents remain non-selectable,
+             the D89c policy), the right column the active parent's active
+             subs (the only selectable level - D90 decision A), and
+             "-- None --" is the first TAPABLE row, a real clear affordance
+             where ezbk's "None" is display-only placeholder text. Search
+             is fully client-side (ebzk semantics: a parent matches on its
+             own name or any of its subs; the right column shows the active
+             parent's matching subs). Desktop = a popup anchored at the
+             field's own width (D89e #5 - a native select's popup is
+             browser-sized to the widest option, unfixable); mobile
+             (<=760px) = the same menu as a bottom sheet (D90 decision D,
+             ezbk's TwoColumnListItemSelectionSheet split). The hidden
+             input carries the value - the form's POST wiring is unchanged
+             (D83's fetch/JSON answer and the no-JS full-page fallback both
+             keep working; with no JS the saved value is kept, not editable
+             - the D32/D36 picker precedent). D89e #3: the custom chevron
+             carries the right padding the native caret could not. The
+             field shows "-- None --" (D89e #4) or the ezbk breadcrumb
+             "Parent > Sub" with the selection's icon chip. -->
+        <div class="cat-pick" x-data="catPick({{.F.CategoryID}}, {{.F.ActiveParent}})" x-init="cpInit()">
+          <button type="button" class="cp-field" @click="cpToggle()"
+                  @keydown.arrow-down.prevent="cpNavOpen()" @keydown.escape="cpFieldEsc($event)"
+                  :aria-expanded="open" aria-haspopup="listbox" aria-label="Default category">
+            <span class="cp-ic" x-show="cpIcon" x-html="cpIcon">{{.F.CatIcon}}</span>
+            <span class="cp-nm" :class="{'cp-none': value === 0}" x-text="cpText">{{.F.CatText}}</span>
+            <svg class="ic cp-caret" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-down"/></svg>
+          </button>
+          <input type="hidden" name="category_id" value="{{.F.CategoryID}}" :value="value">
+          <div class="cat-pick-menu" x-show="open" @click.outside="cpClose()" @keydown="cpKey($event)">
+            <div class="cp-search">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#search"/></svg>
+              <input type="search" placeholder="Find category" x-model="q">
+            </div>
+            <div class="cp-cols">
+              <div class="cp-col cp-parents" role="listbox" aria-label="Parent categories">
+                <button type="button" class="cp-row cp-none" :class="{'cp-sel': value === 0}" @click="cpNone()">
+                  <span class="cp-nm">-- None --</span>
+                </button>
+                {{if .F.Legacy.ID}}
+                <button type="button" class="cp-row" data-parent="{{.F.Legacy.ID}}" data-name="{{.F.Legacy.Name}}"
+                        :class="{'cp-active': activeParent === {{.F.Legacy.ID}}, 'cp-sel': value === {{.F.Legacy.ID}}}"
+                        x-show="cpRowVisible($el)" @click="cpParent({{.F.Legacy.ID}})">
+                  <span class="cp-ic">{{catIcon .F.Legacy.Icon .F.Legacy.Colour}}</span>
+                  <span class="cp-nm">{{.F.Legacy.Name}}</span>
+                </button>
+                {{end}}
+                {{range .F.CatGroups}}
+                {{$g := .}}
+                <button type="button" class="cp-row" data-parent="{{$g.ID}}" data-name="{{$g.Name}}"
+                        :class="{'cp-active': activeParent === {{$g.ID}}, 'cp-sel': value === {{$g.ID}}}"
+                        x-show="cpRowVisible($el)" @click="cpParent({{$g.ID}})">
+                  <span class="cp-ic">{{catIcon $g.Icon $g.Colour}}</span>
+                  <span class="cp-nm">{{$g.Name}}</span>
+                  {{if $g.Subs}}<svg class="ic cp-adv" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#chevron-right"/></svg>{{end}}
+                </button>
+                {{end}}
+              </div>
+              <div class="cp-col cp-subs" role="listbox" aria-label="Subcategories">
+                {{range .F.CatGroups}}
+                {{$g := .}}
+                {{range .Subs}}
+                <button type="button" class="cp-row cp-sub" data-sub="{{.ID}}" data-parent="{{$g.ID}}" data-name="{{.Name}}"
+                        :class="{'cp-sel': value === {{.ID}}}"
+                        x-show="cpRowVisible($el)" @click="cpSub({{.ID}})">
+                  <span class="cp-ic">{{catIcon .Icon .Colour}}</span>
+                  <span class="cp-nm">{{.Name}}</span>
+                  <svg class="ic cp-check" width="14" height="14" aria-hidden="true" x-show="value === {{.ID}}"><use href="/static/lucide/lucide.svg#check"/></svg>
+                </button>
+                {{end}}
+                {{end}}
+              </div>
+            </div>
+          </div>
+        </div>
       </label>
       <label>Country
         <input type="text" name="country" value="{{.F.Country}}" placeholder="Malaysia">

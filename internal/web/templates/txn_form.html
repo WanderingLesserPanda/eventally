@@ -29,7 +29,7 @@
       </label>
       <label>Merchant
         <select name="merchant_id" {{if $f.Locked}}disabled{{end}}>
-          <option value="">— none —</option>
+          <option value="">-- None --</option>
           {{$m := $f.MerchantID}}{{range $f.Merchants}}
           <option value="{{.ID}}" {{if eq .ID $m}}selected{{end}}>{{.Name}}</option>
           {{end}}
@@ -37,7 +37,7 @@
       </label>
       <label>Category
         <select name="category_id" {{if $f.Locked}}disabled{{end}}>
-          <option value="">— none —</option>
+          <option value="">-- None --</option>
           {{$c := $f.CategoryID}}{{range $f.Cats}}
           <option value="{{.ID}}" {{if eq .ID $c}}selected{{end}}>{{if .Parent}}({{.Parent}}) {{end}}{{catIcon .Icon .Colour}} {{.Name}}</option>
           {{end}}

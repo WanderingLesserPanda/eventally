@@ -2259,6 +2259,48 @@ hex-input { display: inline-flex; flex: 1; min-width: 0; align-items: center; }
 }
 .cat-form .pick-word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-form .pick-caret { flex: none; color: var(--muted); font-size: 0.8rem; }
+/* D90 (2026-12-22): the merchant form's category picklist (the ezbk
+   Category Picklist concept, user-approved). The field carries the
+   standard control chrome (the same height/radius as the inputs) and the
+   D89e #3 right padding a native select's browser-placed caret could not
+   get. The menu is the 1:1 two-column grid (parents | the active parent's
+   subs), each column scrolling independently at ezbk's 310px; desktop
+   anchors at the field's own width (D89e #5), mobile (<=760px) becomes the
+   bottom sheet (D90 decision D). */
+.cat-form .cat-pick { position: relative; margin-top: 0.25rem; }
+.cat-form .cp-field { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-weight: 500; font-size: 0.9rem; text-align: left; cursor: pointer; color: inherit; }
+.cat-form .cp-field:hover { border-color: var(--accent); }
+.cat-form .cp-field:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.cat-form .cp-field .cp-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-form .cp-none { color: var(--muted); }
+.cat-form .cp-ic { width: 1.5rem; height: 1.5rem; border-radius: 6px; flex: none; background: var(--bg); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; }
+.cat-form .cp-ic svg { width: 0.95rem; height: 0.95rem; }
+.cat-form .cp-caret { flex: none; margin-left: auto; margin-right: 0.4rem; color: var(--muted); }
+.cat-form .cat-pick-menu { position: absolute; top: calc(100% + 0.3rem); left: 0; width: 100%; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(28,36,48,0.14); }
+.cat-form .cat-pick-menu.cp-up { top: auto; bottom: calc(100% + 0.3rem); }
+.cat-form .cp-search { display: flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); color: var(--muted); }
+.cat-form .cp-search input { flex: 1; width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; min-height: 0; font: inherit; font-size: 0.9rem; color: var(--ink); }
+.cat-form .cp-search input:focus { outline: none; }
+.cat-form .cp-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.cat-form .cp-col { max-height: 310px; overflow-y: auto; }
+.cat-form .cp-col.cp-subs { border-left: 1px solid var(--line); }
+.cat-form .cp-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.45rem 0.6rem; border: 0; border-bottom: 1px solid #f0ece4; background: #fff; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; color: inherit; }
+.cat-form .cp-row:hover { background: var(--sel); }
+.cat-form .cp-row .cp-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-form .cp-row.cp-active { background: var(--sel); }
+.cat-form .cp-row.cp-active .cp-nm { color: var(--accent); font-weight: 600; }
+.cat-form .cp-row.cp-sel { background: var(--sel); }
+.cat-form .cp-row.cp-sel .cp-nm { color: var(--accent); font-weight: 600; }
+.cat-form .cp-row.cp-none .cp-nm { color: var(--muted); }
+.cat-form .cp-row .cp-adv { flex: none; color: var(--muted); }
+.cat-form .cp-row.cp-active .cp-adv { color: var(--accent); }
+.cat-form .cp-row .cp-check { flex: none; color: var(--accent); }
+.cat-form .cp-row.kb { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 760px) {
+  .cat-form .cat-pick-menu { position: fixed; top: auto; bottom: 0; left: 0; width: 100%; border-radius: 12px 12px 0 0; border-left: 0; border-right: 0; border-bottom: 0; }
+  .cat-form .cat-pick-menu.cp-up { bottom: 0; }
+  .cat-form .cp-col { max-height: 42vh; }
+}
 /* The colour popover anchors below its own box; right-aligned so the
    right-hand half's popover stays inside the 540px modal. */
 .cat-form .colour-pop { left: auto; right: 0; top: calc(100% + 0.3rem); }

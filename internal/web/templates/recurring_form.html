@@ -25,13 +25,13 @@
       </label>
       <label>Merchant <span class="muted small">(optional)</span>
         <select name="merchant_id">
-          <option value="">— none —</option>
+          <option value="">-- None --</option>
           {{range .F.Merchants}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.MerchantID)}}selected{{end}}>{{.Name}}</option>{{end}}
         </select>
       </label>
       <label>Category <span class="muted small">(optional)</span>
         <select name="category_id">
-          <option value="">— none —</option>
+          <option value="">-- None --</option>
           {{range .F.Cats}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (printf "%d" $.F.CategoryID)}}selected{{end}}>{{if .Parent}}{{.Parent}} › {{end}}{{.Name}}</option>{{end}}
         </select>
       </label>
