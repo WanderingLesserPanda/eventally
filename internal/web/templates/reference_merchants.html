@@ -274,23 +274,26 @@
   cancelBtn.addEventListener('click', closeConfirm);
   okBtn.addEventListener('click', doConfirm);
   // D89a: the full-name bubble (rendered only for names over 30 chars) wraps
-  // at 40ch, so on long names it is tall enough to run past the window's
-  // bottom clip edge on the last row - the D63d pattern: on mouseover the
-  // rendered box (constant metrics at rest) is measured against the
-  // .acct-window bottom and .tip-flip is added when the space below is
-  // insufficient (the .mn.tip-flip CSS rules re-anchor it above, caret
-  // down). Delegated on the stable #merch-body so rows swapped in by
-  // search/sort/page carry the behaviour; the class is dropped on mouseout
-  // so it can never go stale.
-  var win = body.parentElement; // the .acct-window scroll container
+  // at 40ch, so on long names it is tall enough to run past the clip edge on
+  // the last row - the D63d pattern: on mouseover the rendered box (constant
+  // metrics at rest) is measured against the clip edge and .tip-flip is
+  // added when the space below is insufficient (the .mn.tip-flip CSS rules
+  // re-anchor it above, caret down). D89c (2026-12-22): the clip edge moved
+  // from the .acct-window to the .merch-table-wrap (the wrap is now the
+  // scroll container), so the measurement re-targets the wrap - re-queried
+  // per event because #merch-body swaps re-create it. Delegated on the
+  // stable #merch-body so rows swapped in by search/sort/page carry the
+  // behaviour; the class is dropped on mouseout so it can never go stale.
   body.addEventListener('mouseover', function (e) {
     var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
-    if (!n || !win) return;
+    if (!n) return;
+    var wrap = body.querySelector('.merch-table-wrap');
+    if (!wrap) return;
     var tip = n.querySelector('.m-name-tip');
     if (!tip) return;
     var cs = getComputedStyle(tip);
     var needed = parseFloat(cs.marginTop) + tip.offsetHeight;
-    var below = win.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom;
+    var below = wrap.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom;
     n.classList.toggle('tip-flip', below < needed);
   });
   body.addEventListener('mouseout', function (e) {
@@ -378,6 +381,11 @@
 </div>
 {{if .Total}}
 <div class="merch-count-row"><span class="merch-count">{{.Total}} merchant{{if ne .Total 1}}s{{end}}</span></div>
+<!-- D89c (2026-12-22): the framed scroll wrap - the table scrolls INSIDE
+     it while the toolbar, count row and pager stay fixed (the D38
+     subcategory-table concept); the 1px frame + 10px radius make the
+     table its own contained space. -->
+<div class="merch-table-wrap">
 <table>
   <!-- D89: fixed layout + the column shares (the Categories sub-table
        concept) - the Name column no longer grows with the longest name in
@@ -394,7 +402,9 @@
     <th class="{{if eq .Key "total"}}money{{end}}"><a class="th-sort{{if .Active}} active{{end}}" href="/merchants"
         hx-get="{{.Href}}" hx-target="#merch-body">{{.Label}}{{if and .Active (eq .Dir "asc")}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-up"/></svg>{{else if .Active}}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="/static/lucide/lucide.svg#arrow-down"/></svg>{{end}}</a></th>
     {{end}}
-    <th></th>
+    <!-- D89c (2026-12-22): the action column gets its header (it was the
+         only headerless column). Uppercase via the generic th rule. -->
+    <th class="right">Operation</th>
   </tr>
   {{range .List}}
   <!-- D82e (2026-12-16): the hybrid row. Desktop renders the category cell
@@ -442,6 +452,7 @@
   </tr>
   {{end}}
 </table>
+</div>
 <div class="merch-pager">
   <span class="merch-showing">Showing {{.ShowFrom}}-{{.ShowTo}} of {{.Total}}</span>
   <span class="merch-per">Rows

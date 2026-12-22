@@ -431,12 +431,23 @@ type MerchantForm struct {
 	Err             string
 }
 
-// categoryOptionsForMerchants returns active categories (any class) for
-// the default-category picker.
-func (a *App) categoryOptionsForMerchants(ctx context.Context, hh int64) []Category {
+// categoryOptionsForMerchants returns the subcategories for the
+// default-category picker. D89c (2026-12-22): the picker is limited to
+// SUBCATEGORIES (the parent category is a budget envelope, not a posting
+// target), grouped by parent in the parents' own display order (class,
+// then the top-level reordering's sort_order, then name) and within each
+// parent in the Subcategory table's sort order (the user's reordering
+// sort_order, then name) - that is the point of the reorder feature. The
+// optional current selection is kept offerable even when it is not a
+// subcategory (a pre-D89c default pointing at a parent), so an edit form
+// never silently drops the merchant's saved value.
+func (a *App) categoryOptionsForMerchants(ctx context.Context, hh, current int64) []Category {
 	rows, err := a.Pool.Query(ctx,
-		`SELECT id, name FROM category WHERE household_id = $1 AND is_active
-		 ORDER BY transaction_class, name`, hh)
+		`SELECT c.id, c.name
+		 FROM category c
+		 JOIN category p ON p.id = c.parent_id
+		 WHERE c.household_id = $1 AND c.is_active
+		 ORDER BY c.transaction_class, p.sort_order, p.name, c.sort_order, c.name`, hh)
 	if err != nil {
 		return nil
 	}
@@ -448,6 +459,23 @@ func (a *App) categoryOptionsForMerchants(ctx context.Context, hh int64) []Categ
 			continue
 		}
 		out = append(out, c)
+	}
+	if current > 0 {
+		inList := false
+		for _, c := range out {
+			if c.ID == current {
+				inList = true
+				break
+			}
+		}
+		if !inList {
+			var c Category
+			if err := a.Pool.QueryRow(ctx,
+				`SELECT id, name FROM category WHERE id = $1 AND household_id = $2`,
+				current, hh).Scan(&c.ID, &c.Name); err == nil {
+				out = append([]Category{c}, out...)
+			}
+		}
 	}
 	return out
 }
@@ -503,7 +531,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		hh := sessionFromContext(r.Context()).Household
 		f := MerchantForm{}
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -522,7 +550,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if f.Err != "" {
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -541,7 +569,7 @@ func (a *App) handleMerchantCreate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "create merchant: "+err.Error(), 500)
 			return
 		}
-		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(r.Context(), hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -583,7 +611,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodGet {
 		f := MerchantForm{Merchant: cur}
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -602,7 +630,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if f.Err != "" {
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}
@@ -621,7 +649,7 @@ func (a *App) handleMerchantEdit(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "update merchant: "+err.Error(), 500)
 			return
 		}
-		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh)
+		f.CategoryOptions = a.categoryOptionsForMerchants(ctx, hh, f.CategoryID)
 		a.renderMerchantForm(w, r, f)
 		return
 	}

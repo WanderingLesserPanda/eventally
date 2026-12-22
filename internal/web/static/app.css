@@ -470,6 +470,7 @@ th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(
 th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
 .money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 th.money { text-align: right; }
+th.right { text-align: right; }
 .tag { display: inline-block; font-size: 0.75rem; border-radius: 99px; padding: 0.1rem 0.55rem; background: #f0ece4; color: var(--muted); }
 .tag.pending { background: #fff4e0; color: #9a6b00; }
 .tag.approved { background: #e5f5ec; color: var(--ok); }
@@ -961,14 +962,22 @@ form > .row-act:hover { color: var(--accent); }
    (mobile) less than the viewport, or the document scrolls. The base cap
    comes first: the mobile override below must win inside the media block
    (equal specificity, later source order). */
-.merchants .acct-window { max-height: calc(100vh - 170px); }
+/* D89c (2026-12-22): the window itself no longer scrolls - it was the
+   scroll container, and scrolling consumed its top spacing (the toolbar
+   bled flush to the top edge). It is now a fixed flex column: toolbar +
+   count row stay put, only the rows scroll inside .merch-table-wrap (the
+   D38 subcategory-table concept), and the pager sits below. The cap stays
+   (it sizes the column); overflow hidden because the wrap owns scrolling.
+   The base cap comes first: the mobile override below must win inside the
+   media block (equal specificity, later source order). */
+.merchants .acct-window { max-height: calc(100vh - 170px); display: flex; flex-direction: column; overflow: hidden; }
+.merchants .merch-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 /* D82e (2026-12-16): the category pill - one shared cell, two renderings.
-   Desktop shows it as the plain category name: the glyph hidden, the pill
-   chrome stripped, so the column reads exactly like the pre-D82e text.
-   The "Archived" tag beside the name is desktop-only; the mobile media
-   block below re-homes it into the action cell (.m-arch-mobile, hidden
-   here) and styles the pill proper. */
-.merchants .merch-pill svg { display: none; }
+   D89c (2026-12-22) supersedes the desktop rendering: desktop now shows
+   the SAME pill as mobile (icon + tint) - the user's request, the pill's
+   icon and colour are a visual aid that makes the default category
+   easier to identify at a glance. The mobile block keeps re-homing the
+   "Archived" tag into the action cell (.m-arch-mobile, hidden here). */
 .merchants .m-arch-mobile { display: none; }
 /* D82fc (2026-12-19): row action buttons (Edit / Archive / Unarchive) -
    the text is flex-centred on its natural line box so it sits optically in
@@ -992,8 +1001,23 @@ form > .row-act:hover { color: var(--accent); }
    30% (~38 chars at a 1100px window), Category 24%, Country 15% (~20
    chars), Total 12% (money), Actions 19% (guarantees the widest Edit +
    Unarchive pair, ~170px). The mobile block below ignores the shares: its
-   rows flex-stack and the name WRAPS (full name visible, no hover). */
+   rows flex-stack and the name WRAPS (full name visible, no hover).
+   D89c (2026-12-22): the table scrolls INSIDE the framed .merch-table-wrap
+   (the D38 subcategory-table concept applied to the whole merchant table):
+   the toolbar, count row and pager stay fixed (the window is a
+   non-scrolling flex column), so scrolling only moves the rows - never the
+   window's top spacing. The 1px frame + 10px radius (the app card family)
+   makes the table read as its own contained space instead of part of the
+   window. overflow:hidden auto = rows scroll vertically only (the table is
+   width:100%, fixed layout - there is no horizontal overflow). */
+.merch-table-wrap {
+  flex: 1 1 auto; min-height: 0; overflow: hidden auto;
+  border: 1px solid var(--line); border-radius: 10px;
+}
 .merchants table { width: 100%; table-layout: fixed; }
+/* D89c: the frame owns the bottom edge - the last row's border would
+   double up with it. */
+.merchants table tr:last-child td { border-bottom: 0; }
 .merchants col.c-name { width: 30%; }
 .merchants col.c-cat { width: 24%; }
 .merchants col.c-country { width: 15%; }
@@ -1007,12 +1031,22 @@ form > .row-act:hover { color: var(--accent); }
 .merchants .mn { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; position: relative; }
 .merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .merchants td.m-name .tag { flex: none; }
-/* Category + country ellipsize the same way. The desktop pill is chromeless
-   but still inline-flex (icon slot hidden) so .mp-name is a flex item and
-   the ellipsis applies; on mobile the same name rule sits under the
-   tinted-pill chrome. */
+/* D89c (2026-12-22): the desktop pill gets the same chrome as the mobile
+   pill (the old chromeless desktop rendering is superseded): icon + tint,
+   so the default category is identifiable at a glance in both views. The
+   pill fits the 24% column (the name ellipsizes inside it, as before). */
 .merchants td.m-cat { min-width: 0; overflow: hidden; white-space: nowrap; }
-.merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; }
+/* D89c (2026-12-22): the desktop pill gets the same chrome as the mobile
+   pill (the old chromeless desktop rendering is superseded): icon + tint,
+   so the default category is identifiable at a glance in both views. The
+   pill fits the 24% column (the name ellipsizes inside it, as before).
+   User review passes: the text matches the other columns' 15px; the
+   vertical padding is 0.4rem so the pill's box (~30px) fills the row's
+   content area - the action buttons (31px) already force it to ~32px -
+   so the row height is unchanged (measured 48px with or without a pill). */
+.merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.55rem 0.4rem 0.45rem; font-size: 15px; line-height: 1; }
+.merchants .merch-pill svg { display: inline; flex: 0 0 auto; width: 14px; height: 14px; }
+.merchants .merch-pill.tinted { background: color-mix(in srgb, var(--merch-catc) 8%, var(--card)); border-color: color-mix(in srgb, var(--merch-catc) 35%, var(--card)); }
 .merchants .mp-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .merchants td.m-country { min-width: 0; }
 .merchants .mc-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1068,10 +1102,8 @@ form > .row-act:hover { color: var(--accent); }
   .merchants .mc-text { display: inline; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   .merchants td.m-total { flex: 0 0 auto; order: 1; font-weight: 600; font-size: 0.875rem; text-align: right; padding: 0.65rem 0.75rem 0; }
   .merchants td.m-cat { flex: 1 1 100%; order: 2; display: flex; align-items: center; min-height: 2.1rem; min-width: 0; padding: 0.4rem 0.75rem 0; }
-  .merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.6rem 0.2rem 0.45rem; font-size: 0.75rem; line-height: 1.2; }
-  .merchants .merch-pill svg { display: inline; flex: 0 0 auto; width: 14px; height: 14px; }
-  .merchants .merch-pill.tinted { background: color-mix(in srgb, var(--merch-catc) 8%, var(--card)); border-color: color-mix(in srgb, var(--merch-catc) 35%, var(--card)); }
-  .merchants .mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* D89c: the pill chrome moved to the base rule (desktop + mobile share
+     one styling source); only the mobile re-stacking stays here. */
   .merchants .m-nocat { display: none; }
   .merchants td.m-country { flex: 1 1 100%; order: 3; font-size: 0.75rem; padding: 0.25rem 0.75rem 0; }
   .merchants .m-dash { display: none; }
@@ -1136,12 +1168,15 @@ form > .row-act:hover { color: var(--accent); }
    The window's padding is 16px, so the sticky elements offset by -16px
    and re-add it as their own padding: the bars pin to the window's true
    edges (their backgrounds cover the rows scrolling beneath) while the
-   layout position is unchanged. */
+   layout position is unchanged. D89c (2026-12-22) supersedes the sticky
+   machinery: the toolbar is no longer sticky - it sits outside the scroll
+   region (.merch-table-wrap owns the scrolling), so the -16px bleed, the
+   compensating 8px padding and the card background are gone with it. The
+   visual position is unchanged (16px padding - 8px margin + 8px padding
+   top = 16px, as before). */
 .merch-toolbar {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
   margin-bottom: 0.75rem;
-  position: sticky; top: -16px; z-index: 2;
-  background: var(--card); padding: 8px 0 0; margin-top: -8px;
 }
 /* D83: the wrapper is capped at the input's former max-width - the clear
    (x) is positioned absolutely at the wrapper's right edge, so without the
@@ -1231,35 +1266,39 @@ th .th-sort {
   display: inline-flex; align-items: center; gap: 0.3rem;
 }
 th .th-sort:hover { color: var(--accent); }
-th .th-sort.active { color: var(--accent); font-weight: 600; }
+/* D89c (2026-12-22): the active column keeps the header's bold (the th's
+   UA bold, 700 - the other columns' weight) instead of dropping to 600,
+   which read as the column losing its bolding; the accent + arrow carry
+   the active state. */
+th .th-sort.active { color: var(--accent); font-weight: 700; }
 /* D85 (2026-12-17, user request): the header row stays put while the rows
-   scroll - the Categories sub-table pattern (D61). The window is the scroll
-   container (D82c: the toolbar sticks to its top edge, the pager to its
-   bottom), so the header pins BELOW the sticky toolbar: the toolbar is
-   44px tall and sits 16px above the scroll port (top:-16px bleeds through
-   the window's 16px padding), occupying -16..+28 relative to the port -
-   top:28px lands the header row exactly under the toolbar's bottom edge.
-   Re-derive the offset if the toolbar's height or bleed changes. The
-   var(--band) peach is the app's table-header tone (the sub-table, D61)
-   and makes the pinned header opaque - the rows scrolling beneath it
-   cannot show through. At <=760px the header row is display:none (the
-   stacked rows), so the pin only ever engages on desktop. */
+   scroll - the Categories sub-table pattern (D61). D89c (2026-12-22)
+   re-derives the offset: the scroll container moved from the window to
+   .merch-table-wrap (the toolbar now lives OUTSIDE it), so the header pins
+   to the wrap's top edge - top: 0. The var(--band) peach is the app's
+   table-header tone (the sub-table, D61) and makes the pinned header
+   opaque - the rows scrolling beneath it cannot show through. At <=760px
+   the header row is display:none (the stacked rows), so the pin only ever
+   engages on desktop. */
 .merchants th {
-  position: sticky; top: 28px; z-index: 1;
+  position: sticky; top: 0; z-index: 1;
   background: var(--band);
 }
 .merch-pager {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
   margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
   font-size: 0.85rem; color: var(--muted);
-  position: sticky; bottom: -16px; z-index: 2;
-  background: var(--card); padding-bottom: 8px; margin-bottom: -8px;
 }
 .merch-showing { white-space: nowrap; }
 .merch-per { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
 .merch-per select {
   font: inherit; color: var(--ink); background: var(--card);
-  border: 1px solid var(--line); border-radius: 8px; padding: 0.15rem 0.4rem;
+  border: 1px solid var(--line); border-radius: 8px;
+  /* D89c (2026-12-22): the picklist read shorter than the pager's page
+     numbers (25px vs 24px, and the native select's face looked smaller
+     still) - the padding matches the app's standard control inset (the
+     search input's 0.5rem/0.6rem family) so it is clearly taller. */
+  padding: 0.45rem 0.6rem;
 }
 /* The numbered strip (windowed with ellipses - see merchPageWindow in
    reference_merchants.go): constant width at any page count. */

@@ -84,7 +84,9 @@ func TestD89Shape(t *testing.T) {
 	for _, want := range []string{
 		`.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
 		`.merchants td.m-name .tag { flex: none; }`,
-		`.merchants .mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
+		// D89c: the pill (and .mp-name) has one styling source - the base
+		// rule. The mobile-block duplicate it pinned before is gone.
+		`.merchants .mp-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
 		`.merchants .mc-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
 	} {
 		if !strings.Contains(css, want) {
@@ -150,7 +152,9 @@ func TestD89Shape(t *testing.T) {
 	for _, want := range []string{
 		`.mn.tip-flip .m-name-tip { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 9px;`,
 		`.mn.tip-flip .m-name-tip::before { bottom: auto; top: 100%;`,
-		`var win = body.parentElement; // the .acct-window scroll container`,
+		// D89c: the flip measures .merch-table-wrap (the scroll container
+		// moved from the window to the wrap), re-queried per event.
+		`var wrap = body.querySelector('.merch-table-wrap');`,
 		`n.classList.toggle('tip-flip', below < needed);`,
 		`n.classList.remove('tip-flip');`,
 	} {

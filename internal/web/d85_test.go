@@ -26,7 +26,10 @@ func TestD85Shape(t *testing.T) {
 	block := css[m : m+end]
 	for _, want := range []string{
 		"position: sticky",
-		"top: 28px",
+		// D89c: the scroll container moved from the window to
+		// .merch-table-wrap, so the header pins at the wrap's top edge -
+		// the old 28px window-padding offset is gone.
+		"top: 0",
 		"z-index: 1",
 		"background: var(--band)",
 	} {

@@ -88,16 +88,20 @@ func TestD82eShape(t *testing.T) {
 		t.Errorf("D82e: the mobile action buttons must be bigger (12px, 8x14 padding, 7px radius)")
 	}
 
-	// The pill geometry: 8px radius (the input box radius), the colour wash.
-	if !strings.Contains(css, ".merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.6rem 0.2rem 0.45rem; font-size: 0.75rem; line-height: 1.2; }") {
-		t.Errorf("D82e: the pill must be an 8px-radius 12px box with the hairline border (min-width 0 so it can shrink)")
+	// The pill geometry: D89c user-review passes - the text matches the
+	// columns' 15px; the 0.4rem vertical padding makes the pill's box
+	// (~30px) fill the row's content area, which the action buttons
+	// already force to ~32px, so the row height is unchanged.
+	if !strings.Contains(css, ".merchants .merch-pill { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.55rem 0.4rem 0.45rem; font-size: 15px; line-height: 1; }") {
+		t.Errorf("D82e: the pill must be a 15px-text box with 0.4rem vertical padding and the hairline border (min-width 0 so it can shrink)")
 	}
 	if !strings.Contains(css, ".merchants .merch-pill.tinted { background: color-mix(in srgb, var(--merch-catc) 8%, var(--card)); border-color: color-mix(in srgb, var(--merch-catc) 35%, var(--card)); }") {
 		t.Errorf("D82e: the tint must wash the pill's background and border with the category colour")
 	}
-	// Desktop: the pill renders as a plain name (icon hidden, no chrome).
-	if !strings.Contains(css, ".merchants .merch-pill svg { display: none; }") {
-		t.Errorf("D82e: the pill's glyph must be hidden on desktop")
+	// D89c: the desktop pill shows the icon too - the chrome the mobile
+	// block pinned below moved to the base rule, one styling source.
+	if !strings.Contains(css, ".merchants .merch-pill svg { display: inline; flex: 0 0 auto; width: 14px; height: 14px; }") {
+		t.Errorf("D82e: the pill's glyph must render on desktop (D89c superseded the desktop suppression)")
 	}
 	// The no-category line keeps its shape (the dash hides, the line holds).
 	if !strings.Contains(css, ".merchants td.m-cat { flex: 1 1 100%; order: 2; display: flex; align-items: center; min-height: 2.1rem; min-width: 0; padding: 0.4rem 0.75rem 0; }") {
