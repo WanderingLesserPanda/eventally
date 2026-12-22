@@ -148,15 +148,19 @@ func TestD89Shape(t *testing.T) {
 		}
 	}
 	// D89a: the flip re-anchors the wrapped bubble above the name on the
-	// last row (measured per hover, class dropped on mouseout), caret down.
+	// last row, caret down. D89d (2026-12-22): the anchor is decided at
+	// REST (the bubble is laid out while invisible, so at-rest its box
+	// used to extend the wrap's scroll height under the last row - the
+	// sync flips the row on render/swap/resize), hover only ADDS a flip,
+	// and mouseout restores the at-rest decision.
 	for _, want := range []string{
 		`.mn.tip-flip .m-name-tip { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 9px;`,
 		`.mn.tip-flip .m-name-tip::before { bottom: auto; top: 100%;`,
-		// D89c: the flip measures .merch-table-wrap (the scroll container
-		// moved from the window to the wrap), re-queried per event.
-		`var wrap = body.querySelector('.merch-table-wrap');`,
-		`n.classList.toggle('tip-flip', below < needed);`,
-		`n.classList.remove('tip-flip');`,
+		// D89d: the at-rest flip sync (content-relative, on render/swap/
+		// resize) and the hover's add-only behaviour.
+		`function syncTipFlips() {`,
+		`body.addEventListener('htmx:afterSwap', syncTipFlips);`,
+		`if (below < needed) n.classList.add('tip-flip');`,
 	} {
 		if !strings.Contains(merch, want) && !strings.Contains(css, want) {
 			t.Errorf("D89a: the flip (CSS or template JS) is missing %q", want)

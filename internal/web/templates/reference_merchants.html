@@ -275,31 +275,58 @@
   okBtn.addEventListener('click', doConfirm);
   // D89a: the full-name bubble (rendered only for names over 30 chars) wraps
   // at 40ch, so on long names it is tall enough to run past the clip edge on
-  // the last row - the D63d pattern: on mouseover the rendered box (constant
-  // metrics at rest) is measured against the clip edge and .tip-flip is
-  // added when the space below is insufficient (the .mn.tip-flip CSS rules
-  // re-anchor it above, caret down). D89c (2026-12-22): the clip edge moved
-  // from the .acct-window to the .merch-table-wrap (the wrap is now the
-  // scroll container), so the measurement re-targets the wrap - re-queried
-  // per event because #merch-body swaps re-create it. Delegated on the
-  // stable #merch-body so rows swapped in by search/sort/page carry the
-  // behaviour; the class is dropped on mouseout so it can never go stale.
-  body.addEventListener('mouseover', function (e) {
-    var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
-    if (!n) return;
+  // the last row - the D63d pattern: the rendered box (constant metrics at
+  // rest) is measured and .tip-flip re-anchors it above the name, caret
+  // down. D89c (2026-12-22): the clip edge moved from the .acct-window to
+  // the .merch-table-wrap (the wrap is now the scroll container).
+  // D89d (2026-12-22, user-reported via Penpot Feedback A X:5095 Y:39710):
+  // the bubble is laid out (visibility:hidden) at rest, so on the LAST row
+  // its invisible box extends the wrap's scrollable area - a dead band a
+  // bubble-tall sits under the last row in the scroll height. The at-rest
+  // anchor is now decided the moment the rows exist: a bubble that would
+  // run past the TABLE's bottom edge (content-relative, scroll-independent)
+  // is flipped above even without hover. That runs on first render, after
+  // every HTMX swap (search/sort/page/toggle re-create the rows), and on
+  // resize. The D63d hover-time check (visible-area rule, D89c re-targeted
+  // to the wrap) stays on top as the readable-without-scrolling safety net:
+  // it only ADDS a flip while hovered, and mouseout restores the at-rest
+  // decision (never a blanket remove - the sync may have flipped a row on
+  // purpose).
+  function tipAtRestFlip(mn, wrap) {
+    var table = wrap ? wrap.querySelector('table') : null;
+    var tip = mn.querySelector('.m-name-tip');
+    if (!table || !tip) { mn.classList.remove('tip-flip'); return; }
+    mn.classList.remove('tip-flip'); // measure the baseline (un-flipped) margin
+    var needed = parseFloat(getComputedStyle(tip).marginTop) + tip.offsetHeight;
+    mn.classList.toggle('tip-flip',
+      (table.getBoundingClientRect().bottom - mn.getBoundingClientRect().bottom) < needed);
+  }
+  function syncTipFlips() {
     var wrap = body.querySelector('.merch-table-wrap');
     if (!wrap) return;
+    var mns = body.querySelectorAll('.mn');
+    for (var i = 0; i < mns.length; i++) tipAtRestFlip(mns[i], wrap);
+  }
+  syncTipFlips();
+  body.addEventListener('htmx:afterSwap', syncTipFlips);
+  window.addEventListener('resize', syncTipFlips);
+  // Delegated on the stable #merch-body so rows swapped in by search/sort/
+  // page carry the behaviour.
+  body.addEventListener('mouseover', function (e) {
+    var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
+    if (!n || n.classList.contains('tip-flip')) return;
+    var wrap = body.querySelector('.merch-table-wrap');
     var tip = n.querySelector('.m-name-tip');
-    if (!tip) return;
+    if (!wrap || !tip) return;
     var cs = getComputedStyle(tip);
     var needed = parseFloat(cs.marginTop) + tip.offsetHeight;
     var below = wrap.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom;
-    n.classList.toggle('tip-flip', below < needed);
+    if (below < needed) n.classList.add('tip-flip');
   });
   body.addEventListener('mouseout', function (e) {
     var n = (e.target && e.target.closest) ? e.target.closest('.mn') : null;
     if (!n || (e.relatedTarget && n.contains(e.relatedTarget))) return;
-    n.classList.remove('tip-flip');
+    tipAtRestFlip(n, body.querySelector('.merch-table-wrap'));
   });
   backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeConfirm(); });
   // The header's + New Merchant button lives in the layout (outside the swap
