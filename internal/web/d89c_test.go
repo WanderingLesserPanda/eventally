@@ -65,9 +65,14 @@ func TestD89cShape(t *testing.T) {
 	}
 
 	// 1: the wrap's frame (the app card family: 1px line, 10px radius).
+	// D89f (2026-12-30) supersedes the D89c flex-grow pin: the wrap is
+	// flex: 0 1 auto - it no longer GROWS to the bottom of the pane-height
+	// window (which left the frame's bottom border floating below the last
+	// row when the list was short); the shrink half is kept, so long lists
+	// still cap at the window height and scroll inside.
 	for _, want := range []string{
 		".merch-table-wrap {",
-		"flex: 1 1 auto; min-height: 0; overflow: hidden auto;",
+		"flex: 0 1 auto; min-height: 0; overflow: hidden auto;",
 		"border: 1px solid var(--line); border-radius: 10px;",
 		".merchants table tr:last-child td { border-bottom: 0; }",
 	} {

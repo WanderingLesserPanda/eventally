@@ -1010,8 +1010,15 @@ form > .row-act:hover { color: var(--accent); }
    makes the table read as its own contained space instead of part of the
    window. overflow:hidden auto = rows scroll vertically only (the table is
    width:100%, fixed layout - there is no horizontal overflow). */
+/* D89f (2026-12-30): flex-grow was 1 - the wrap stretched to the bottom of
+   the pane-height window even when the rows were short, so the frame's
+   bottom border sat below the last row (stuck to the window, not to the
+   rows - measured an 87px gap between the last row and the frame at 9
+   rows). flex: 0 1 auto keeps the SHRINK half: long lists still cap at
+   the window height and scroll inside, short lists make the frame hug
+   the last row. */
 .merch-table-wrap {
-  flex: 1 1 auto; min-height: 0; overflow: hidden auto;
+  flex: 0 1 auto; min-height: 0; overflow: hidden auto;
   border: 1px solid var(--line); border-radius: 10px;
 }
 .merchants table { width: 100%; table-layout: fixed; }
@@ -1088,8 +1095,27 @@ form > .row-act:hover { color: var(--accent); }
      constrains them to the window). The rows flex-wrap into the hybrid
      stack; the flex ORDER (not the DOM order) decides the lines: name +
      total share line 1, then the category pill, the country (own line),
-     and the action line. */
-  .merchants table { display: table; width: 100%; table-layout: fixed; border-spacing: 0; border-collapse: separate; }
+     and the action line.
+     D89f (2026-12-30): superseded - the table must be display:BLOCK here.
+     With display:table the desktop <colgroup> (30/24/15/12/19%) still
+     owned the column geometry: every display:flex <tr> was wrapped in an
+     anonymous table-cell that landed in the FIRST column, so each
+     stacked row rendered at 30% of the table width (measured 201px of a
+     670px table at a 757px window) with the other 70% a phantom gap and
+     the action buttons spilling past the row edge. display:block makes
+     the colgroup inert and the flex rows take the table's full width
+     (width:100% resolves against the block table, which is 100% of the
+     wrap - the D38-era 463px failure predates the wrap and no longer
+     applies). table-layout:fixed is inert on a block and dropped.
+     The <tbody> must go block too: left as table-row-group it re-created
+     an anonymous table box around the flex rows, so their width:100%
+     percentage had an auto-width containing block and fell back to
+     shrink-to-fit (measured 530px of a 670px table - the max-content of
+     the name + total line). The colgroup is display:none (inert on a
+     block table). */
+  .merchants table { display: block; width: 100%; border-spacing: 0; border-collapse: separate; }
+  .merchants colgroup { display: none; }
+  .merchants tbody { display: block; }
   .merchants tr { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--line); }
   .merchants tr:first-child { display: none; }
   .merchants td { display: block; border: 0; padding: 0; }
