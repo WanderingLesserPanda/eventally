@@ -1019,6 +1019,12 @@ form > .row-act:hover { color: var(--accent); }
    the last row. */
 .merch-table-wrap {
   flex: 0 1 auto; min-height: 0; overflow: hidden auto;
+  /* D89f follow-up (2026-12-30, user feedback): the 0.75rem frame-to-divider
+     spacing moved HERE from the pager's margin-top - with the pager's
+     margin-top now auto (pinned to the card's bottom), the wrap keeps the
+     exact D89c gap between the frame and the pager's divider when the
+     list overflows. */
+  margin-bottom: 0.75rem;
   border: 1px solid var(--line); border-radius: 10px;
 }
 .merchants table { width: 100%; table-layout: fixed; }
@@ -1312,7 +1318,14 @@ th .th-sort.active { color: var(--accent); font-weight: 700; }
 }
 .merch-pager {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-  margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
+  /* D89f follow-up (2026-12-30, user feedback): the pager block (this
+     border-top divider + Showing + Rows select + pagination) is PINNED to
+     the card's inner bottom - the auto top margin absorbs the free space
+     in .merch-body, so with a short list the gap sits between the table
+     frame and the divider, never below the pager. With an overflowing
+     list there is no free space (the margin resolves to 0) and the
+     wrap's margin-bottom keeps the D89c frame-to-divider gap. */
+  margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--line);
   font-size: 0.85rem; color: var(--muted);
 }
 .merch-showing { white-space: nowrap; }

@@ -80,6 +80,22 @@ func TestD89cShape(t *testing.T) {
 			t.Errorf("D89c: app.css missing %q", want)
 		}
 	}
+	// 1b: D89f follow-up (2026-12-30, user feedback): the pager block (its
+	// border-top divider + Showing + Rows + pagination) is pinned to the
+	// card's inner bottom - the wrap carries the 0.75rem frame-to-divider
+	// spacing (moved from the pager) and the pager's auto top margin
+	// absorbs the free space, so with a short list the gap sits between
+	// the frame and the divider, never below the pager; with an
+	// overflowing list the auto margin is 0 and the wrap's margin keeps
+	// the exact D89c gap.
+	for _, want := range []string{
+		"margin-bottom: 0.75rem;",
+		"margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--line);",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89f: app.css missing %q", want)
+		}
+	}
 	// 5: the window is a non-scrolling flex column; the header pins to the
 	// wrap's top edge; the D82c/D85 sticky machinery is gone.
 	for _, want := range []string{
