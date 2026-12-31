@@ -1107,12 +1107,15 @@ form > .row-act:hover { color: var(--accent); }
 .merchants col.c-total { width: 12%; }
 .merchants col.c-actions { width: 19%; }
 /* The name cell: an inline-flex wrapper (the Categories .cn pattern) so the
-   name text ellipsizes while the Archived tag keeps its own space. Short
-   names stay natural width (flex: 0 1 auto - the tag hugs the name); long
-   ones shrink to the cell's remaining width and clip with an ellipsis. */
+   Archived tag keeps its own space. D89i (2026-01-01, user fb B): the name
+   WRAPS instead of ellipsizing - desktop now behaves like mobile (whose
+   rule is unchanged below): a long name flows to the next line and the row
+   grows; overflow-wrap: anywhere lets even a spaceless 200-char name break
+   and visually fit (word-break: break-all, which re-breaks words that fit,
+   remains rejected). Supersedes the D89 ellipsis on desktop. */
 .merchants td.m-name { min-width: 0; }
 .merchants .mn { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; position: relative; }
-.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .merchants td.m-name .tag { flex: none; }
 /* D89c (2026-12-22): the desktop pill gets the same chrome as the mobile
    pill (the old chromeless desktop rendering is superseded): icon + tint,
