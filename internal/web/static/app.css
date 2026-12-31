@@ -1201,7 +1201,6 @@ form > .row-act:hover { color: var(--accent); }
   .merchants .m-arch-desktop { display: none; }
   .merchants .m-btns { display: flex; align-items: center; gap: 0.5rem; }
   .merchants td.m-actions form { display: inline; margin: 0; }
-  .merchants td.m-actions .btn { font-size: 0.75rem; font-weight: 500; padding: 0.5rem 0.9rem; border-radius: 7px; }
   .merchants .acct-window { max-height: calc(100vh - 184px); }
 }
 

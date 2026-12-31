@@ -84,8 +84,14 @@ func TestD82eShape(t *testing.T) {
 	if !strings.Contains(css, ".merchants .m-btns { display: flex; align-items: center; gap: 0.5rem; }") {
 		t.Errorf("D82e: the button cluster must be a mobile flex row")
 	}
-	if !strings.Contains(css, ".merchants td.m-actions .btn { font-size: 0.75rem; font-weight: 500; padding: 0.5rem 0.9rem; border-radius: 7px; }") {
-		t.Errorf("D82e: the mobile action buttons must be bigger (12px, 8x14 padding, 7px radius)")
+	// The D82f-era mobile .btn sizing rule is gone: since the actions
+	// became flat .btn-link text (ba15d11) the action cell renders no
+	// .btn elements (the page's .btn buttons live in the confirm modal,
+	// outside td.m-actions), so the rule matched nothing and was removed.
+	// The flat action keeps the .btn-link family's own sizing (the 0.85rem
+	// small class) on mobile.
+	if strings.Contains(css, ".merchants td.m-actions .btn {") {
+		t.Errorf("D82e: the dead mobile .btn sizing rule must stay gone (actions are .btn-link now)")
 	}
 
 	// The pill geometry: D89c user-review passes - the text matches the
