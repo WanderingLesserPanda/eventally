@@ -74,18 +74,29 @@ func TestD89cShape(t *testing.T) {
 	// GROWS to the bottom of the pane-height window (which left the
 	// frame's bottom border floating below the last row when the list was
 	// short); the shrink half is kept, so long lists still cap at the
-	// window height and scroll inside.
+	// window height and scroll inside. D89h (2026-01-01, user fb A) moves
+	// the frame's RIGHT edge from the wrap to the table (border-right)
+	// and runs the wrap to the card's border edge (negative right
+	// margin, the .cat-subtable-wrap shape): the scrollbar draws in the
+	// strip OUTSIDE the frame, with no border on the scrollbar - with
+	// the D89g all-around wrap border the border latched onto the
+	// scrollbar instead of sitting at the Operation column's edge.
 	for _, want := range []string{
 		".merch-table-wrap {",
 		"flex: 0 1 auto; min-height: 0; overflow: hidden auto;",
-		"border: 1px solid var(--line); border-radius: 0;",
+		"margin-right: calc(-1 * var(--scroll-gutter));",
+		"border: 1px solid var(--line); border-right: 0; border-radius: 0;",
 		"padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)));",
 		"scrollbar-gutter: stable;",
+		".merchants table { width: 100%; table-layout: fixed; border-right: 1px solid var(--line); }",
 		".merchants table tr:last-child td { border-bottom: 0; }",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89c: app.css missing %q", want)
 		}
+	}
+	if strings.Contains(css, "border: 1px solid var(--line); border-radius: 0;") {
+		t.Error("D89h: the wrap's all-around border must be gone (the right edge is the table's)")
 	}
 	// 1c: D89g follow-up (2026-12-31, same-day user decision on fb C): the
 	// "crooked" Operation column is fixed by making the actions flat text

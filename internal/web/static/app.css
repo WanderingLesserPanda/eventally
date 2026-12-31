@@ -1046,23 +1046,41 @@ form > .row-act:hover { color: var(--accent); }
      exact D89c gap between the frame and the pager's divider when the
      list overflows. */
   margin-bottom: 0.75rem;
-  /* D89g (2026-12-31, fb B): square corners - mimics the Category page's
-     table corners (its sub-table frame is cornerless; the 10px
-     card-family radius read as "too round" on the table). */
-  border: 1px solid var(--line); border-radius: 0;
-  /* D89g (2026-12-31, fb A): the vertical scrollbar sits BESIDE the table,
-     not over it - the Category page pattern (D60b/D62/D63f): the wrap's
-     right edge reserves the --scroll-gutter strip, and the padding
-     subtracts the gutter the engine actually reserved (--sbw-el,
-     measured per swap by the page JS; the :root probe --sbw is the
-     first-paint fallback). The table (width:100%) ends at the strip's
-     left edge: a classic scrollbar draws in the reserved gutter, an
-     overlay scrollbar draws in the empty strip - never over the table in
-     either model, and the table keeps the same width in both. */
+  /* D89h (2026-01-01, user fb A): the wrap reaches the card's BORDER edge
+     on the right, exactly like .cat-subtable-wrap (the Categories page is
+     the correct reference): the negative right margin runs the wrap out
+     into the card's 1.2rem edge padding (= --scroll-gutter). With the
+     D89g shape the wrap's own right border closed AROUND the scrollbar -
+     the border latched onto the scrollbar in the user's classic-
+     scrollbar browser instead of sitting at the Operation column's edge.
+     (Supersedes the right side of the D89g all-around wrap border.) */
+  margin-right: calc(-1 * var(--scroll-gutter));
+  /* D89h: the frame keeps its top/left/bottom edges here; the RIGHT edge
+     moves to the TABLE (.merchants table's border-right) so the 1px
+     border ends at the Operation column's right edge, and the scrollbar -
+     classic or overlay - draws in the strip OUTSIDE it, with no border
+     on the scrollbar (the Categories page's frame/scrollbar relationship).
+     D89g (2026-12-31, fb B) set the square corners - still in force. */
+  border: 1px solid var(--line); border-right: 0; border-radius: 0;
+  /* D89g (2026-12-31, fb A) + D89h (2026-01-01): the vertical scrollbar
+     sits BESIDE the table, never over it - the Category page pattern
+     (D60b/D62/D63f). The wrap's right edge (pushed to the card's border
+     edge by the D89h negative margin) reserves the --scroll-gutter strip;
+     the padding subtracts the gutter the engine actually reserved
+     (--sbw-el, measured per swap by the page JS; the :root probe --sbw is
+     the first-paint fallback). The table (width:100%) ends at the strip's
+     left edge and carries the frame's RIGHT border (D89h), so a classic
+     scrollbar draws in the reserved gutter and an overlay one in the
+     empty strip - both OUTSIDE the frame's right border, which now ends
+     at the Operation column's edge. */
   padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)));
   scrollbar-gutter: stable;
 }
-.merchants table { width: 100%; table-layout: fixed; }
+/* D89h: the frame's right edge - moved here from the wrap so it ends at
+   the Operation column's right edge (the table's right edge) and the
+   scrollbar draws in the strip outside it, with no border on the
+   scrollbar (the Categories page's frame/scrollbar relationship). */
+.merchants table { width: 100%; table-layout: fixed; border-right: 1px solid var(--line); }
 /* D89c: the frame owns the bottom edge - the last row's border would
    double up with it. */
 .merchants table tr:last-child td { border-bottom: 0; }
