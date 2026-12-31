@@ -310,6 +310,34 @@
   syncTipFlips();
   body.addEventListener('htmx:afterSwap', syncTipFlips);
   window.addEventListener('resize', syncTipFlips);
+  // D89g (2026-12-31, fb A): publish the gutter the engine ACTUALLY
+  // reserved on the wrap (--sbw-el) - the same mechanism as catStripInit
+  // for the Categories sub-table (D63f): some Chrome builds reserve
+  // scrollbar-gutter: stable only while a scrollbar is actually drawn, so
+  // the static --sbw fallback can miss by a full scrollbar width.
+  // offsetWidth - clientWidth is border + reserved gutter, so the border
+  // is subtracted. The WHOLE #merch-body is re-swapped on every
+  // page/sort/search (the wrap is re-created), so the publication
+  // re-binds on every swap; the ResizeObserver covers overflow-state
+  // flips at the same box size.
+  var gutterRO = null;
+  function pubGutter() {
+    var w = body.querySelector('.merch-table-wrap');
+    if (!w) return;
+    var cs = getComputedStyle(w);
+    var bw = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    var gut = Math.max(0, w.offsetWidth - w.clientWidth - bw);
+    w.style.setProperty('--sbw-el', gut + 'px');
+    if (gutterRO) gutterRO.disconnect();
+    gutterRO = new ResizeObserver(function () {
+      var g = Math.max(0, w.offsetWidth - w.clientWidth - bw);
+      w.style.setProperty('--sbw-el', g + 'px');
+    });
+    gutterRO.observe(w);
+  }
+  pubGutter();
+  body.addEventListener('htmx:afterSwap', pubGutter);
+  window.addEventListener('resize', pubGutter);
   // Delegated on the stable #merch-body so rows swapped in by search/sort/
   // page carry the behaviour.
   body.addEventListener('mouseover', function (e) {

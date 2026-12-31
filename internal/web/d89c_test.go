@@ -64,20 +64,47 @@ func TestD89cShape(t *testing.T) {
 		t.Error("D89c: the flip JS still references the window")
 	}
 
-	// 1: the wrap's frame (the app card family: 1px line, 10px radius).
-	// D89f (2026-12-30) supersedes the D89c flex-grow pin: the wrap is
-	// flex: 0 1 auto - it no longer GROWS to the bottom of the pane-height
-	// window (which left the frame's bottom border floating below the last
-	// row when the list was short); the shrink half is kept, so long lists
-	// still cap at the window height and scroll inside.
+	// 1: the wrap's frame. D89g (2026-12-31) supersedes the D89c radius
+	// (10px -> 0, square corners mimicking the Category page's table) and
+	// adds the scrollbar-gutter strip (the Category page pattern, D60b/
+	// D62/D63f): the wrap reserves --scroll-gutter on the right, padding
+	// subtracts the engine-reserved gutter, so the vertical scrollbar
+	// draws BESIDE the table in either scrollbar model. D89f supersedes
+	// the D89c flex-grow pin: the wrap is flex: 0 1 auto - it no longer
+	// GROWS to the bottom of the pane-height window (which left the
+	// frame's bottom border floating below the last row when the list was
+	// short); the shrink half is kept, so long lists still cap at the
+	// window height and scroll inside.
 	for _, want := range []string{
 		".merch-table-wrap {",
 		"flex: 0 1 auto; min-height: 0; overflow: hidden auto;",
-		"border: 1px solid var(--line); border-radius: 10px;",
+		"border: 1px solid var(--line); border-radius: 0;",
+		"padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)));",
+		"scrollbar-gutter: stable;",
 		".merchants table tr:last-child td { border-bottom: 0; }",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89c: app.css missing %q", want)
+		}
+	}
+	// 1c: D89g (2026-12-31, fb C): the Operation header is inset by the
+	// .btn's visual right inset (padding 0.8rem + border 1px) so its text
+	// right edge agrees with the action buttons' VISIBLE text right edge
+	// - the D89c header sat flush to the cell's content edge and floated
+	// ~13.8px right of the button text (measured at 1440x900).
+	if !strings.Contains(css, ".merchants th.right { padding-right: calc(0.6rem + 0.8rem + 1px); }") {
+		t.Error("D89g: the Operation header should be inset by the .btn's visual right inset")
+	}
+	// 1d: D89g (2026-12-31, fb A): the page JS publishes --sbw-el on the
+	// wrap (the gutter the engine actually reserved) and re-binds on
+	// every #merch-body swap (the wrap is re-created by the HTMX swap).
+	for _, want := range []string{
+		"function pubGutter()",
+		"w.style.setProperty('--sbw-el', gut + 'px');",
+		"body.addEventListener('htmx:afterSwap', pubGutter);",
+	} {
+		if !strings.Contains(tmpl, want) {
+			t.Errorf("D89g: reference_merchants.html missing %q", want)
 		}
 	}
 	// 1b: D89f follow-up (2026-12-30, user feedback): the pager block (its

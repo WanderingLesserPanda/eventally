@@ -1025,12 +1025,35 @@ form > .row-act:hover { color: var(--accent); }
      exact D89c gap between the frame and the pager's divider when the
      list overflows. */
   margin-bottom: 0.75rem;
-  border: 1px solid var(--line); border-radius: 10px;
+  /* D89g (2026-12-31, fb B): square corners - mimics the Category page's
+     table corners (its sub-table frame is cornerless; the 10px
+     card-family radius read as "too round" on the table). */
+  border: 1px solid var(--line); border-radius: 0;
+  /* D89g (2026-12-31, fb A): the vertical scrollbar sits BESIDE the table,
+     not over it - the Category page pattern (D60b/D62/D63f): the wrap's
+     right edge reserves the --scroll-gutter strip, and the padding
+     subtracts the gutter the engine actually reserved (--sbw-el,
+     measured per swap by the page JS; the :root probe --sbw is the
+     first-paint fallback). The table (width:100%) ends at the strip's
+     left edge: a classic scrollbar draws in the reserved gutter, an
+     overlay scrollbar draws in the empty strip - never over the table in
+     either model, and the table keeps the same width in both. */
+  padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)));
+  scrollbar-gutter: stable;
 }
 .merchants table { width: 100%; table-layout: fixed; }
 /* D89c: the frame owns the bottom edge - the last row's border would
    double up with it. */
 .merchants table tr:last-child td { border-bottom: 0; }
+/* D89g (2026-12-31, fb C): the Operation header read as "crooked": it
+   aligned its text to the cell's content edge, but the row content is a
+   .btn box whose VISIBLE text ends 0.8rem + 1px (padding + border) inside
+   the box's right edge - the header text floated ~13.8px right of the
+   button text's right edge, while every other column is header-text to
+   content-text flush. Insetting the header by that same amount makes the
+   column agree the way the others do (measured: header text right edge
+   1385.5 vs the button text 1372 at 1440x900). */
+.merchants th.right { padding-right: calc(0.6rem + 0.8rem + 1px); }
 .merchants col.c-name { width: 30%; }
 .merchants col.c-cat { width: 24%; }
 .merchants col.c-country { width: 15%; }
