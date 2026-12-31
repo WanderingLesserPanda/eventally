@@ -485,7 +485,7 @@
     <td class="row-actions m-actions">
       {{if not .Active}}<span class="tag m-arch-mobile">Archived</span>{{end}}
       <span class="m-btns">
-      <a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>
+      <a class="btn-link small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>
       {{if .Active}}
       <!-- D82f: the button is intercepted by the page's confirm modal (the
            #merch-body delegated listener reads data-merch-*); without JS the
@@ -493,13 +493,13 @@
       <form method="post" action="/merchants/{{.ID}}/deactivate" style="display:inline"
             onsubmit="return confirm('This will hide {{.Name}} from the active list. Existing records are unchanged, and you can unarchive it later.')">
         {{template "csrf" $r}}
-        <button class="btn btn-danger small" data-merch-act="deactivate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Archive</button>
+        <button class="btn-link btn-danger small" data-merch-act="deactivate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Archive</button>
       </form>
       {{else}}
       <form method="post" action="/merchants/{{.ID}}/activate" style="display:inline"
             onsubmit="return confirm('Unarchive {{.Name}}? It returns to the active list.')">
         {{template "csrf" $r}}
-        <button class="btn small" data-merch-act="activate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Unarchive</button>
+        <button class="btn-link small" data-merch-act="activate" data-merch-id="{{.ID}}" data-merch-name="{{.Name}}">Unarchive</button>
       </form>
       {{end}}
       </span>

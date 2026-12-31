@@ -31,8 +31,13 @@ func TestD82aShape(t *testing.T) {
 	// The explicit Edit button stays (the only path to the form).
 	// D83 re-pin: it gained data-merch-edit (opens the form modal in-page;
 	// the href stays the no-JS fallback page).
-	if !strings.Contains(s, `<a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
-		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook)")
+	// D89g follow-up re-pin (2026-12-31, user decision on fb C): the class
+	// is now the Categories page's .btn-link family (flat text - a
+	// merchant is not something you edit or archive often, so the buttons
+	// do not "pop" at rest; a button-shaped highlight appears on hover).
+	// The data-merch-edit hook and the no-JS href fallback are unchanged.
+	if !strings.Contains(s, `<a class="btn-link small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
+		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook; D89g follow-up: btn-link flat)")
 	}
 	// The deactivate form stays.
 	if !strings.Contains(s, `action="/merchants/{{.ID}}/deactivate"`) {

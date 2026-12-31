@@ -64,8 +64,10 @@ func TestD82bShape(t *testing.T) {
 	}
 	// D83 re-pin: the Edit link gained data-merch-edit (it opens the form
 	// modal in-page; the href stays the no-JS fallback page).
-	if !strings.Contains(tpl, `<a class="btn small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
-		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook)")
+	// D89g follow-up re-pin (2026-12-31, user decision on fb C): flat
+	// .btn-link family (see d82a_test.go for the rationale).
+	if !strings.Contains(tpl, `<a class="btn-link small" href="/merchants/{{.ID}}" data-merch-edit="{{.ID}}">Edit</a>`) {
+		t.Errorf("D82a: the row's Edit button must remain (D83: with the form-modal hook; D89g follow-up: btn-link flat)")
 	}
 
 	// The struct carries the computed total.

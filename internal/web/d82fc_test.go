@@ -13,6 +13,15 @@ package web
 // left untouched). The mobile block's font-size/padding/border-radius rules
 // for the same selector still win inside the media query (later source
 // order, equal specificity).
+//
+// SUPERSEDED by the D89g follow-up (2026-12-31, user decision on fb C): the
+// actions are now flat .btn-link text (the Categories page's family) - the
+// D82fc defects (border-height mismatch, low-sitting text) can no longer
+// occur without boxes, and the strut rule is gone. This test re-pins the
+// replacement: the .btn-link rule for the action cell, whose padding
+// keeps the hover highlight's RIGHT edge at the column's content edge
+// (padding-right 0) so header text, action text and hover shape share one
+// right edge, with the .btn-family 8px radius (not a lozenge).
 
 import (
 	"strings"
@@ -21,23 +30,24 @@ import (
 
 func TestD82fcShape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
-	m := strings.Index(css, ".merchants td.m-actions .btn {")
+	m := strings.Index(css, ".merchants td.m-actions .btn-link {")
 	if m == -1 {
-		t.Fatalf("D82fc: the .merchants td.m-actions .btn rule is missing")
+		t.Fatalf("D82fc re-pin (D89g follow-up): the .merchants td.m-actions .btn-link rule is missing")
 	}
 	end := strings.Index(css[m:], "\n}")
 	if end == -1 {
-		t.Fatalf("D82fc: the .merchants td.m-actions .btn rule is unterminated")
+		t.Fatalf("D82fc re-pin (D89g follow-up): the .btn-link rule is unterminated")
 	}
 	block := css[m : m+end]
 	for _, want := range []string{
-		"display: inline-flex",
-		"align-items: center",
-		"justify-content: center",
-		"line-height: 1.2",
+		// padding-right is 0 on purpose: the hover highlight's right edge
+		// must sit at the column's content edge (== the header text's
+		// right edge) - see the CSS comment for the full rationale.
+		"padding: 0.3rem 0 0.3rem 0.55rem;",
+		"border-radius: 8px",
 	} {
 		if !strings.Contains(block, want) {
-			t.Errorf("D82fc: the row-button rule must keep %q (centred text, equal <a>/<button> height)", want)
+			t.Errorf("D82fc re-pin (D89g follow-up): the flat-action rule must keep %q", want)
 		}
 	}
 }

@@ -87,13 +87,34 @@ func TestD89cShape(t *testing.T) {
 			t.Errorf("D89c: app.css missing %q", want)
 		}
 	}
-	// 1c: D89g (2026-12-31, fb C): the Operation header is inset by the
-	// .btn's visual right inset (padding 0.8rem + border 1px) so its text
-	// right edge agrees with the action buttons' VISIBLE text right edge
-	// - the D89c header sat flush to the cell's content edge and floated
-	// ~13.8px right of the button text (measured at 1440x900).
-	if !strings.Contains(css, ".merchants th.right { padding-right: calc(0.6rem + 0.8rem + 1px); }") {
-		t.Error("D89g: the Operation header should be inset by the .btn's visual right inset")
+	// 1c: D89g follow-up (2026-12-31, same-day user decision on fb C): the
+	// "crooked" Operation column is fixed by making the actions flat text
+	// (the Categories page's .btn-link family) with a hover highlight whose
+	// right edge is pinned to the column's content edge - the header goes
+	// back to its generic padding, so header text, action text and the
+	// hover shape share ONE right edge (the bordered .btn had two - text
+	// and box border - which no header position could satisfy). The
+	// original D89g th.right inset is superseded and must be gone.
+	if strings.Contains(css, ".merchants th.right {") {
+		t.Error("D89g follow-up: the Operation header must not carry a special inset (flat actions have one right edge)")
+	}
+	for _, want := range []string{
+		".merchants td.m-actions .btn-link {",
+		"padding: 0.3rem 0 0.3rem 0.55rem;",
+		".merchants td.m-actions .btn-link:hover {\n  background: var(--band);\n}",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89g follow-up: app.css missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		`class="btn-link small" href="/merchants/{{.ID}}" data-merch-edit`,
+		`class="btn-link btn-danger small" data-merch-act="deactivate"`,
+		`class="btn-link small" data-merch-act="activate"`,
+	} {
+		if !strings.Contains(tmpl, want) {
+			t.Errorf("D89g follow-up: reference_merchants.html missing %q", want)
+		}
 	}
 	// 1d: D89g (2026-12-31, fb A): the page JS publishes --sbw-el on the
 	// wrap (the gutter the engine actually reserved) and re-binds on

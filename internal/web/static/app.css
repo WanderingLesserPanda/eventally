@@ -988,9 +988,30 @@ form > .row-act:hover { color: var(--accent); }
    measured worse (strut shorter than the font's natural line, ink ~1.2px
    high at 13.6px); 1.2 keeps the natural 16px line and the bias sub-pixel.
    The mobile block's font/padding rules still win inside the media query
-   (equal specificity, later source order). */
-.merchants td.m-actions .btn {
-  display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
+   (equal specificity, later source order).
+   SUPERSEDED by the D89g follow-up (2026-12-31): the actions are now flat
+   .btn-link text (below) - no boxes left to strut-align. */
+/* D89g follow-up (2026-12-31, user decision on fb C): the Operation
+   actions are flat text like the Categories page's .btn-link - a
+   merchant is not something you edit or archive often, so the buttons do
+   not need to "pop" at rest. On hover a button-shaped highlight appears
+   in the app's highlight tint (the ezbookkeeping Categories pattern: a
+   text-variant button that tints its own box on hover).
+   ALIGNMENT: the highlight's right edge is pinned to the column's
+   content edge - the SAME edge the Operation header's text ends at.
+   padding-right is 0, so the hover shape can never cross the header in
+   any state; at rest only the text shows, ending at that same edge. The
+   ezbookkeeping reference uses a symmetric pill there because its rows
+   have no column header and a drag handle owns the row's right edge;
+   here the actions own the right edge, so the pill hugs it (left pad
+   0.55rem, top/bottom 0.3rem, right 0). The radius matches the .btn
+   family (8px, not a lozenge). */
+.merchants td.m-actions .btn-link {
+  padding: 0.3rem 0 0.3rem 0.55rem;
+  border-radius: 8px;
+}
+.merchants td.m-actions .btn-link:hover {
+  background: var(--band);
 }
 /* D89 (2026-12-20): the Name column grew with the LONGEST name in the page
    (table-layout: auto sizes columns to content). Fixed layout + a
@@ -1050,10 +1071,18 @@ form > .row-act:hover { color: var(--accent); }
    .btn box whose VISIBLE text ends 0.8rem + 1px (padding + border) inside
    the box's right edge - the header text floated ~13.8px right of the
    button text's right edge, while every other column is header-text to
-   content-text flush. Insetting the header by that same amount makes the
-   column agree the way the others do (measured: header text right edge
-   1385.5 vs the button text 1372 at 1440x900). */
-.merchants th.right { padding-right: calc(0.6rem + 0.8rem + 1px); }
+   content-text flush. Insetting the header by that same amount made the
+   header agree with the button TEXT (measured: header text right edge
+   1385.5 vs the button text 1372 at 1440x900 before the fix).
+   SUPERSEDED (2026-12-31, same-day user decision): the bordered .btn has
+   TWO right edges (the visible text AND the box border), so no single
+   header position could satisfy both - the box border stuck out 13.8px
+   past the inset header and the user still saw the step. The follow-up
+   made the actions flat text (the Categories page's .btn-link family),
+   which has exactly ONE right edge - the column's content edge - and the
+   header returns to its generic padding, so header text, action text and
+   the hover highlight's right edge all coincide (see the .m-actions
+   .btn-link rules below). */
 .merchants col.c-name { width: 30%; }
 .merchants col.c-cat { width: 24%; }
 .merchants col.c-country { width: 15%; }
