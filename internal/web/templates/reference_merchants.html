@@ -296,10 +296,26 @@
     var table = wrap ? wrap.querySelector('table') : null;
     var tip = mn.querySelector('.m-name-tip');
     if (!table || !tip) { mn.classList.remove('tip-flip'); return; }
-    mn.classList.remove('tip-flip'); // measure the baseline (un-flipped) margin
-    var needed = parseFloat(getComputedStyle(tip).marginTop) + tip.offsetHeight;
-    mn.classList.toggle('tip-flip',
-      (table.getBoundingClientRect().bottom - mn.getBoundingClientRect().bottom) < needed);
+    mn.classList.remove('tip-flip'); // measure the baseline (un-flipped) state
+    // D89n (2026-01-01, user-reported: at max scroll, hovering a long name
+    // near the bottom makes the table jump up a few pixels): compare the
+    // bubble's RENDERED box - not its layout box - against the table's
+    // bottom edge. The at-rest state carries the entrance animation's
+    // translateY(4px), and it is the transformed rendered box that
+    // extends the wrap's scrollable overflow. D89d's layout-box test
+    // (margin + offsetHeight) could fit a bubble up to 4px inside the
+    // edge while its transformed box still extended the scroll height;
+    // hovering animates the transform away, the overflow shrinks, and
+    // the browser clamps scrollTop - the jump. Both rects are in the
+    // same viewport space, so the comparison is scroll-independent.
+    // Transitions are suspended for the measurement: a mouseout landing
+    // inside the 150ms return animation would otherwise read an
+    // in-between (partly-above) box, miss the overflow, and drop the
+    // flip - re-arming the phantom overflow the next hover would shrink.
+    tip.style.transition = 'none';
+    var flip = tip.getBoundingClientRect().bottom > table.getBoundingClientRect().bottom;
+    tip.style.transition = '';
+    mn.classList.toggle('tip-flip', flip);
   }
   function syncTipFlips() {
     var wrap = body.querySelector('.merch-table-wrap');

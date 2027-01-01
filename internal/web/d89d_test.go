@@ -22,11 +22,15 @@ func TestD89dShape(t *testing.T) {
 	// The at-rest flip decision: content-relative (the table's bottom
 	// edge, not the wrap's visible bottom - that is what keeps the
 	// scroll height from growing), measured from the baseline
-	// (un-flipped) margin.
+	// (un-flipped) state. D89n (2026-01-01) superseded the D89d
+	// LAYOUT-box measurement (margin + offsetHeight) with the bubble's
+	// RENDERED box (getBoundingClientRect) - the at-rest entrance
+	// transform (translateY(4px)) made the rendered box up to 4px
+	// larger than the layout box, and that delta escaped the old test.
 	for _, want := range []string{
 		`function tipAtRestFlip(mn, wrap) {`,
-		`mn.classList.remove('tip-flip'); // measure the baseline (un-flipped) margin`,
-		`(table.getBoundingClientRect().bottom - mn.getBoundingClientRect().bottom) < needed`,
+		`mn.classList.remove('tip-flip'); // measure the baseline (un-flipped) state`,
+		`var flip = tip.getBoundingClientRect().bottom > table.getBoundingClientRect().bottom;`,
 	} {
 		if !strings.Contains(tmpl, want) {
 			t.Errorf("D89d: template missing the at-rest flip %q", want)
