@@ -997,17 +997,18 @@ form > .row-act:hover { color: var(--accent); }
    not need to "pop" at rest. On hover a button-shaped highlight appears
    in the app's highlight tint (the ezbookkeeping Categories pattern: a
    text-variant button that tints its own box on hover).
-   ALIGNMENT: the highlight's right edge is pinned to the column's
-   content edge - the SAME edge the Operation header's text ends at.
-   padding-right is 0, so the hover shape can never cross the header in
-   any state; at rest only the text shows, ending at that same edge. The
-   ezbookkeeping reference uses a symmetric pill there because its rows
-   have no column header and a drag handle owns the row's right edge;
-   here the actions own the right edge, so the pill hugs it (left pad
-   0.55rem, top/bottom 0.3rem, right 0). The radius matches the .btn
-   family (8px, not a lozenge). */
+   D89j (2026-01-01, user decision on fb C/D follow-up): the right-PINNED
+   pill (left pad 0.55rem, right 0) read as "very unaesthetic" - the text
+   sat off-centre in the highlight (8.8px of space left, none right, flat
+   edge at the column edge). The highlight is now EVEN: symmetric padding
+   on all sides, so the text sits centred in it. The flex row of actions
+   stays end-aligned, so the LAST pill's right edge pins to the column's
+   content edge - the SAME edge the header text ends at (measured
+   delta 0.0px, D89g alignment preserved) - while the action text sits
+   0.5rem inside the pill and the pill clears the frame border by the
+   cell's 0.6rem padding. (Supersedes the D89g right-pinned padding.) */
 .merchants td.m-actions .btn-link {
-  padding: 0.3rem 0 0.3rem 0.55rem;
+  padding: 0.3rem 0.5rem;
   border-radius: 8px;
 }
 .merchants td.m-actions .btn-link:hover {

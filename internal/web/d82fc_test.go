@@ -40,10 +40,11 @@ func TestD82fcShape(t *testing.T) {
 	}
 	block := css[m : m+end]
 	for _, want := range []string{
-		// padding-right is 0 on purpose: the hover highlight's right edge
-		// must sit at the column's content edge (== the header text's
-		// right edge) - see the CSS comment for the full rationale.
-		"padding: 0.3rem 0 0.3rem 0.55rem;",
+		// D89j (2026-01-01): the highlight is now EVEN - symmetric
+		// padding on all sides so the text sits centred in it (the
+		// user found the right-pinned, off-centre text unaesthetic).
+		// See the CSS comment for the full rationale.
+		"padding: 0.3rem 0.5rem;",
 		"border-radius: 8px",
 	} {
 		if !strings.Contains(block, want) {

@@ -100,23 +100,25 @@ func TestD89cShape(t *testing.T) {
 	}
 	// 1c: D89g follow-up (2026-12-31, same-day user decision on fb C): the
 	// "crooked" Operation column is fixed by making the actions flat text
-	// (the Categories page's .btn-link family) with a hover highlight whose
-	// right edge is pinned to the column's content edge - the header goes
-	// back to its generic padding, so header text, action text and the
-	// hover shape share ONE right edge (the bordered .btn had two - text
-	// and box border - which no header position could satisfy). The
-	// original D89g th.right inset is superseded and must be gone.
+	// (the Categories page's .btn-link family) with a hover highlight.
+	// D89j (2026-01-01) supersedes the right-edge-pinned shape: the
+	// highlight is now EVEN (symmetric padding, text centred in it) - the
+	// user found the off-centre text unaesthetic. The original D89g
+	// th.right inset is superseded and must be gone.
 	if strings.Contains(css, ".merchants th.right {") {
 		t.Error("D89g follow-up: the Operation header must not carry a special inset (flat actions have one right edge)")
 	}
 	for _, want := range []string{
 		".merchants td.m-actions .btn-link {",
-		"padding: 0.3rem 0 0.3rem 0.55rem;",
+		"padding: 0.3rem 0.5rem;",
 		".merchants td.m-actions .btn-link:hover {\n  background: var(--band);\n}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89g follow-up: app.css missing %q", want)
 		}
+	}
+	if strings.Contains(css, "padding: 0.3rem 0 0.3rem 0.55rem;") {
+		t.Error("D89j: the right-pinned (off-centre) action padding must be gone (the highlight is now even)")
 	}
 	for _, want := range []string{
 		`class="btn-link small" href="/merchants/{{.ID}}" data-merch-edit`,
