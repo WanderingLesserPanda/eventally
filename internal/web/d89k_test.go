@@ -13,8 +13,11 @@ import (
 // at the table's edges - the scrollbar's left edge included. Mobile was
 // never reported and keeps the old frame exactly: the wrap's
 // top/left/bottom lines, the table borderless (see the media block).
-// (Later decisions of the same wave - D89l, D89m - pin their rules in
-// d89_test.go / below.)
+// D89l (same wave): the desktop name goes back to the D89 ellipsis
+// (pinned in d89_test.go, D89i's wrap rule pinned absent there).
+// D89m (same wave): the confirm-modal body (.cat-arch-body) wraps long
+// names - overflow-wrap: anywhere - so a spaceless name fits inside the
+// 22rem panel instead of forcing a horizontal scrollbar.
 func TestD89kShape(t *testing.T) {
 	css := shapeRead(t, "static/app.css")
 
@@ -58,5 +61,14 @@ func TestD89kShape(t *testing.T) {
 	}
 	if strings.Contains(css, ".merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }") {
 		t.Error("D89l: the D89i desktop name-wrap rule must be gone (the table is back to the ellipsis)")
+	}
+
+	// D89m: the confirm-modal body wraps long names (space or no space).
+	for _, want := range []string{
+		".cat-arch-body { margin: 0.75rem 0 1.15rem; overflow-wrap: anywhere; }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89m: app.css missing %q", want)
+		}
 	}
 }
