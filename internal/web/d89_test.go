@@ -73,11 +73,11 @@ func TestD89Shape(t *testing.T) {
 		}
 	}
 
-	// 2. The name/country wrappers (the Categories .cn pattern). D89i
-	// (2026-01-01, user fb B): the desktop name WRAPS (the mobile rule
-	// below is the model; touch already wrapped since D89) - a long name
-	// flows to the next line instead of ellipsizing, and
-	// overflow-wrap: anywhere keeps a spaceless 200-char name fitting.
+	// 2. The name/country wrappers (the Categories .cn pattern). D89l
+	// (2026-01-01, user decision) supersedes D89i: the desktop name is
+	// back to the D89 single-line ellipsis (D89i's wrapping turned out to
+	// target the popup modal, not the table - D89m makes the modal wrap).
+	// The mobile rule below still wraps.
 	for _, want := range []string{
 		`<span class="mn">`,
 		`<span class="mn-text">{{.Name}}</span>`,
@@ -88,7 +88,7 @@ func TestD89Shape(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		`.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }`,
+		`.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
 		`.merchants td.m-name .tag { flex: none; }`,
 		// D89c: the pill (and .mp-name) has one styling source - the base
 		// rule. The mobile-block duplicate it pinned before is gone.
@@ -98,6 +98,11 @@ func TestD89Shape(t *testing.T) {
 		if !strings.Contains(css, want) {
 			t.Errorf("D89: app.css missing %q", want)
 		}
+	}
+	// D89l: the D89i desktop wrap rule is superseded and must be gone
+	// (the mobile rule below keeps wrapping and is pinned separately).
+	if strings.Contains(css, `.merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }`) {
+		t.Error("D89l: the D89i desktop name-wrap rule must be gone (the table is back to the ellipsis)")
 	}
 	// Mobile keeps WRAPPING (the full name stays visible; touch has no
 	// hover for the bubble).

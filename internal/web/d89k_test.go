@@ -44,4 +44,19 @@ func TestD89kShape(t *testing.T) {
 			t.Errorf("D89k: app.css missing mobile frame restore %q", want)
 		}
 	}
+
+	// D89l: the desktop name is back to the D89 single-line ellipsis, and
+	// the D89i wrap rule is gone. (The mobile wrap rule is pinned in
+	// d89_test.go and must survive.)
+	for _, want := range []string{
+		".merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+		".merchants .mn-text { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89l: app.css missing %q", want)
+		}
+	}
+	if strings.Contains(css, ".merchants .mn-text { flex: 0 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }") {
+		t.Error("D89l: the D89i desktop name-wrap rule must be gone (the table is back to the ellipsis)")
+	}
 }
