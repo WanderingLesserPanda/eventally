@@ -1,0 +1,47 @@
+package web
+
+import (
+	"strings"
+	"testing"
+)
+
+// D89k (2026-01-01, user fb A follow-up): the scrollbar's "top and bottom
+// borders" were the DESKTOP .merch-table-wrap's own top/bottom frame
+// lines - they spanned the wrap's full width, including the 1.2rem
+// scrollbar strip, so the scrollbar read as capped. The frame now lives
+// entirely on the .merchants table (all four 1px edges), whose lines end
+// at the table's edges - the scrollbar's left edge included. Mobile was
+// never reported and keeps the old frame exactly: the wrap's
+// top/left/bottom lines, the table borderless (see the media block).
+// (Later decisions of the same wave - D89l, D89m - pin their rules in
+// d89_test.go / below.)
+func TestD89kShape(t *testing.T) {
+	css := shapeRead(t, "static/app.css")
+
+	// D89k desktop: the table owns the whole frame.
+	for _, want := range []string{
+		".merchants table { width: 100%; table-layout: fixed; border: 1px solid var(--line); }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89k: app.css missing %q", want)
+		}
+	}
+	// The D89h right-only table border and the desktop wrap's frame border
+	// are both superseded and must be gone (the identical declaration
+	// still lives in the mobile media block - pinned present below).
+	if strings.Contains(css, ".merchants table { width: 100%; table-layout: fixed; border-right: 1px solid var(--line); }") {
+		t.Error("D89k: the D89h right-only table border must be gone (the table now owns all four edges)")
+	}
+
+	// D89k mobile: the stacked rows keep the OLD frame - the wrap's
+	// top/left/bottom lines (right side open to the card's border edge),
+	// the block table borderless.
+	for _, want := range []string{
+		".merchants table { display: block; width: 100%; border-spacing: 0; border-collapse: separate; border: 0; }",
+		".merch-table-wrap { border: 1px solid var(--line); border-right: 0; border-radius: 0; }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("D89k: app.css missing mobile frame restore %q", want)
+		}
+	}
+}

@@ -46,11 +46,11 @@ func TestD89Shape(t *testing.T) {
 	gom := shapeRead(t, "reference_merchants.go")
 	goc := shapeRead(t, "capture.go")
 
-	// 1. The fixed layout + the five column shares. D89h (2026-01-01): the
-	// table carries the frame's right border (moved from the wrap) so the
-	// scrollbar draws outside it.
+	// 1. The fixed layout + the five column shares. D89k (2026-01-01):
+	// the table carries the frame on ALL four edges (the wrap's border
+	// is gone) so no frame line crosses the scrollbar strip.
 	for _, want := range []string{
-		`.merchants table { width: 100%; table-layout: fixed; border-right: 1px solid var(--line); }`,
+		`.merchants table { width: 100%; table-layout: fixed; border: 1px solid var(--line); }`,
 		`.merchants col.c-name { width: 30%; }`,
 		`.merchants col.c-cat { width: 24%; }`,
 		`.merchants col.c-country { width: 15%; }`,

@@ -1056,13 +1056,17 @@ form > .row-act:hover { color: var(--accent); }
      scrollbar browser instead of sitting at the Operation column's edge.
      (Supersedes the right side of the D89g all-around wrap border.) */
   margin-right: calc(-1 * var(--scroll-gutter));
-  /* D89h: the frame keeps its top/left/bottom edges here; the RIGHT edge
-     moves to the TABLE (.merchants table's border-right) so the 1px
-     border ends at the Operation column's right edge, and the scrollbar -
-     classic or overlay - draws in the strip OUTSIDE it, with no border
-     on the scrollbar (the Categories page's frame/scrollbar relationship).
-     D89g (2026-12-31, fb B) set the square corners - still in force. */
-  border: 1px solid var(--line); border-right: 0; border-radius: 0;
+  /* D89k (2026-01-01, user fb A follow-up): the wrap carried NO border
+     after D89h except its top and bottom edges, and those two 1px lines
+     span the wrap's FULL width - including the 1.2rem scrollbar strip -
+     so the scrollbar read as "capped" by a border above and below. The
+     Categories page's scroll window has no border at all: its frame
+     lines come from the TABLE, which ends at the scrollbar's left edge
+     and so never crosses the strip. D89k moves the remaining top/left/
+     bottom edges onto the .merchants table (desktop; the mobile block
+     below restores the wrap's old frame there - mobile has no
+     scrollbar and was not reported). */
+  border: 0;
   /* D89g (2026-12-31, fb A) + D89h (2026-01-01): the vertical scrollbar
      sits BESIDE the table, never over it - the Category page pattern
      (D60b/D62/D63f). The wrap's right edge (pushed to the card's border
@@ -1077,11 +1081,16 @@ form > .row-act:hover { color: var(--accent); }
   padding-right: calc(var(--scroll-gutter) - var(--sbw-el, var(--sbw)));
   scrollbar-gutter: stable;
 }
-/* D89h: the frame's right edge - moved here from the wrap so it ends at
-   the Operation column's right edge (the table's right edge) and the
-   scrollbar draws in the strip outside it, with no border on the
-   scrollbar (the Categories page's frame/scrollbar relationship). */
-.merchants table { width: 100%; table-layout: fixed; border-right: 1px solid var(--line); }
+/* D89k (2026-01-01): the frame now lives ENTIRELY on the table (all
+   four edges, 1px each - the collapse-mode border merges with the
+   header/row border-borders at the edges). Every frame line ends at the
+   table's own edge: the right edge sits at the Operation column's right
+   edge (the D89h position) and the top/bottom lines stop at the
+   scrollbar's LEFT edge instead of spanning the 1.2rem strip, so the
+   vertical scrollbar has no border above, below or beside it - the
+   Categories page's frame/scrollbar relationship, box for box.
+   (Supersedes the D89h "wrap keeps top/left/bottom" split.) */
+.merchants table { width: 100%; table-layout: fixed; border: 1px solid var(--line); }
 /* D89c: the frame owns the bottom edge - the last row's border would
    double up with it. */
 .merchants table tr:last-child td { border-bottom: 0; }
@@ -1193,7 +1202,13 @@ form > .row-act:hover { color: var(--accent); }
      shrink-to-fit (measured 530px of a 670px table - the max-content of
      the name + total line). The colgroup is display:none (inert on a
      block table). */
-  .merchants table { display: block; width: 100%; border-spacing: 0; border-collapse: separate; }
+  .merchants table { display: block; width: 100%; border-spacing: 0; border-collapse: separate; border: 0; }
+  /* D89k (2026-01-01): the desktop frame moved onto the table, but mobile
+     was never reported and must not change - the stacked rows keep the
+     OLD frame: the wrap's top/left/bottom lines (the right side was
+     already open to the card's border edge on mobile, as on desktop
+     before D89h). */
+  .merch-table-wrap { border: 1px solid var(--line); border-right: 0; border-radius: 0; }
   .merchants colgroup { display: none; }
   .merchants tbody { display: block; }
   .merchants tr { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--line); }
